@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Galleri5 &mdash; Creator Commerce AI Platform</title>
+<meta name="description" content="Galleri5 is the end-to-end Creator Commerce AI Platform &mdash; recruit, brief, publish, attribute, measure, pay, and scale your creator program. Fully managed or self-serve. Live in 7 days." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Tokens ---------- */
+  :root{
+    --bg:#0A0A0A;
+    --bg-alt:#0E0E0E;
+    --surface:#1C1C1C;
+    --surface-elevated:#2A2A2A;
+    --text:#F0EDE8;
+    --muted:#8C887F;
+    --accent:#F5C400;
+    --accent-solid:#F5C400;
+    --on-accent:#0A0A0A;
+    --warning:#C1503B;
+    --positive:#4FBF7A;
+    --border:rgba(240,237,232,0.10);
+    --border-strong:rgba(240,237,232,0.22);
+    --shadow:0 24px 70px -24px rgba(0,0,0,0.65);
+    --logo-filter:grayscale(1) brightness(0) invert(1);
+
+    --font-serif:'DM Serif Display', Georgia, 'Times New Roman', serif;
+    --font-sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    color-scheme: dark;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#F7F4EC;
+      --bg-alt:#F2EDDF;
+      --surface:#FFFFFF;
+      --surface-elevated:#ECE4D2;
+      --text:#18150F;
+      --muted:#726B5C;
+      --accent:#A87900;
+      --warning:#A83F2C;
+      --positive:#2E8F58;
+      --border:rgba(24,21,15,0.12);
+      --border-strong:rgba(24,21,15,0.26);
+      --shadow:0 20px 50px -24px rgba(24,21,15,0.2);
+      --logo-filter:grayscale(1) contrast(0.9) opacity(0.85);
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#F7F4EC;
+    --bg-alt:#F2EDDF;
+    --surface:#FFFFFF;
+    --surface-elevated:#ECE4D2;
+    --text:#18150F;
+    --muted:#726B5C;
+    --accent:#A87900;
+    --warning:#A83F2C;
+    --positive:#2E8F58;
+    --border:rgba(24,21,15,0.12);
+    --border-strong:rgba(24,21,15,0.26);
+    --shadow:0 20px 50px -24px rgba(24,21,15,0.2);
+    --logo-filter:grayscale(1) contrast(0.9) opacity(0.85);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0A0A0A;
+    --bg-alt:#0E0E0E;
+    --surface:#1C1C1C;
+    --surface-elevated:#2A2A2A;
+    --text:#F0EDE8;
+    --muted:#8C887F;
+    --accent:#F5C400;
+    --warning:#C1503B;
+    --positive:#4FBF7A;
+    --border:rgba(240,237,232,0.10);
+    --border-strong:rgba(240,237,232,0.22);
+    --shadow:0 24px 70px -24px rgba(0,0,0,0.65);
+    --logo-filter:grayscale(1) brightness(0) invert(1);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  img{max-width:100%;display:block;}
+  [hidden]{display:none!important;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-sans);
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin-inline:auto;
+    padding-inline:24px;
+  }
+
+  h1,h2,h3{
+    font-family:var(--font-serif);
+    font-weight:400;
+    line-height:1.08;
+    margin:0;
+    text-wrap:balance;
+  }
+
+  a{color:inherit;}
+
+  .icon{width:20px;height:20px;flex:none;}
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:.5em;
+    font-family:var(--font-sans);
+    font-size:.8125rem;
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+  .pill-tag{
+    font-family:var(--font-sans);
+    font-size:.6875rem;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:.3em .75em;
+    border-radius:100px;
+    border:1px solid var(--accent);
+    color:var(--accent);
+  }
+
+  .section{
+    padding-block:clamp(64px,9vw,120px);
+    border-bottom:1px solid var(--border);
+  }
+  .section--alt{background:var(--bg-alt);}
+  .section-head{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    max-width:720px;
+    margin-bottom:clamp(40px,5vw,64px);
+  }
+  .section-head h2{font-size:clamp(2rem,1.4vw + 1.5rem,2.875rem);}
+  .section-head p{
+    color:var(--muted);
+    font-size:1.0625rem;
+    line-height:1.6;
+    max-width:58ch;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.5em;
+    font-family:var(--font-sans);
+    font-weight:700;
+    font-size:.9375rem;
+    padding:.85em 1.6em;
+    border-radius:6px;
+    border:1px solid transparent;
+    cursor:pointer;
+    text-decoration:none;
+    transition:transform .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+    white-space:nowrap;
+  }
+  .btn:focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+  .btn--primary{background:var(--accent-solid); color:var(--on-accent);}
+  .btn--primary:hover{transform:translateY(-1px); opacity:.92;}
+  .btn--ghost{background:transparent; color:var(--text); border-color:var(--border-strong);}
+  .btn--ghost:hover{border-color:var(--accent); color:var(--accent);}
+  .btn--lg{font-size:1.0625rem; padding:1.05em 2.2em;}
+
+  /* ---------- Nav ---------- */
+  header.nav{
+    position:fixed;
+    inset-inline:0;
+    top:0;
+    z-index:100;
+    padding-top:env(safe-area-inset-top,0px);
+    background:color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-row{
+    max-width:1180px;
+    margin-inline:auto;
+    padding:16px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .logo{
+    display:inline-flex;
+    align-items:center;
+    text-decoration:none;
+  }
+  .logo img{height:26px; width:auto;}
+  .nav-links{
+    display:flex;
+    align-items:center;
+    gap:34px;
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  .nav-links a{
+    font-size:.9375rem;
+    font-weight:500;
+    text-decoration:none;
+    color:var(--text);
+    position:relative;
+    padding-bottom:4px;
+  }
+  .nav-links a::after{
+    content:"";
+    position:absolute;
+    left:0; right:100%;
+    bottom:-1px;
+    height:2px;
+    background:var(--accent);
+    transition:right .2s ease;
+  }
+  .nav-links a.active::after,
+  .nav-links a:hover::after{right:0;}
+  .nav-right{display:flex;align-items:center;gap:14px;}
+  .theme-toggle{
+    width:36px;height:36px;
+    border-radius:8px;
+    border:1px solid var(--border-strong);
+    background:transparent;
+    color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex:none;
+  }
+  .theme-toggle:hover{border-color:var(--accent); color:var(--accent);}
+  .theme-toggle svg{width:16px;height:16px;}
+  .hamburger{
+    display:none;
+    width:36px;height:36px;
+    border:1px solid var(--border-strong);
+    border-radius:8px;
+    background:transparent;
+    color:var(--text);
+    align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .mobile-panel{
+    position:fixed;
+    inset:0;
+    top:0;
+    z-index:99;
+    background:var(--bg);
+    padding:calc(84px + env(safe-area-inset-top,0px)) 24px 40px;
+    display:flex;
+    flex-direction:column;
+    gap:28px;
+  }
+  .mobile-panel a{
+    font-family:var(--font-serif);
+    font-size:1.75rem;
+    text-decoration:none;
+    color:var(--text);
+  }
+
+  @media (max-width:900px){
+    .nav-links{display:none;}
+    .hamburger{display:flex;}
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding-top:calc(140px + env(safe-area-inset-top,0px));
+    padding-bottom:clamp(60px,8vw,100px);
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:clamp(32px,5vw,64px);
+    align-items:start;
+  }
+  .hero-copy{display:flex; flex-direction:column; align-items:flex-start; gap:22px;}
+  .hero h1{font-size:clamp(2.1rem, 1.6vw + 1.7rem, 3rem);}
+  .hero .sub{
+    color:var(--muted);
+    font-size:clamp(1.0625rem,.3vw + 1rem,1.1875rem);
+    line-height:1.6;
+    max-width:48ch;
+  }
+  .cta-row{display:flex; gap:16px; flex-wrap:wrap; margin-top:2px;}
+
+  .hero-trust{
+    margin-top:clamp(52px,7vw,84px);
+    padding-top:32px;
+    border-top:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+    text-align:center;
+  }
+  .trust-label{
+    font-size:.75rem;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .trust-logos{display:flex; align-items:center; justify-content:center; gap:clamp(16px,2.5vw,28px); flex-wrap:wrap;}
+  .trust-logo{
+    background:#FFFFFF;
+    border:1px solid rgba(0,0,0,0.06);
+    border-radius:10px;
+    padding:12px 22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:64px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .trust-logo:hover{transform:translateY(-2px); box-shadow:0 10px 24px -14px rgba(0,0,0,0.35);}
+  .trust-logo img{height:34px; width:auto; max-width:120px; object-fit:contain;}
+  .trust-more{font-size:.875rem; color:var(--muted);}
+
+  /* Hero dashboard visual */
+  .hero-visual{display:flex; flex-direction:column; align-items:center; gap:16px; margin-top:6px; width:100%;}
+  .dash-carousel{
+    display:flex;
+    width:100%;
+    max-width:420px;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    position:relative;
+  }
+  .dash-carousel::-webkit-scrollbar{display:none;}
+  .dash-card{
+    flex:0 0 100%;
+    scroll-snap-align:center;
+    background:var(--surface);
+    border:1px solid var(--border-strong);
+    border-radius:16px;
+    padding:20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .dash-head{display:flex; align-items:center; gap:10px;}
+  .dash-dots{display:flex; gap:5px;}
+  .dash-dots i{width:7px;height:7px;border-radius:50%;background:var(--border-strong); display:block;}
+  .dash-title{flex:1; font-size:.8125rem; font-weight:600; color:var(--text);}
+  .dash-live{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:.6875rem; font-weight:700; color:var(--positive);
+    letter-spacing:.04em; text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .dash-live .dot{width:6px;height:6px;border-radius:50%;background:var(--positive); display:block;}
+  .dash-live.is-accent{color:var(--accent);}
+  .dash-live.is-accent .dot{background:var(--accent-solid);}
+  @media (prefers-reduced-motion:no-preference){
+    .dash-live .dot{animation:pulse 1.8s ease-in-out infinite;}
+  }
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .dash-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .dash-stat{
+    background:var(--surface-elevated);
+    border-radius:8px;
+    padding:10px 8px;
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .dash-stat .v{font-size:1.0625rem; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.01em;}
+  .dash-stat .l{font-size:.625rem; color:var(--muted); line-height:1.3;}
+
+  .dash-chart{display:flex; align-items:flex-end; gap:4px; height:52px;}
+  .dash-chart span{flex:1; background:var(--border-strong); border-radius:2px 2px 0 0;}
+  .dash-chart span.is-peak{background:var(--accent-solid);}
+
+  .dash-funnel{display:flex; flex-direction:column; gap:10px;}
+  .funnel-row{display:grid; grid-template-columns:76px 1fr 44px; align-items:center; gap:10px;}
+  .funnel-row .f-label{font-size:.6875rem; color:var(--muted);}
+  .funnel-row .f-bar{height:9px; border-radius:4px; background:var(--border-strong); display:block;}
+  .funnel-row .f-bar.is-peak{background:var(--accent-solid);}
+  .funnel-row .f-value{font-size:.75rem; font-weight:700; text-align:right; font-variant-numeric:tabular-nums;}
+
+  .status-pill{
+    font-size:.6875rem; font-weight:700;
+    padding:.3em .7em; border-radius:100px;
+    white-space:nowrap; flex:none;
+  }
+  .status-pill--paid{background:color-mix(in srgb, var(--positive) 18%, transparent); color:var(--positive);}
+  .status-pill--review{background:var(--surface-elevated); color:var(--muted);}
+
+  .dash-pager{display:flex; justify-content:center; gap:8px;}
+  .dash-pager-dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--border-strong);
+    border:none; padding:0; cursor:pointer;
+    transition:background .2s ease, transform .2s ease;
+  }
+  .dash-pager-dot.is-active{background:var(--accent-solid); transform:scale(1.3);}
+  .dash-pager-dot:focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+
+  .dash-rows{display:flex; flex-direction:column; gap:12px; padding-top:4px; border-top:1px solid var(--border);}
+  .dash-row{display:flex; align-items:center; gap:10px;}
+  .dash-avatar{
+    width:28px;height:28px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:.625rem; font-weight:800; color:#0A0A0A;
+    flex:none;
+  }
+  .dash-meta{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .dash-meta .name{font-size:.8125rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dash-meta .platform{font-size:.6875rem; color:var(--muted);}
+  .dash-delta{font-size:.8125rem; font-weight:700; color:var(--positive); font-variant-numeric:tabular-nums; white-space:nowrap;}
+
+  /* ---------- Icon badges (shared) ---------- */
+  .icon-badge{
+    width:42px;height:42px;
+    border-radius:9px;
+    background:var(--surface-elevated);
+    display:flex;align-items:center;justify-content:center;
+    flex:none;
+  }
+  .icon-badge svg{width:21px;height:21px;}
+  .icon-badge--warn{color:var(--warning);}
+  .icon-badge--accent{color:var(--accent);}
+  .icon-badge--sm{width:32px; height:32px; border-radius:7px;}
+  .icon-badge--sm svg{width:16px;height:16px;}
+
+  /* ---------- Modules ---------- */
+  .module-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:20px;}
+  .module-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:24px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .module-head{display:flex; align-items:center; gap:12px;}
+  .module-cat{
+    font-size:.75rem; font-weight:800;
+    letter-spacing:.06em; text-transform:uppercase;
+    color:var(--accent);
+    line-height:1.3;
+  }
+  .module-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column;}
+  .module-list li{display:flex; flex-direction:column; gap:2px; padding-top:14px; margin-top:14px; border-top:1px solid var(--border);}
+  .module-list li:first-child{padding-top:0; margin-top:0; border-top:none;}
+  .m-name{font-size:.875rem; font-weight:700; color:var(--text);}
+  .m-desc{font-size:.8125rem; color:var(--muted); line-height:1.45;}
+
+  /* ---------- Pain points ---------- */
+  .pain-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+  }
+  .pain-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-top:3px solid var(--warning);
+    border-radius:10px;
+    padding:32px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .pain-card .tag{
+    font-size:.75rem;
+    font-weight:800;
+    letter-spacing:.14em;
+    color:var(--warning);
+  }
+  .pain-card h3{font-family:var(--font-sans); font-size:1.3125rem; font-weight:700; line-height:1.3;}
+  .pain-card p{color:var(--muted); font-size:1rem; line-height:1.6; margin:0;}
+  .bridge{
+    text-align:center;
+    max-width:760px;
+    margin:48px auto 0;
+    font-family:var(--font-serif);
+    font-size:clamp(1.375rem,1vw + 1.1rem,1.875rem);
+    color:var(--accent);
+    line-height:1.4;
+  }
+
+  /* ---------- Platform steps ---------- */
+  .step-flow{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:14px;
+  }
+  .step-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:22px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    position:relative;
+  }
+  .step-meta{display:flex; align-items:baseline; gap:8px;}
+  .step-meta .num{font-family:var(--font-sans); font-size:.75rem; font-weight:800; color:var(--muted); letter-spacing:.02em;}
+  .step-card h3{font-family:var(--font-sans); font-size:1.0625rem; font-weight:700;}
+  .step-card p{color:var(--muted); font-size:.875rem; line-height:1.55; margin:0;}
+  .step-card:not(:last-child)::after{
+    content:"";
+    position:absolute;
+    right:-9px; top:38px;
+    width:8px;height:8px;
+    border-top:1.5px solid var(--border-strong);
+    border-right:1.5px solid var(--border-strong);
+    transform:rotate(45deg);
+  }
+
+  /* ---------- Two ways ---------- */
+  .run-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+  }
+  .run-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:36px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .run-top{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .badge{
+    font-size:.6875rem;
+    font-weight:800;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:.4em .9em;
+    border-radius:100px;
+  }
+  .badge--yellow{background:var(--accent-solid); color:var(--on-accent);}
+  .badge--muted{background:var(--surface-elevated); color:var(--text); border:1px solid var(--border-strong);}
+  .run-card h3{font-family:var(--font-sans); font-size:1.375rem; font-weight:700;}
+  .run-card p{color:var(--muted); font-size:1rem; line-height:1.65; margin:0;}
+  .run-bridge{
+    text-align:center;
+    max-width:640px;
+    margin:40px auto 0;
+    color:var(--muted);
+    font-style:italic;
+    font-size:1.0625rem;
+  }
+
+  /* ---------- Intelligence ---------- */
+  .intel-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .report-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:20px;
+  }
+  .report-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    border-radius:8px;
+    padding:26px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .report-card .icon{color:var(--accent); width:24px; height:24px;}
+  .report-card h3{font-family:var(--font-sans); font-size:1.0625rem; font-weight:700;}
+  .report-card p{color:var(--muted); font-size:.9375rem; line-height:1.6; margin:0;}
+
+  /* ---------- Case studies ---------- */
+  .case-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+  }
+  .case-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-top:3px solid var(--accent);
+    border-radius:10px;
+    padding:30px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .case-top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+  .case-brand{display:flex; align-items:center; gap:12px;}
+  .brand-badge{
+    height:26px; width:44px;
+    background:#FFFFFF;
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    padding:4px 6px;
+    flex:none;
+  }
+  .brand-badge img{max-height:100%; max-width:100%; object-fit:contain;}
+  .case-card h3{font-family:var(--font-serif); font-size:clamp(1.25rem,.5vw + 1.1rem,1.5rem); font-weight:400;}
+  .case-tag{font-size:.75rem; color:var(--muted); letter-spacing:.03em;}
+  .case-card p{color:var(--muted); font-size:.9375rem; line-height:1.6; margin:0;}
+  .case-stat{
+    font-family:var(--font-serif);
+    color:var(--accent);
+    font-size:clamp(1.375rem,1vw+1.1rem,1.75rem);
+    margin-top:auto;
+    padding-top:8px;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Intelligence spotlight ---------- */
+  .spotlight-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  .spotlight-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .spotlight-thumb{
+    width:100%;
+    aspect-ratio:16/9;
+    border-radius:8px;
+    overflow:hidden;
+    background:var(--surface-elevated);
+  }
+  .spotlight-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .spotlight-top{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .spotlight-type{font-size:.6875rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); text-align:right;}
+  .spotlight-card h3{font-family:var(--font-sans); font-size:1.0625rem; font-weight:700; line-height:1.3;}
+  .spotlight-card p{color:var(--muted); font-size:.875rem; line-height:1.55; margin:0;}
+
+  /* ---------- Who it's for ---------- */
+  .persona-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .persona-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:32px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .persona-role{font-size:.75rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--accent);}
+  .persona-card h3{font-family:var(--font-sans); font-size:1.1875rem; font-weight:700; line-height:1.35;}
+  .persona-card p{color:var(--muted); font-size:.9375rem; line-height:1.6; margin:0;}
+  .persona-uses{
+    display:flex; flex-direction:column; gap:10px;
+    margin-top:auto; padding-top:16px;
+    border-top:1px solid var(--border);
+  }
+  .persona-uses-label{font-size:.6875rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);}
+  .persona-tags{display:flex; flex-wrap:wrap; gap:7px;}
+  .persona-tag{
+    font-size:.75rem; font-weight:600;
+    padding:.4em .75em; border-radius:6px;
+    background:var(--surface-elevated); color:var(--text);
+    white-space:nowrap;
+  }
+
+  /* ---------- Final CTA ---------- */
+  .final-cta{
+    background:var(--bg-alt);
+    text-align:center;
+    padding-block:clamp(80px,10vw,130px);
+  }
+  .final-cta h2{
+    font-size:clamp(2rem,2vw + 1.4rem,3.25rem);
+    max-width:20ch;
+    margin-inline:auto;
+  }
+  .final-cta .sub{
+    max-width:52ch;
+    margin:20px auto 32px;
+    color:var(--muted);
+    font-size:1.0625rem;
+    line-height:1.6;
+  }
+  .reassure{
+    margin-top:16px;
+    color:var(--muted);
+    font-size:.875rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  .reassure .icon{width:15px;height:15px;color:var(--positive);}
+
+  /* ---------- Footer ---------- */
+  footer{padding-block:56px;}
+  .footer-row{
+    display:flex;
+    justify-content:space-between;
+    gap:32px;
+    flex-wrap:wrap;
+  }
+  .footer-left .logo{display:block; margin-bottom:8px;}
+  .footer-left .tag{color:var(--muted); font-size:.9375rem; margin-bottom:16px;}
+  .footer-left .copy{color:var(--muted); font-size:.8125rem;}
+  .footer-links{list-style:none; margin:0 0 16px; padding:0; display:flex; gap:24px; flex-wrap:wrap;}
+  .footer-links a{text-decoration:none; font-size:.9375rem; color:var(--text);}
+  .footer-links a:hover{color:var(--accent);}
+  .footer-right{text-align:right;}
+  .footer-email{
+    display:inline-flex; align-items:center; gap:7px;
+    color:var(--muted); font-size:.875rem;
+  }
+  .footer-email .icon{width:14px;height:14px;}
+
+  /* ---------- Contact modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; z-index:200;
+    background:rgba(0,0,0,.6);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  }
+  body.no-scroll{overflow:hidden;}
+  .modal-card{
+    background:var(--surface);
+    border:1px solid var(--border-strong);
+    border-radius:16px;
+    padding:36px 32px;
+    width:100%; max-width:520px;
+    max-height:calc(100vh - 48px);
+    overflow-y:auto;
+    position:relative;
+    box-shadow:var(--shadow);
+  }
+  .modal-close{
+    position:absolute; top:16px; right:16px;
+    width:32px; height:32px; border-radius:8px;
+    background:transparent; border:1px solid var(--border-strong);
+    color:var(--text); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex:none;
+  }
+  .modal-close:hover{border-color:var(--accent); color:var(--accent);}
+  .modal-close svg{width:16px;height:16px;}
+  .modal-card h3{font-family:var(--font-serif); font-size:1.625rem; font-weight:400; margin:0 0 6px;}
+  .modal-sub{color:var(--muted); font-size:.9375rem; margin:0 0 26px; line-height:1.5;}
+  .form-row{display:flex; flex-direction:column; gap:8px; margin-bottom:18px;}
+  .form-row label{font-size:.8125rem; font-weight:600; color:var(--text);}
+  .form-row input, .form-row textarea{
+    font-family:var(--font-sans);
+    font-size:.9375rem;
+    padding:.85em 1em;
+    border-radius:8px;
+    border:1px solid var(--border-strong);
+    background:var(--surface-elevated);
+    color:var(--text);
+    resize:vertical;
+  }
+  .form-row input::placeholder, .form-row textarea::placeholder{color:var(--muted);}
+  .form-row input:focus, .form-row textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .form-note{font-size:.75rem; color:var(--muted); margin:-6px 0 18px;}
+  .form-note.is-error{color:var(--warning);}
+  #contactSubmit{width:100%;}
+  #contactSubmit:disabled{opacity:.6; cursor:not-allowed; transform:none;}
+  #contactSuccess{text-align:center; padding-block:12px;}
+  .success-icon{
+    width:56px; height:56px; margin:0 auto 18px;
+    border-radius:50%; background:color-mix(in srgb, var(--positive) 18%, transparent);
+    display:flex; align-items:center; justify-content:center; color:var(--positive);
+  }
+  .success-icon svg{width:28px; height:28px;}
+  #contactSuccess p{color:var(--muted); font-size:.9375rem; line-height:1.6; margin:0 0 26px;}
+
+  /* ---------- Reveal animation ---------- */
+  .reveal{
+    opacity:1;
+    transform:none;
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .reveal{opacity:0; transform:translateY(18px);}
+    .reveal.is-visible{opacity:1; transform:none;}
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:960px){
+    .hero-grid{grid-template-columns:1fr;}
+    .hero-copy{align-items:flex-start;}
+    .hero-visual{order:2; max-width:420px; margin-inline:auto;}
+    .step-flow{grid-template-columns:repeat(3,1fr);}
+    .step-card:nth-child(3)::after{display:none;}
+    .report-grid{grid-template-columns:repeat(2,1fr);}
+    .module-grid{grid-template-columns:repeat(2,1fr);}
+    .spotlight-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:700px){
+    .pain-grid,.run-grid,.case-grid,.persona-grid{grid-template-columns:1fr;}
+    .step-flow{grid-template-columns:1fr 1fr;}
+    .step-card::after{display:none;}
+    .report-grid{grid-template-columns:1fr;}
+    .module-grid{grid-template-columns:1fr;}
+    .spotlight-grid{grid-template-columns:1fr;}
+    .footer-row{flex-direction:column;}
+    .footer-right{text-align:left;}
+    .trust-logos{gap:24px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-row">
+    <a href="#top" class="logo"><img src="logos/galleri5-logo.png" alt="Galleri5" /></a>
+    <nav>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#platform" data-nav>Platform</a></li>
+        <li><a href="#solutions" data-nav>Solutions</a></li>
+        <li><a href="#modules" data-nav>Modules</a></li>
+        <li><a href="#intelligence" data-nav>Intelligence</a></li>
+        <li><a href="pricing.html">Pricing</a></li>
+      </ul>
+    </nav>
+    <div class="nav-right">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <svg id="themeIconDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
+        <svg id="themeIconLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5z"></path></svg>
+      </button>
+      <button type="button" class="btn btn--primary" data-open-contact>Get in Touch</button>
+      <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-panel" id="mobilePanel" hidden>
+  <a href="#platform" data-nav>Platform</a>
+  <a href="#solutions" data-nav>Solutions</a>
+  <a href="#modules" data-nav>Modules</a>
+  <a href="#intelligence" data-nav>Intelligence</a>
+  <a href="pricing.html">Pricing</a>
+  <button type="button" class="btn btn--primary" style="align-self:flex-start;" data-open-contact>Get in Touch</button>
+</div>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">The Creator Commerce AI Platform</span>
+        <h1>Creators are your most powerful distribution channel. Most brands aren&rsquo;t using them like one.</h1>
+        <p class="sub">Galleri5 is the end-to-end platform that turns creator programs into measurable revenue engines &mdash; recruit, brief, publish, attribute, measure, pay, and scale. Fully managed or self-serve. Live in 7 days.</p>
+        <div class="cta-row">
+          <button type="button" class="btn btn--primary btn--lg" data-open-contact>Get in Touch</button>
+          <a href="#platform" class="btn btn--ghost btn--lg">Learn More</a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="dash-carousel" id="dashCarousel" role="group" aria-label="Platform preview">
+
+          <div class="dash-card">
+            <div class="dash-head">
+              <span class="dash-dots"><i></i><i></i><i></i></span>
+              <span class="dash-title">Attribution Dashboard</span>
+              <span class="dash-live"><span class="dot"></span>Live</span>
+            </div>
+            <div class="dash-stats">
+              <div class="dash-stat"><span class="v">1,842</span><span class="l">Active creators</span></div>
+              <div class="dash-stat"><span class="v">&#8377;4.2Cr</span><span class="l">Attributed revenue</span></div>
+              <div class="dash-stat"><span class="v">12</span><span class="l">Live campaigns</span></div>
+            </div>
+            <div class="dash-chart">
+              <span style="height:38%"></span>
+              <span style="height:52%"></span>
+              <span style="height:44%"></span>
+              <span style="height:64%"></span>
+              <span style="height:58%"></span>
+              <span style="height:72%"></span>
+              <span style="height:60%"></span>
+              <span style="height:80%"></span>
+              <span style="height:70%"></span>
+              <span style="height:90%"></span>
+              <span style="height:78%"></span>
+              <span style="height:100%" class="is-peak"></span>
+            </div>
+            <div class="dash-rows">
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#F5C400;">AR</span>
+                <div class="dash-meta"><span class="name">@ananya.raye</span><span class="platform">Instagram &middot; Reel</span></div>
+                <span class="dash-delta">+&#8377;38,200</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#7FD4C1;">KV</span>
+                <div class="dash-meta"><span class="name">@karan.vlogs</span><span class="platform">YouTube &middot; Short</span></div>
+                <span class="dash-delta">+&#8377;22,050</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#F2A65A;">SM</span>
+                <div class="dash-meta"><span class="name">@sana.mua</span><span class="platform">Instagram &middot; Post</span></div>
+                <span class="dash-delta">+&#8377;16,480</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-card">
+            <div class="dash-head">
+              <span class="dash-dots"><i></i><i></i><i></i></span>
+              <span class="dash-title">Payout Run &mdash; March</span>
+              <span class="dash-live is-accent"><span class="dot"></span>Processing</span>
+            </div>
+            <div class="dash-stats">
+              <div class="dash-stat"><span class="v">&#8377;1.86Cr</span><span class="l">Total payout</span></div>
+              <div class="dash-stat"><span class="v">612</span><span class="l">Creators paid</span></div>
+              <div class="dash-stat"><span class="v">&#8377;18.6L</span><span class="l">TDS deducted</span></div>
+            </div>
+            <div class="dash-chart">
+              <span style="height:30%"></span>
+              <span style="height:46%"></span>
+              <span style="height:40%"></span>
+              <span style="height:58%"></span>
+              <span style="height:50%"></span>
+              <span style="height:66%"></span>
+              <span style="height:100%" class="is-peak"></span>
+              <span style="height:74%"></span>
+              <span style="height:62%"></span>
+              <span style="height:54%"></span>
+              <span style="height:48%"></span>
+              <span style="height:40%"></span>
+            </div>
+            <div class="dash-rows">
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#F5C400;">RN</span>
+                <div class="dash-meta"><span class="name">@rhea.nair</span><span class="platform">Bank transfer</span></div>
+                <span class="status-pill status-pill--paid">Paid</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#7FD4C1;">DV</span>
+                <div class="dash-meta"><span class="name">@dev.eats</span><span class="platform">UPI</span></div>
+                <span class="status-pill status-pill--paid">Paid</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#F2A65A;">IS</span>
+                <div class="dash-meta"><span class="name">@ishaan.style</span><span class="platform">Bank transfer</span></div>
+                <span class="status-pill status-pill--review">Processing</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-card">
+            <div class="dash-head">
+              <span class="dash-dots"><i></i><i></i><i></i></span>
+              <span class="dash-title">Recruiting Pipeline</span>
+              <span class="dash-live"><span class="dot"></span>Open</span>
+            </div>
+            <div class="dash-stats">
+              <div class="dash-stat"><span class="v">2,140</span><span class="l">Applications</span></div>
+              <div class="dash-stat"><span class="v">1,330</span><span class="l">Shortlisted</span></div>
+              <div class="dash-stat"><span class="v">386</span><span class="l">Onboarded</span></div>
+            </div>
+            <div class="dash-funnel">
+              <div class="funnel-row"><span class="f-label">Applied</span><span class="f-bar" style="width:100%"></span><span class="f-value">2,140</span></div>
+              <div class="funnel-row"><span class="f-label">Shortlisted</span><span class="f-bar" style="width:62%"></span><span class="f-value">1,330</span></div>
+              <div class="funnel-row"><span class="f-label">Approved</span><span class="f-bar" style="width:34%"></span><span class="f-value">728</span></div>
+              <div class="funnel-row"><span class="f-label">Onboarded</span><span class="f-bar is-peak" style="width:18%"></span><span class="f-value">386</span></div>
+            </div>
+            <div class="dash-rows">
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#7FD4C1;">PM</span>
+                <div class="dash-meta"><span class="name">@priya.moves</span><span class="platform">Fitness &middot; 92K followers</span></div>
+                <span class="status-pill status-pill--review">In review</span>
+              </div>
+              <div class="dash-row">
+                <span class="dash-avatar" style="background:#F5C400;">JT</span>
+                <div class="dash-meta"><span class="name">@jatin.tech</span><span class="platform">Tech &middot; 54K followers</span></div>
+                <span class="status-pill status-pill--paid">Invited</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="dash-pager" id="dashPager">
+          <button class="dash-pager-dot is-active" type="button" aria-label="Show attribution dashboard"></button>
+          <button class="dash-pager-dot" type="button" aria-label="Show payout run"></button>
+          <button class="dash-pager-dot" type="button" aria-label="Show recruiting pipeline"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap hero-trust">
+      <span class="trust-label">Trusted by teams at</span>
+      <div class="trust-logos">
+        <span class="trust-logo"><img src="logos/shein.jpeg" alt="SHEIN" /></span>
+        <span class="trust-logo"><img src="logos/myntra.png" alt="Myntra" /></span>
+        <span class="trust-logo"><img src="logos/ajio.jpeg" alt="AJIO" /></span>
+        <span class="trust-logo"><img src="logos/makemytrip.jpg" alt="MakeMyTrip" /></span>
+        <span class="trust-logo"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+        <span class="trust-logo"><img src="logos/flipkart.png" alt="Flipkart" /></span>
+        <span class="trust-logo"><img src="logos/cleartrip.jpeg" alt="Cleartrip" /></span>
+      </div>
+      <span class="trust-more">+ 50 more brands</span>
+
+      <span class="trust-label" style="margin-top:8px;">Official Partners</span>
+      <div class="trust-logos">
+        <span class="trust-logo"><img src="logos/youtube.jpg" alt="YouTube" /></span>
+        <span class="trust-logo"><img src="logos/meta.jpg" alt="Meta" /></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAIN POINTS -->
+  <section class="section section--alt reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">The problem with creator marketing today</span>
+        <h2>Brands have two options for creator marketing. Neither one works.</h2>
+      </div>
+      <div class="pain-grid">
+        <div class="pain-card">
+          <div class="icon-badge icon-badge--warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M3 12h18"></path></svg>
+          </div>
+          <span class="tag">AGENCY</span>
+          <h3>Option A: Outsource to an agency.</h3>
+          <p>You get a campaign. But the IP, the data, and the creator relationships stay with the agency. The moment the contract ends, you start from zero.</p>
+        </div>
+        <div class="pain-card">
+          <div class="icon-badge icon-badge--warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M2.5 20c.7-3.6 3.3-5.8 6.5-5.8s5.8 2.2 6.5 5.8"></path><circle cx="17.5" cy="8.5" r="2.3"></circle><path d="M16 14.5c2.6.2 4.6 2.2 5.2 5.5"></path></svg>
+          </div>
+          <span class="tag">IN-HOUSE</span>
+          <h3>Option B: Build an in-house team.</h3>
+          <p>You hire a creator manager, a content reviewer, an analytics person. You&rsquo;re spending &#8377;60&ndash;90 lakh a year in salaries before a single creator goes live.</p>
+        </div>
+      </div>
+      <p class="bridge">Neither option gives you what you actually need: a scalable system that turns creator relationships into a measurable growth engine. That&rsquo;s what we build.</p>
+    </div>
+  </section>
+
+  <!-- PLATFORM -->
+  <section class="section reveal" id="platform">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">The Platform</span>
+        <h2>One platform. Every step of the creator journey.</h2>
+        <p>Galleri5 gives you the infrastructure to run creator programs the way performance marketers run paid &mdash; with full visibility, attribution, and control at every stage.</p>
+      </div>
+      <div class="step-flow">
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M2.5 20c.7-3.4 3.2-5.5 6.5-5.5"></path><path d="M18 8v6M15 11h6"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">01</span><h3>Recruit</h3></div>
+          <p>Find and onboard the right creators for your category. AI-powered discovery and scoring, custom registration portals, and tiering logic built in.</p>
+        </div>
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">02</span><h3>Brief</h3></div>
+          <p>Send structured campaign briefs at scale. Define deliverables, timelines, and guidelines in one place. No more brief-by-email.</p>
+        </div>
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">03</span><h3>Publish</h3></div>
+          <p>Review and approve content before it goes live. Moderation workflows keep your brand safe without slowing creators down.</p>
+        </div>
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5l5-5"></path><path d="M8 11l-2 2a3 3 0 0 0 4.2 4.2l2-2"></path><path d="M16 13l2-2a3 3 0 0 0-4.2-4.2l-2 2"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">04</span><h3>Attribute</h3></div>
+          <p>Know exactly which creator drove which sale. Link-level and coupon-level attribution gives you creator-by-creator performance data &mdash; not just aggregate reach.</p>
+        </div>
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">05</span><h3>Pay</h3></div>
+          <p>Flat fees, commissions, bonuses &mdash; all in one payout engine. TDS-compliant. Auto-invoiced. No more chasing creators for paperwork.</p>
+        </div>
+        <div class="step-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
+          </div>
+          <div class="step-meta"><span class="num">06</span><h3>Scale</h3></div>
+          <p>Unlimited creators. Unlimited campaigns. The platform grows with your program &mdash; not against it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TWO WAYS -->
+  <section class="section section--alt reveal" id="solutions">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Run it yourself &mdash; or let us run it for you.</h2>
+      </div>
+      <div class="run-grid">
+        <div class="run-card">
+          <div class="run-top">
+            <div class="icon-badge icon-badge--accent">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h7M4 18h14"></path><circle cx="18" cy="6" r="2"></circle><circle cx="14" cy="18" r="2"></circle></svg>
+            </div>
+            <span class="badge badge--yellow">Self-Serve</span>
+          </div>
+          <h3>DIY Platform</h3>
+          <p>Your team. Our infrastructure. You get full access to the Galleri5 platform, configure your program, and go live in 7 days. Built for brands with in-house marketing teams who want control without the complexity of building from scratch.</p>
+        </div>
+        <div class="run-card">
+          <div class="run-top">
+            <div class="icon-badge icon-badge--accent">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"></path><path d="M4 13v4a2 2 0 0 0 2 2h1v-6H4z"></path><path d="M20 13v4a2 2 0 0 1-2 2h-1v-6h3z"></path><path d="M9 19h3"></path></svg>
+            </div>
+            <span class="badge badge--muted">Full Service</span>
+          </div>
+          <h3>Managed</h3>
+          <p>We hire, train, and manage your creator team end-to-end. From sourcing to reporting, Galleri5 acts as an extension of your marketing function. You set the brief. We deliver the program.</p>
+        </div>
+      </div>
+      <p class="run-bridge">Either way, you get the same platform, the same attribution, and the same results. The difference is who operates it.</p>
+    </div>
+  </section>
+
+  <!-- MODULES -->
+  <section class="section reveal" id="modules">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="intel-head">
+          <span class="eyebrow">Modules</span>
+          <span class="pill-tag">Paid Add-on</span>
+        </div>
+        <h2>24 modules. Every use case.</h2>
+        <p>Pick what you need, deploy what matters. Every module plugs into the core platform and works together out of the box.</p>
+      </div>
+      <div class="module-grid">
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M2.5 20c.7-3.4 3.2-5.5 6.5-5.5"></path><path d="M18 8v6M15 11h6"></path></svg>
+            </div>
+            <span class="module-cat">Acquisition &amp; Onboarding</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">YouTube Auth</span><span class="m-desc">Secure OAuth-based channel linking</span></li>
+            <li><span class="m-name">Creator Acquisition</span><span class="m-desc">Sourced at scale &middot; ~100/mo on IG</span></li>
+            <li><span class="m-name">Creator Acquisition on Demand</span><span class="m-desc">Source creators on demand, anytime</span></li>
+            <li><span class="m-name">Fraud Check Vendor</span><span class="m-desc">Automated identity &amp; fraud screening</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            </div>
+            <span class="module-cat">AI &amp; Automation</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">AI Insights &amp; Advanced Dashboard</span><span class="m-desc">Smart analytics &amp; trend detection</span></li>
+            <li><span class="m-name">AI Tools (Brief, Banner, Moderation)</span><span class="m-desc">AI-generated briefs, banners &amp; moderation</span></li>
+            <li><span class="m-name">AI-Based Creator Support</span><span class="m-desc">24/7 AI-powered creator assistance</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <span class="module-cat">Engagement</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">Auto DM</span><span class="m-desc">Automated creator outreach &amp; replies</span></li>
+            <li><span class="m-name">Tiered Program</span><span class="m-desc">Reward tiers by performance</span></li>
+            <li><span class="m-name">Leaderboard</span><span class="m-desc">Gamified creator rankings</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"></circle></svg>
+            </div>
+            <span class="module-cat">Campaign &amp; Briefing</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">Custom Brief Targeting</span><span class="m-desc">Target briefs by niche or tier</span></li>
+            <li><span class="m-name">Slot-Based Brief System</span><span class="m-desc">First-come campaign slot booking</span></li>
+            <li><span class="m-name">Brand Catalog Linking</span><span class="m-desc">Link products directly to briefs</span></li>
+            <li><span class="m-name">Creator Engagement (Email+WA)</span><span class="m-desc">Automated Email + WhatsApp nudges</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg>
+            </div>
+            <span class="module-cat">Commerce &amp; Payouts</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">Partner Integration (Affiliate)</span><span class="m-desc">Affiliate network sync &amp; tracking</span></li>
+            <li><span class="m-name">Performance-Based Payout</span><span class="m-desc">Payouts tied to results</span></li>
+            <li><span class="m-name">KYC, Invoicing &amp; Payout</span><span class="m-desc">Compliant onboarding through to payout</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M12 19V5M20 19v-6"></path></svg>
+            </div>
+            <span class="module-cat">Reporting</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">Monthly Leadership Report</span><span class="m-desc">Generated exec summaries</span></li>
+            <li><span class="m-name">Custom Reports</span><span class="m-desc">Build reports for any metric</span></li>
+            <li><span class="m-name">Social Intelligence Dashboard</span><span class="m-desc">Social listening dashboard</span></li>
+            <li><span class="m-name">Trends Dashboard</span><span class="m-desc">Real-time category trend tracking</span></li>
+          </ul>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <div class="icon-badge icon-badge--accent icon-badge--sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.5 3.8 5.8 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.8-3.8-9s1.3-6.5 3.8-9z"></path></svg>
+            </div>
+            <span class="module-cat">Platform &amp; Intelligence</span>
+          </div>
+          <ul class="module-list">
+            <li><span class="m-name">Custom Domain</span><span class="m-desc">Your domain, fully white-labeled</span></li>
+            <li><span class="m-name">Brand Dashboard</span><span class="m-desc">Brand-level performance overview</span></li>
+            <li><span class="m-name">Tier Logic</span><span class="m-desc">Configurable rules engine for tiers</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CASE STUDIES -->
+  <section class="section section--alt reveal" id="case-studies">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Proven at Scale</span>
+        <h2>Real brands. Real numbers. Running on Galleri5 today.</h2>
+      </div>
+      <div class="case-grid">
+        <div class="case-card">
+          <div class="case-top">
+            <div class="case-brand">
+              <span class="brand-badge"><img src="logos/shein.jpeg" alt="SHEIN logo" /></span>
+              <h3>SHEIN India</h3>
+            </div>
+            <span class="case-tag">Fashion &middot; Full-stack program &middot; 1+ year live</span>
+          </div>
+          <p>India&rsquo;s largest in-app creator commerce program. Thousands of creators generating social and in-app content every month, with a full payout and moderation stack running on Galleri5.</p>
+          <div class="case-stat">&#8377;25Cr+ payouts/mo &middot; 2L+ posts/mo</div>
+        </div>
+        <div class="case-card">
+          <div class="case-top">
+            <div class="case-brand">
+              <span class="brand-badge"><img src="logos/myntra.png" alt="Myntra logo" /></span>
+              <h3>Myntra</h3>
+            </div>
+            <span class="case-tag">Fashion &middot; Mlive + Affiliate</span>
+          </div>
+          <p>Live commerce and affiliate combined &mdash; creator-driven sales through Mlive sessions and curated affiliate content, fully attributed at the creator level.</p>
+          <div class="case-stat">&#8377;10Cr+ monthly affiliate sales</div>
+        </div>
+        <div class="case-card">
+          <div class="case-top">
+            <div class="case-brand">
+              <span class="brand-badge"><img src="logos/ajio.jpeg" alt="AJIO logo" /></span>
+              <h3>AJIO &mdash; Vibe Tribe</h3>
+            </div>
+            <span class="case-tag">Fashion &middot; Affiliate Commerce</span>
+          </div>
+          <p>One of the fastest go-lives on the platform. Onboarded, briefed, and generating affiliate revenue before most platforms have finished scoping.</p>
+          <div class="case-stat">Live in under 15 days</div>
+        </div>
+        <div class="case-card">
+          <div class="case-top">
+            <div class="case-brand">
+              <span class="brand-badge"><img src="logos/makemytrip.jpg" alt="MakeMyTrip logo" /></span>
+              <h3>MakeMyTrip &mdash; Creator Circle</h3>
+            </div>
+            <span class="case-tag">Travel &middot; Awareness</span>
+          </div>
+          <p>A creator program built around travel storytelling &mdash; generated, tracked, and attributed across Instagram, YouTube, and Reels.</p>
+          <div class="case-stat">100Cr+ views generated</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTELLIGENCE -->
+  <section class="section reveal" id="intelligence">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="intel-head">
+          <span class="eyebrow">Creator Intelligence</span>
+          <span class="pill-tag">Paid Add-on</span>
+        </div>
+        <h2>Your leadership deserves more than a reach report.</h2>
+        <p>Creator Intelligence is Galleri5&rsquo;s reporting and analytics layer &mdash; built for brand managers who need to defend spend, and for leadership teams who need strategic context.</p>
+      </div>
+      <div class="report-grid">
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M12 19V5M20 19v-6"></path></svg>
+          <h3>Monthly Creator Performance Report</h3>
+          <p>Creator-by-creator breakdown of content output, engagement, attribution, and payout efficiency. Know your top performers before your next renewal cycle.</p>
+        </div>
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+          <h3>Quarterly Leadership Report</h3>
+          <p>A boardroom-ready summary of your creator program &mdash; revenue attributed, creators active, program health, and quarter-over-quarter trends.</p>
+        </div>
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l7-7 4 4 6-6"></path><path d="M15 2h5v5"></path><path d="M3 21h18"></path></svg>
+          <h3>Brand Performance on Social Media</h3>
+          <p>How your brand is showing up across creator content &mdash; reach, sentiment, share of voice, and content quality benchmarks.</p>
+        </div>
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <h3>Competitor Social Analysis</h3>
+          <p>See how your competitors are using creators &mdash; which platforms they&rsquo;re investing in, what content is working for them, and where the gaps are.</p>
+        </div>
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-11M12 6V3M20 21v-5M20 12V3"></path><circle cx="4" cy="13" r="2"></circle><circle cx="12" cy="9" r="2"></circle><circle cx="20" cy="15" r="2"></circle></svg>
+          <h3>Social Trend Analysis</h3>
+          <p>Category-specific trend reports &mdash; what&rsquo;s rising in your vertical, what formats are gaining traction, and what creators are about to break through.</p>
+        </div>
+        <div class="report-card">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"></path><path d="M10 21H3v-7"></path><path d="M21 3l-8 8"></path><path d="M3 21l8-8"></path></svg>
+          <h3>Custom Reports</h3>
+          <p>If you need it, we build it. Custom dashboards and reports for any stakeholder requirement.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTELLIGENCE SPOTLIGHT -->
+  <section class="section section--alt reveal" id="intel-spotlight">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Intelligence, Delivered</span>
+        <h2>1000+ reports delivered. Here&rsquo;s what it looks like in practice.</h2>
+        <p>A look at real Creator Intelligence reports shipped across our client roster &mdash; community analysis, campaign tracking, and trend reports, submitted month over month.</p>
+      </div>
+
+      <div class="spotlight-grid">
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/campaign-tracking.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Campaign Tracking</span>
+          </div>
+          <h3>LFW &times; Comfort &mdash; Campaign Tracking</h3>
+          <p>End-to-end campaign tracking with benchmark metrics and in-depth video analysis across the LFW x Comfort activation.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/shein-community.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/shein.jpeg" alt="SHEIN" /></span>
+            <span class="spotlight-type">Community Analysis</span>
+          </div>
+          <h3>SHEIN India</h3>
+          <p>Mapped emerging fashion sub-communities and content themes driving engagement across SHEIN&rsquo;s core Instagram audience.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/trend-keyword.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Trend &amp; Keyword Analysis</span>
+          </div>
+          <h3>Lakm&eacute; 9to5</h3>
+          <p>Mapped content themes and trending keywords across two audience cohorts, compared over two campaign windows to sharpen creative direction.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/myntra-campaign.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/myntra.png" alt="Myntra" /></span>
+            <span class="spotlight-type">Campaign Tracking</span>
+          </div>
+          <h3>Myntra &mdash; Mlive Sessions</h3>
+          <p>Tracked Mlive session performance and affiliate conversion metrics across the live commerce program.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/community-analysis.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Community Analysis</span>
+          </div>
+          <h3>Elle 18</h3>
+          <p>Sized the sub-cultures within the brand&rsquo;s core community and surfaced the top hooks and influencers driving conversation.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/regional-trends.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Regional Trends</span>
+          </div>
+          <h3>Comfort &times; LFW &mdash; South India</h3>
+          <p>Identified the laundry, fashion, and lifestyle content formats trending across South India ahead of the LFW activation.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/ajio-trends.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/ajio.jpeg" alt="AJIO" /></span>
+            <span class="spotlight-type">Trend Analysis</span>
+          </div>
+          <h3>AJIO &mdash; Vibe Tribe</h3>
+          <p>Surfaced the top-performing content formats and hooks fueling AJIO&rsquo;s affiliate creator community.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/moments-trends.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Moments Trends Analysis</span>
+          </div>
+          <h3>Lakm&eacute; 9to5 &mdash; V-Day Trends</h3>
+          <p>Tracked Valentine&rsquo;s Day conversation trends and gifting behaviour to shape a fresh campaign concept beyond the usual playbook.</p>
+        </div>
+
+        <div class="spotlight-card">
+          <div class="spotlight-thumb"><img src="report-images/keywords-analysis.png" alt="" /></div>
+          <div class="spotlight-top">
+            <span class="brand-badge"><img src="logos/hul.jpg" alt="Hindustan Unilever" /></span>
+            <span class="spotlight-type">Keywords Analysis</span>
+          </div>
+          <h3>Lakm&eacute; Skin</h3>
+          <p>Ranked the fastest-growing skincare keywords by conversation volume and growth rate across four core benefit platforms.</p>
+        </div>
+
+      </div>
+
+      <p class="bridge">The same report types, running for every client on Creator Intelligence.</p>
+    </div>
+  </section>
+
+  <!-- WHO IT'S FOR -->
+  <section class="section section--alt reveal" id="who-its-for">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Who It&rsquo;s For</span>
+        <h2>Built for everyone who touches the creator program.</h2>
+        <p>Different roles need different things from Galleri5. Here&rsquo;s what each one gets.</p>
+      </div>
+      <div class="persona-grid">
+
+        <div class="persona-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M12 19V5M20 19v-6"></path></svg>
+          </div>
+          <span class="persona-role">Brand Manager</span>
+          <h3>Reports that defend your spend</h3>
+          <p>Monthly performance breakdowns, creator-level attribution, and renewal-ready numbers &mdash; without chasing a data team for every question.</p>
+          <div class="persona-uses">
+            <span class="persona-uses-label">You&rsquo;ll use</span>
+            <div class="persona-tags">
+              <span class="persona-tag">Monthly Creator Performance Report</span>
+              <span class="persona-tag">Custom Reports</span>
+              <span class="persona-tag">Social Intelligence Dashboard</span>
+              <span class="persona-tag">Performance-Based Payout</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="persona-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10a4 4 0 0 1 4 4v0a4 4 0 0 1-4 4H6"></path><path d="M8 19l-4-4 4-4"></path></svg>
+          </div>
+          <span class="persona-role">Marketing Manager</span>
+          <h3>A creator program that runs itself</h3>
+          <p>Recruit, brief, publish, measure, and pay creators from one place &mdash; instead of juggling spreadsheets, DMs, and five different tools.</p>
+          <div class="persona-uses">
+            <span class="persona-uses-label">You&rsquo;ll use</span>
+            <div class="persona-tags">
+              <span class="persona-tag">Creator Acquisition</span>
+              <span class="persona-tag">Custom Brief Targeting</span>
+              <span class="persona-tag">Auto DM</span>
+              <span class="persona-tag">Tiered Program</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="persona-card">
+          <div class="icon-badge icon-badge--accent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.5 3.8 5.8 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.8-3.8-9s1.3-6.5 3.8-9z"></path></svg>
+          </div>
+          <span class="persona-role">CMO</span>
+          <h3>Visibility across every platform, in one view</h3>
+          <p>See exactly how your creator network performs across Instagram, YouTube, and affiliate channels &mdash; and prove the ROI in the boardroom.</p>
+          <div class="persona-uses">
+            <span class="persona-uses-label">You&rsquo;ll use</span>
+            <div class="persona-tags">
+              <span class="persona-tag">Quarterly Leadership Report</span>
+              <span class="persona-tag">Competitor Social Analysis</span>
+              <span class="persona-tag">Brand Dashboard</span>
+              <span class="persona-tag">Trends Dashboard</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final-cta reveal" id="final-cta">
+    <div class="wrap">
+      <h2>The brands winning with creators aren&rsquo;t running more campaigns. They&rsquo;re building infrastructure.</h2>
+      <p class="sub">Whether you want us to run your creator program end-to-end, or give your team the platform to do it themselves &mdash; let&rsquo;s show you what it looks like for your category.</p>
+      <button type="button" class="btn btn--primary btn--lg" data-open-contact>Get in Touch</button>
+      <p class="reassure"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>No commitment. No spam. Just a quick conversation about your creator program.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <div class="footer-left">
+      <span class="logo"><img src="logos/galleri5-logo.png" alt="Galleri5" /></span>
+      <div class="tag">The Creator Commerce AI Platform</div>
+      <div class="copy">&copy; 2026 Galleri5 Technologies. All rights reserved.</div>
+    </div>
+    <div class="footer-right">
+      <ul class="footer-links">
+        <li><a href="#platform">Platform</a></li>
+        <li><a href="#case-studies">Case Studies</a></li>
+        <li><a href="#intelligence">Creator Intelligence</a></li>
+        <li><a href="pricing.html">Pricing</a></li>
+      </ul>
+      <div class="footer-email">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>
+        support@galleri5.com
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="contactOverlay" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <button class="modal-close" id="contactClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </button>
+
+    <div id="contactFormWrap">
+      <h3 id="contactTitle">Get in touch</h3>
+      <p class="modal-sub">Tell us a bit about your program and we&rsquo;ll get back to you.</p>
+      <form id="contactForm">
+        <div class="form-row">
+          <label for="cfFirst">First Name</label>
+          <input id="cfFirst" name="firstName" type="text" placeholder="Enter your first name" required />
+        </div>
+        <div class="form-row">
+          <label for="cfLast">Last Name</label>
+          <input id="cfLast" name="lastName" type="text" placeholder="Enter your last name" required />
+        </div>
+        <div class="form-row">
+          <label for="cfPhone">Phone number</label>
+          <input id="cfPhone" name="phone" type="tel" placeholder="Enter your phone number" required />
+        </div>
+        <div class="form-row">
+          <label for="cfEmail">E-mail</label>
+          <input id="cfEmail" name="email" type="email" placeholder="Enter your e-mail" required />
+        </div>
+        <div class="form-row">
+          <label for="cfWebsite">Company Website</label>
+          <input id="cfWebsite" name="website" type="text" placeholder="Enter your company website link" />
+        </div>
+        <div class="form-row">
+          <label for="cfMessage">How can we help you?</label>
+          <textarea id="cfMessage" name="message" rows="4" placeholder="Your message..."></textarea>
+        </div>
+        <p class="form-note" id="contactNote"></p>
+        <button type="submit" class="btn btn--primary btn--lg" id="contactSubmit">Submit Message</button>
+      </form>
+    </div>
+
+    <div id="contactSuccess" hidden>
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+      </div>
+      <h3>Thanks &mdash; we&rsquo;ve got it.</h3>
+      <p>Someone from our team will reach out within the next 24&ndash;48 hours.</p>
+      <button class="btn btn--ghost" id="contactDone" type="button" style="width:100%;">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Theme toggle */
+  var root = document.documentElement;
+  var toggle = document.getElementById('themeToggle');
+  var iconDark = document.getElementById('themeIconDark');
+  var iconLight = document.getElementById('themeIconLight');
+
+  function applyIcon(theme){
+    var showLight = theme === 'light';
+    iconDark.hidden = showLight;
+    iconLight.hidden = !showLight;
+  }
+  try{
+    var saved = localStorage.getItem('g5-theme');
+    if(saved === 'light' || saved === 'dark'){
+      root.setAttribute('data-theme', saved);
+      applyIcon(saved);
+    } else {
+      applyIcon(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    }
+  }catch(e){}
+
+  toggle.addEventListener('click', function(){
+    var current = root.getAttribute('data-theme');
+    if(!current){
+      current = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    applyIcon(next);
+    try{ localStorage.setItem('g5-theme', next); }catch(e){}
+  });
+
+  /* Dashboard carousel */
+  var carousel = document.getElementById('dashCarousel');
+  var pagerDots = document.querySelectorAll('.dash-pager-dot');
+  if(carousel && pagerDots.length){
+    var slides = Array.prototype.slice.call(carousel.querySelectorAll('.dash-card'));
+    var currentIndex = 0;
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var autoplayId = null;
+
+    function goToSlide(i){
+      var slide = slides[i];
+      if(!slide) return;
+      carousel.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' });
+    }
+    function stopAutoplay(){
+      if(autoplayId){ window.clearInterval(autoplayId); autoplayId = null; }
+    }
+    function startAutoplay(){
+      if(reducedMotion || slides.length < 2 || document.hidden) return;
+      stopAutoplay();
+      autoplayId = window.setInterval(function(){
+        goToSlide((currentIndex + 1) % slides.length);
+      }, 6000);
+    }
+
+    pagerDots.forEach(function(dot, i){
+      dot.addEventListener('click', function(){
+        goToSlide(i);
+        startAutoplay();
+      });
+    });
+
+    var setActiveSlide = function(){
+      var mid = carousel.scrollLeft + carousel.clientWidth / 2;
+      var closest = 0, closestDist = Infinity;
+      slides.forEach(function(slide, i){
+        var dist = Math.abs((slide.offsetLeft + slide.offsetWidth / 2) - mid);
+        if(dist < closestDist){ closestDist = dist; closest = i; }
+      });
+      currentIndex = closest;
+      pagerDots.forEach(function(dot, i){ dot.classList.toggle('is-active', i === closest); });
+    };
+    var pendingFrame = null;
+    carousel.addEventListener('scroll', function(){
+      if(pendingFrame) return;
+      pendingFrame = window.requestAnimationFrame(function(){ setActiveSlide(); pendingFrame = null; });
+    }, { passive: true });
+
+    carousel.addEventListener('pointerenter', stopAutoplay);
+    carousel.addEventListener('pointerleave', startAutoplay);
+    carousel.addEventListener('touchstart', stopAutoplay, { passive: true });
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden){ stopAutoplay(); } else { startAutoplay(); }
+    });
+
+    startAutoplay();
+  }
+
+  /* Contact modal */
+  var contactOverlay = document.getElementById('contactOverlay');
+  var contactFormWrap = document.getElementById('contactFormWrap');
+  var contactSuccess = document.getElementById('contactSuccess');
+  var contactForm = document.getElementById('contactForm');
+  var contactClose = document.getElementById('contactClose');
+  var contactDone = document.getElementById('contactDone');
+  var contactSubmit = document.getElementById('contactSubmit');
+  var contactNote = document.getElementById('contactNote');
+  var cfMessage = document.getElementById('cfMessage');
+  var cfFirst = document.getElementById('cfFirst');
+
+  if(contactOverlay && contactForm){
+    var openContact = function(tier){
+      contactFormWrap.hidden = false;
+      contactSuccess.hidden = true;
+      contactNote.textContent = '';
+      contactNote.classList.remove('is-error');
+      if(tier && !cfMessage.value){
+        cfMessage.value = "I'm interested in the " + tier + " plan.";
+      }
+      contactOverlay.hidden = false;
+      document.body.classList.add('no-scroll');
+      window.setTimeout(function(){ cfFirst.focus(); }, 10);
+    };
+    var closeContact = function(){
+      contactOverlay.hidden = true;
+      document.body.classList.remove('no-scroll');
+    };
+
+    document.querySelectorAll('[data-open-contact]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        openContact(btn.getAttribute('data-tier'));
+      });
+    });
+
+    contactClose.addEventListener('click', closeContact);
+    contactOverlay.addEventListener('click', function(e){
+      if(e.target === contactOverlay) closeContact();
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && !contactOverlay.hidden) closeContact();
+    });
+    contactDone.addEventListener('click', function(){
+      contactForm.reset();
+      closeContact();
+    });
+
+    contactForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      if(!contactForm.reportValidity()) return;
+
+      contactSubmit.disabled = true;
+      contactSubmit.textContent = 'Sending...';
+      contactNote.textContent = '';
+      contactNote.classList.remove('is-error');
+
+      var payload = {
+        firstName: document.getElementById('cfFirst').value,
+        lastName: document.getElementById('cfLast').value,
+        phone: document.getElementById('cfPhone').value,
+        email: document.getElementById('cfEmail').value,
+        website: document.getElementById('cfWebsite').value,
+        message: cfMessage.value,
+        _subject: 'New inquiry from Galleri5 website'
+      };
+
+      fetch('https://formsubmit.co/ajax/support@galleri5.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
+      .then(function(result){
+        contactSubmit.disabled = false;
+        contactSubmit.textContent = 'Submit Message';
+        if(result.ok){
+          contactFormWrap.hidden = true;
+          contactSuccess.hidden = false;
+          contactForm.reset();
+        } else {
+          contactNote.textContent = 'Something went wrong. Please try again or email us at support@galleri5.com.';
+          contactNote.classList.add('is-error');
+        }
+      })
+      .catch(function(){
+        contactSubmit.disabled = false;
+        contactSubmit.textContent = 'Submit Message';
+        contactNote.textContent = 'Something went wrong. Please try again or email us at support@galleri5.com.';
+        contactNote.classList.add('is-error');
+      });
+    });
+  }
+
+  /* Mobile menu */
+  var hamburger = document.getElementById('hamburgerBtn');
+  var panel = document.getElementById('mobilePanel');
+  function closePanel(){
+    panel.hidden = true;
+    hamburger.setAttribute('aria-expanded', 'false');
+  }
+  hamburger.addEventListener('click', function(){
+    var open = !panel.hidden;
+    panel.hidden = open;
+    hamburger.setAttribute('aria-expanded', String(!open));
+  });
+  panel.querySelectorAll('a, button').forEach(function(a){
+    a.addEventListener('click', closePanel);
+  });
+
+  /* Active nav link on scroll */
+  var navLinks = document.querySelectorAll('[data-nav]');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('#platform, #solutions, #modules, #intelligence'));
+  if('IntersectionObserver' in window && sections.length){
+    var navObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          var id = entry.target.getAttribute('id');
+          navLinks.forEach(function(link){
+            var match = link.getAttribute('href') === '#' + id;
+            link.classList.toggle('active', match);
+          });
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    sections.forEach(function(s){ navObserver.observe(s); });
+  }
+
+  /* Reveal on scroll */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var revealObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function(el){ revealObserver.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('is-visible'); });
+  }
+})();
+</script>
+
+</body>
+</html>

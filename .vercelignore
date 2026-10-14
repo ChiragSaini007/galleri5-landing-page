@@ -1,0 +1,10 @@
+# Internal files — never publish
+*.csv
+*.md
+*.pdf
+
+# Reference material (contains client screenshots / saved pages)
+Dashboards
+
+# Separate Next.js project, deployed on its own and rewritten in
+campaign-builder

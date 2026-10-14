@@ -1,0 +1,225 @@
+/* Merlin — dashboard-scoped brand intelligence copilot.
+   Each dashboard owns its data. Merlin answers ONLY from the dashboard you are on; questions that belong to another
+   dashboard are cross-sold with a link instead of mixing data. Demo build: answers come from an intent matcher over the
+   seeded data. Swap `answer()` for an API call to go live. */
+(function (G) {
+  var D = G.data, F = G.fmt, esc = G.esc;
+  var M = G.merlin = {};
+  var root, msgsEl, ctxEl, input, sugEl, busy = false, actStore = {};
+
+  var PAGES = {
+    brand: { name: 'Brand Dashboard', href: 'index.html' },
+    campaigns: { name: 'Campaign Insights', href: 'campaigns.html' },
+    competitors: { name: 'Competitor Insights', href: 'competitors.html' },
+    topics: { name: 'Topic Insights', href: 'topics.html' },
+    trends: { name: 'Trend Insights', href: 'trends.html' },
+    creators: { name: 'Creator Discovery', href: 'creators.html' },
+    llm: { name: 'LLM Insights', href: 'llm.html' },
+    alerts: { name: 'Alerts', href: 'alerts.html' },
+    reports: { name: 'Reports', href: 'reports.html' }
+  };
+  var SUGGEST = {
+    brand: ['What changed this week?', 'Why did sentiment dip?', 'Which format is working best?', 'When should we post?'],
+    campaigns: ['Which campaign is behind plan?', 'Top creators by cost vs return', 'Which format is working best?', 'What should we do next?'],
+    competitors: ['Who is winning share of voice?', 'Which rival creators overlap with us?', 'Where are we behind rivals?', 'What should we counter-program?'],
+    topics: ['Which themes are rising?', 'Who drives this topic?', 'What is the sentiment?', 'Where is it happening?'],
+    trends: ['What are the top trend opportunities?', 'Which trends are we missing from?', 'Which hook should we use?', 'What should we avoid?'],
+    creators: ['Best creators for skincare?', 'Who gives the best return?', 'Who has the most authentic audience?', 'Who is cheapest per view?'],
+    alerts: [], reports: [], llm: []
+  };
+
+  function block(html) { return '<div class="blk">' + html + '</div>'; }
+  function miniTable(cols, rows) { return '<div class="tbl-wrap"><table style="font-size:12px"><thead><tr>' + cols.map(function (c) { return '<th style="position:static;padding:6px 8px">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td style="padding:6px 8px">' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'; }
+  function go(href, label) { return { label: label, fn: function () { location.href = href; } }; }
+  var has = function (t, re) { return re.test(t); };
+  var page = function () { return (window.G5ctx && window.G5ctx.page) || 'brand'; };
+  var plat = function () { return G.state.platform; };
+  var pn = function () { return G.platName(plat()); };
+
+  /* ---------- which dashboard owns a question ---------- */
+  var OWNERS = [
+    { page: 'llm', re: /\bai\b|chatgpt|gemini|perplexity|assistant|\bllm\b|how (do|does) .* describe/ },
+    { page: 'competitors', re: /competitor|rival|share of voice|\bsov\b|benchmark|beating|petal|nuvo|aur[eé]a/ },
+    { page: 'trends', re: /\btrend|emerging|lifecycle|accelerat|decelerat|playbook|\bhooks?\b|opportunit|missing from|should we join/ },
+    { page: 'topics', re: /\btopic|\bthemes?\b|conversation|k-beauty|kbeauty/ },
+    { page: 'campaigns', re: /campaign|pacing|behind plan|cost per view|\bcpv\b|wrap-?up|diwali|glow serum/ },
+    { page: 'creators', re: /shortlist|creator|influencer|who should|authentic|recommend/ }
+  ];
+  function ownerOf(t) { for (var i = 0; i < OWNERS.length; i++) if (OWNERS[i].re.test(t)) return OWNERS[i].page; return null; }
+
+  function crossSell(owner) {
+    var p = PAGES[owner];
+    if (owner === 'llm') return { text: '<b>LLM Insights</b> — how AI assistants describe your brand — is coming soon, and it will keep its own data.', actions: [go(p.href, 'See what’s coming')], src: 'Product roadmap' };
+    return { text: 'That question belongs to <b>' + p.name + '</b>, which keeps its own data separate from this dashboard so numbers never get mixed. Open it and ask me there.', actions: [go(p.href, 'Open ' + p.name)], src: 'Dashboard scope' };
+  }
+
+  /* ---------- per-dashboard answerers (each reads only its own data) ---------- */
+  function brandPosts() { var from = +D.days[D.days.length - G.state.range]; return D.brand.posts.filter(function (p) { return p.platform === plat() && +p.date >= from; }); }
+  function fmtAgg(posts) {
+    var m = {}; posts.forEach(function (p) { var o = m[p.format] = m[p.format] || { format: p.format, posts: 0, views: 0, eng: 0 }; o.posts++; o.views += p.views; o.eng += p.likes + p.comments + p.shares; });
+    var a = Object.keys(m).map(function (k) { var o = m[k]; o.er = o.views ? o.eng / o.views * 100 : 0; return o; }).sort(function (x, z) { return z.views - x.views; });
+    var tot = a.reduce(function (s, o) { return s + o.views; }, 0) || 1; a.forEach(function (o) { o.share = o.views / tot * 100; }); return a;
+  }
+
+  function ansBrand(t) {
+    var P = plat(), b = { views: G.brandAgg('views'), eng: G.brandAgg('engagements'), er: G.brandAgg('er'), sent: G.brandAgg('sent'), reach: G.brandAgg('reach') };
+    var posts = brandPosts(), fm = fmtAgg(posts);
+    if (has(t, /why|drop|dip|fell|decline|down|worse|reason|happen|sentiment|negative|comment/)) {
+      var drv = P === 'yt' ? ['Comment replies slowed on long-form videos — first-day reply rate is below your usual.', 'Shorts retention softened: viewers leave before the product reveal.', 'A few “price” and “sensitive skin” comments pulled the negative share up.'] : ['Reels under-delivered vs your average, so fewer new people saw your posts.', 'Comment replies slowed — first-hour reply rate is lower than usual.', 'A few “price” and “sensitive skin” comments pulled the negative share up.'];
+      return { text: 'On <b>' + pn() + '</b>, views moved <b>' + F.delta(b.views.delta) + '</b> and net sentiment <b>' + (b.sent.diff >= 0 ? '+' : '') + b.sent.diff.toFixed(1) + ' pts</b> vs the previous ' + G.state.range + ' days. What lines up:<ul style="margin:8px 0 0 18px">' + drv.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>', blocks: [block('<div class="lbl" style="margin-bottom:6px">Net sentiment</div>' + G.chart.spark(b.sent.series, G.color(P), 300, 40))], src: 'Brand Dashboard · your channel' };
+    }
+    if (has(t, /format|reel|short|carousel|best|top post|content|post/)) {
+      var top = posts.slice().sort(function (a, z) { return z.views - a.views; }).slice(0, 3);
+      return { text: 'On your <b>' + pn() + '</b> channel' + (fm[0] ? ', <b>' + fm[0].format + 's</b> carry ' + Math.round(fm[0].share) + '% of views at ' + F.pct(fm[0].er, 1) + ' engagement.' : '.'), blocks: [block(miniTable(['Format', 'Posts', 'Views', 'ER'], fm.map(function (r) { return [r.format, r.posts, F.n(r.views), F.pct(r.er, 1)]; }))), block('<div class="lbl" style="margin-bottom:6px">Top posts</div>' + miniTable(['Post', 'Views', 'ER'], top.map(function (p) { return [esc(p.title), F.n(p.views), F.pct(p.er, 1)]; })))], src: 'Brand Dashboard · your posts' };
+    }
+    if (has(t, /when|time|post at|schedule|window/)) return { text: 'Your best window on <b>' + pn() + '</b> is <b>Saturday–Sunday, 8–10 PM IST</b>, which earns about 1.3× the average views. Weekday mornings are the quietest.', src: 'Brand Dashboard · best time to post' };
+    if (has(t, /audience|who|gender|age|city|cities/)) {
+      var a = D.brand.audience[P];
+      return { text: 'Your ' + pn() + ' audience is <b>' + a.female + '% female</b>, with most people aged 18–34. Top cities: ' + a.cities.slice(0, 3).map(function (c) { return c.city; }).join(', ') + '.', src: 'Brand Dashboard · audience' };
+    }
+    if (has(t, /need|attention|urgent|priority|today|risk/)) {
+      var last = posts.length ? Math.round((D.today - Math.max.apply(null, posts.map(function (p) { return +p.date; }))) / 864e5) : null;
+      var items = []; if (last != null && last >= 4) items.push('No post on ' + pn() + ' in ' + last + ' days'); if (b.er.diff < -.05) items.push('Engagement rate down ' + Math.abs(b.er.diff).toFixed(2) + ' pts'); if (b.sent.diff < -1.5) items.push('Net sentiment down ' + Math.abs(b.sent.diff).toFixed(1) + ' pts'); items.push('Post inside your best window (Sat–Sun, 8–10 PM)');
+      return { text: 'What I would look at first on your own channel:<ul style="margin:8px 0 0 18px">' + items.slice(0, 4).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>', src: 'Brand Dashboard · needs attention' };
+    }
+    return { text: 'On <b>' + pn() + '</b>, ' + esc(D.brand.name) + ' earned <b>' + F.n(b.views.value) + '</b> views (' + F.delta(b.views.delta) + ') at a <b>' + F.pct(b.er.value, 2) + '</b> engagement rate, with net sentiment at <b>' + F.pct(b.sent.value, 0) + '</b>. ' + (fm[0] ? fm[0].format + 's lead your mix (' + Math.round(fm[0].share) + '% of views).' : ''), src: 'Brand Dashboard · your channel' };
+  }
+
+  function ansCampaigns(t) {
+    var P = plat(), mine = D.campaigns.filter(function (c) { return c.platforms.indexOf(P) > -1; });
+    var rows = mine.filter(function (c) { return c.status === 'active'; }).map(function (c) { return { c: c, p: Math.round(G.campPacing(c) * 100) }; }).sort(function (a, z) { return a.p - z.p; });
+    if (has(t, /creator|roi|return|cost vs/)) {
+      var m = {}; mine.forEach(function (c) { c.creators.forEach(function (x) { var o = m[x.id] = m[x.id] || { id: x.id, views: 0, cost: 0 }; o.views += x[P]; o.cost += x.cost * (x[P] / Math.max(x.views, 1)); }); });
+      var list = Object.keys(m).map(function (k) { var o = m[k]; o.roi = o.views * 0.22 / Math.max(o.cost, 1); return o; }).filter(function (o) { return o.views > 0; }).sort(function (a, z) { return z.roi - a.roi; }).slice(0, 5);
+      return { text: 'Best cost-vs-return on <b>' + pn() + '</b> across your campaigns:', blocks: [block(miniTable(['Creator', 'Views', 'Spend', 'Return'], list.map(function (o) { return [esc(D.cById[o.id].name), F.n(o.views), F.inr(o.cost), o.roi.toFixed(1) + '×']; })))], src: 'Campaign Insights · creator leaderboard' };
+    }
+    if (has(t, /format|reel|short/)) {
+      var f = {}; mine.forEach(function (c) { c.posts.forEach(function (x) { if (x.platform !== P) return; var o = f[x.format] = f[x.format] || { format: x.format, posts: 0, views: 0 }; o.posts++; o.views += x.views; }); });
+      var fa = Object.keys(f).map(function (k) { return f[k]; }).sort(function (a, z) { return z.views - a.views; });
+      return { text: 'Across campaigns on ' + pn() + ', <b>' + (fa[0] ? fa[0].format : '—') + '</b> delivers the most views.', blocks: [block(miniTable(['Format', 'Posts', 'Views'], fa.map(function (r) { return [r.format, r.posts, F.n(r.views)]; })))], src: 'Campaign Insights · content' };
+    }
+    if (!rows.length) return { text: 'There are no active campaigns on ' + pn() + ' right now.', src: 'Campaign Insights' };
+    return { text: '<b>' + esc(rows[0].c.name) + '</b> is the one to watch — it is at ' + rows[0].p + '% of its views goal. Adding two creators with the lowest cost-per-view should close most of the gap.', blocks: [block(miniTable(['Campaign', 'Views', 'Goal', 'Pacing'], rows.map(function (r) { return [esc(r.c.name), F.n(G.campViews(r.c)), F.n(r.c.goalViews), '<span class="' + (r.p < 85 ? 'neg' : 'pos') + '">' + r.p + '%</span>']; })))], src: 'Campaign Insights · delivery vs plan' };
+  }
+
+  function ansCompetitors(t) {
+    var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(plat()) > -1; })[0] || D.competitors[0];
+    var rows = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; }), you = rows.filter(function (r) { return r.brand.you; })[0];
+    if (has(t, /creator|overlap|sign/)) {
+      var rid = {}; cd.brands.slice(1).forEach(function (b) { b.top.forEach(function (x) { rid[x.id] = 1; }); });
+      var ov = cd.brands[0].top.filter(function (x) { return rid[x.id]; });
+      return { text: ov.length ? '<b>' + ov.length + '</b> of your top creators also appear in rival content in this dashboard: ' + ov.map(function (x) { return esc(D.cById[x.id].name); }).join(', ') + '. Check exclusivity before booking again.' : 'None of your top creators overlap with rivals in this dashboard.', src: 'Competitor Insights · ' + esc(cd.name) };
+    }
+    return { text: '<b>' + esc(rows[0].brand.name) + '</b> leads share of voice on ' + pn() + ' at ' + F.pct(rows[0].sov) + '. You hold <b>' + F.pct(you.sov) + '</b> (rank #' + (rows.indexOf(you) + 1) + ' of ' + rows.length + ').', blocks: [block(miniTable(['Brand', 'Views', 'SOV'], rows.map(function (r) { return [esc(r.brand.name) + (r.brand.you ? ' <span class="pill accent">you</span>' : ''), F.n(r.views), F.pct(r.sov)]; })))], src: 'Competitor Insights · ' + esc(cd.name) };
+  }
+
+  function ansTopics(t) {
+    var P = plat(), tp = D.topics.filter(function (x) { return x.platforms.indexOf(P) > -1; })[0] || D.topics[0];
+    if (has(t, /who|handle|drive|own/)) {
+      var hs = tp.handles.filter(function (h) { return h.platform === P; }).slice(0, 4);
+      return { text: 'Handles driving <b>' + esc(tp.name) + '</b> on ' + pn() + ':', blocks: [block(miniTable(['Handle', 'Engagements', 'Posts'], hs.map(function (h) { return ['@' + esc(D.cById[h.id].handle), F.n(h.eng), h.posts]; })))], src: 'Topic Insights · ' + esc(tp.name) };
+    }
+    if (has(t, /sentiment|positive|negative|feel/)) return { text: 'Sentiment in <b>' + esc(tp.name) + '</b>: ' + tp.sentiment.pos + '% positive, ' + tp.sentiment.neu + '% neutral, ' + tp.sentiment.neg + '% negative.', src: 'Topic Insights · ' + esc(tp.name) };
+    if (has(t, /where|city|cities|geo|region/)) return { text: 'Conversation on <b>' + esc(tp.name) + '</b> is strongest in ' + tp.geo.slice(0, 3).map(function (g) { return g.city + ' (' + g.pct + '%)'; }).join(', ') + '.', src: 'Topic Insights · ' + esc(tp.name) };
+    var th = tp.themes.slice().sort(function (a, z) { return z.growth - a.growth; }).slice(0, 4);
+    return { text: 'Fastest-rising themes in <b>' + esc(tp.name) + '</b>: <b>' + esc(th[0].name) + '</b> (+' + th[0].growth + '%) and <b>' + esc(th[1].name) + '</b> (+' + th[1].growth + '%).', blocks: [block(miniTable(['Theme', 'Growth', 'Positive'], th.map(function (x) { return [esc(x.name), '<span class="pos">+' + x.growth + '%</span>', x.sentiment + '%']; })))], src: 'Topic Insights · ' + esc(tp.name) };
+  }
+
+  function ansTrends(t) {
+    var td = G.trends.data(G.trends.current()), tr = td.trends;
+    var op = tr.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating' || x.stage === 'Peak'; }).sort(function (a, z) { return z.score - a.score; }).slice(0, 4);
+    var cl = tr.filter(function (x) { return x.stage === 'Decelerating' && x.posts > 100; }).sort(function (a, z) { return z.posts - a.posts; })[0];
+    if (has(t, /hook/)) return { text: 'Top hooks in <b>' + esc(td.dash.category) + '</b> on ' + pn() + ': ' + td.playbook.hooks.slice(0, 4).map(function (h) { return '<b>' + esc(h.name) + '</b> (' + h.share + '%)'; }).join(', ') + '.', src: 'Trend Insights · content playbook' };
+    if (has(t, /avoid|cool|declin/)) return { text: cl ? 'Avoid <b>' + esc(cl.name) + '</b> — it is cooling (' + cl.wow + '% WoW) with ' + F.full(cl.posts) + ' posts already in market.' : 'Nothing with meaningful volume is cooling right now.', src: 'Trend Insights · momentum' };
+    if (has(t, /missing/)) return { text: esc(td.dash.brand) + ' is missing from <b>' + td.missing.length + '</b> live trends. The best to join: ' + td.missing.slice(0, 3).map(function (x) { return '<b>' + esc(x.name) + '</b> (score ' + x.score + ')'; }).join(', ') + '.', src: 'Trend Insights · brand presence' };
+    return { text: 'In <b>' + esc(td.dash.category) + '</b> on ' + pn() + ', the best trends to join are <b>' + esc(op[0].name) + '</b> and <b>' + esc(op[1].name) + '</b>. Lead with the hook “<b>' + esc(td.playbook.hooks[0].name) + '</b>”' + (cl ? ' and avoid “' + esc(cl.name) + '”.' : '.'), blocks: [block(miniTable(['Trend', 'Stage', 'Score', 'Posts'], op.map(function (x) { return [esc(x.name), x.stage, x.score, F.n(x.posts)]; })))], src: 'Trend Insights · ' + esc(td.dash.name) };
+  }
+
+  function ansCreators(t) {
+    var P = plat(), pool = D.creators.filter(function (c) { return P === 'ig' ? c.ig : c.yt_; });
+    var ql = t.match(/skincare|sunscreen|spf|makeup|hair|fragrance|wellness|fashion|grooming/);
+    if (ql) { var g = (ql[0] === 'sunscreen' || ql[0] === 'spf') ? 'skincare' : ql[0]; var f = pool.filter(function (c) { return c.genres.join(' ').toLowerCase().indexOf(g) > -1; }); if (f.length) pool = f; }
+    var key = has(t, /authentic/) ? 'authenticity' : has(t, /cheap|cpv|per view|lowest/) ? 'cpv' : 'score';
+    pool = pool.slice().sort(function (a, z) { return key === 'authenticity' ? z.authenticity - a.authenticity : key === 'cpv' ? a.cpv - z.cpv : (z.roi * z.fit) - (a.roi * a.fit); }).slice(0, 5);
+    return { text: 'Top ' + pool.length + ' on ' + pn() + (ql ? ' for ' + ql[0] : '') + ', ranked by ' + (key === 'authenticity' ? 'audience authenticity' : key === 'cpv' ? 'lowest cost per view' : 'brand-fit × return') + ':', blocks: [block(miniTable(['Creator', 'Fit', 'Cost', key === 'authenticity' ? 'Authentic.' : 'Return'], pool.map(function (c) { return ['<b>' + esc(c.name) + '</b>', c.fit, F.inr(c.cost), key === 'authenticity' ? c.authenticity : c.roi + '×']; })))], src: 'Creator Discovery · scoring' };
+  }
+
+  var ANSWERERS = { brand: ansBrand, campaigns: ansCampaigns, competitors: ansCompetitors, topics: ansTopics, trends: ansTrends, creators: ansCreators };
+
+  function answer(q) {
+    var t = q.toLowerCase(), pg = page();
+    if (has(t, /alert|notify|notification|ping me|whatsapp me|email me|warn me|tell me when|let me know/)) return { text: '<b>Alerts</b> are coming soon — brand-health, trend, competitor and campaign alerts on email or WhatsApp.', actions: [{ label: 'Notify me', fn: function () { G.soon('alerts'); } }], src: 'Product roadmap' };
+    if (has(t, /report|export|pdf|ppt|powerpoint|csv|deck|ceo|one-pager|one pager/)) return { text: '<b>Reports and export</b> are coming soon. Until then, ask me for the summary of this dashboard and paste it where you need it.', actions: [{ label: 'Notify me', fn: function () { G.soon('reports'); } }], src: 'Product roadmap' };
+    var owner = ownerOf(t);
+    var creatorsInScope = owner === 'creators' && pg !== 'brand' && pg !== 'llm';   // each dashboard has its own creators
+    if (owner && owner !== pg && !creatorsInScope) return crossSell(owner);
+    var fn = ANSWERERS[pg];
+    return fn ? fn(t) : crossSell('brand');
+  }
+
+  /* ---------- UI ---------- */
+  function addMsg(role, html, extra) {
+    var d = document.createElement('div'); d.className = 'msg ' + role;
+    if (role === 'me') d.textContent = html;
+    else {
+      var id = 'a' + Date.now() + Math.random().toString(36).slice(2, 5);
+      d.innerHTML = '<div class="t">' + html + '</div>' + ((extra && extra.blocks) || []).join('') +
+        (extra && extra.src ? '<div class="src">Source · ' + esc(extra.src) + '</div>' : '') +
+        (extra && extra.actions && extra.actions.length ? '<div class="acts">' + extra.actions.map(function (a, i) { actStore[id + i] = a.fn; return '<button class="btn sm" data-a="' + id + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') +
+        '<div class="fb"><button title="Helpful" data-fb>👍</button><button title="Not helpful" data-fb>👎</button></div>';
+      d.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { actStore[b.dataset.a](); }; });
+      d.querySelectorAll('[data-fb]').forEach(function (b) { b.onclick = function () { G.toast('Thanks — noted'); b.parentNode.remove(); }; });
+    }
+    msgsEl.appendChild(d); msgsEl.scrollTop = msgsEl.scrollHeight;
+    return d;
+  }
+  function ctxChips() {
+    var pg = (window.G5ctx && window.G5ctx.title) || 'Dashboard';
+    ctxEl.innerHTML = '<span class="pill accent">' + esc(pg) + '</span><span class="pill">' + G.platName(G.state.platform) + '</span><span class="pill">Answers use this dashboard only</span>';
+  }
+  function sugg(pg) {
+    var s = SUGGEST[pg] || [];
+    sugEl.innerHTML = s.map(function (x) { return '<button class="tag" data-q="' + esc(x) + '">' + esc(x) + '</button>'; }).join('');
+    sugEl.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { M.ask(b.dataset.q); }; });
+  }
+  M.open = function () { root.classList.add('open'); G.$('.merlin-fab').style.display = 'none'; ctxChips(); setTimeout(function () { input.focus(); }, 50); };
+  M.close = function () { root.classList.remove('open'); G.$('.merlin-fab').style.display = ''; };
+  M.ask = function (q) {
+    M.open(); if (!q || busy) return;
+    addMsg('me', q); busy = true;
+    var ty = document.createElement('div'); ty.className = 'msg ai'; ty.innerHTML = '<div class="t muted">Merlin is analysing your data…</div>'; msgsEl.appendChild(ty); msgsEl.scrollTop = msgsEl.scrollHeight;
+    setTimeout(function () {
+      ty.remove(); var a; try { a = answer(q); } catch (e) { a = { text: 'Something went wrong while analysing that. Try rephrasing your question.' }; }
+      addMsg('ai', a.text, a); busy = false;
+    }, 650);
+  };
+  function noticed(pg) {
+    var P = plat(), n = pn();
+    try {
+      if (pg === 'brand') { var b = { v: G.brandAgg('views'), s: G.brandAgg('sent') }; return ['Views on ' + n + ' are ' + F.delta(b.v.delta) + ' vs the previous period', 'Net sentiment is ' + F.pct(b.s.value, 0)]; }
+      if (pg === 'campaigns') { var mine = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1; }); var bh = mine.filter(function (c) { return G.campPacing(c) < .85; }); return [mine.length + ' active campaigns on ' + n, bh.length + ' behind plan']; }
+      if (pg === 'competitors') { var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0]; var r = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; }); return ['Leader on ' + n + ': ' + r[0].brand.name + ' (' + F.pct(r[0].sov) + ')']; }
+      if (pg === 'topics') { var t = D.topics.filter(function (x) { return x.platforms.indexOf(P) > -1; })[0]; return t ? ['“' + t.name + '” is your first tracked topic on ' + n] : []; }
+      if (pg === 'trends') { var td = G.trends.data(G.trends.current()); return [td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length + ' emerging or accelerating trends in ' + td.dash.category]; }
+      if (pg === 'creators') return [D.creators.filter(function (c) { return P === 'ig' ? c.ig : c.yt_; }).length + ' creators available on ' + n];
+    } catch (e) { }
+    return [];
+  }
+  M.init = function (cfg) {
+    if (root) return;
+    var fab = document.createElement('button'); fab.className = 'merlin-fab'; fab.innerHTML = G.ico('spark') + 'Ask Merlin'; fab.onclick = M.open; fab.setAttribute('aria-label', 'Ask Merlin');
+    root = document.createElement('section'); root.className = 'merlin'; root.setAttribute('aria-label', 'Merlin assistant');
+    root.innerHTML = '<div class="merlin-h"><div class="orb">' + G.ico('spark') + '</div><div style="flex:1"><b>Merlin</b><small>Your brand intelligence copilot</small></div><button class="iconbtn" data-big title="Expand">⤢</button><button class="iconbtn" data-x aria-label="Close">' + G.ico('x') + '</button></div><div class="merlin-ctx"></div><div class="merlin-msgs"></div><div class="merlin-sug"></div><form class="merlin-in"><input placeholder="Ask about this dashboard…" aria-label="Ask Merlin"><button class="btn primary" type="submit" aria-label="Send">' + G.ico('send') + '</button></form>';
+    document.body.appendChild(fab); document.body.appendChild(root);
+    msgsEl = G.$('.merlin-msgs', root); ctxEl = G.$('.merlin-ctx', root); sugEl = G.$('.merlin-sug', root); input = G.$('input', root);
+    G.$('[data-x]', root).onclick = M.close;
+    G.$('[data-big]', root).onclick = function () { root.classList.toggle('big'); };
+    G.$('form', root).onsubmit = function (e) { e.preventDefault(); var v = input.value.trim(); input.value = ''; if (v) M.ask(v); };
+    sugg(cfg.page);
+    G.on(ctxChips);
+    var nt = noticed(cfg.page);
+    addMsg('ai', 'Hi, I’m <b>Merlin</b>. I answer from <b>this dashboard’s data only</b> — each dashboard keeps its own data, so for anything that lives elsewhere I’ll point you to the right place.' + (nt.length ? ' Here’s what I see:' : ''),
+      { blocks: nt.length ? [block('<ul style="margin-left:16px">' + nt.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>')] : [], actions: SUGGEST[cfg.page] && SUGGEST[cfg.page][0] ? [{ label: SUGGEST[cfg.page][0], fn: function () { M.ask(SUGGEST[cfg.page][0]); } }] : [] });
+    document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); M.open(); } });
+  };
+})(window.G5 = window.G5 || {});

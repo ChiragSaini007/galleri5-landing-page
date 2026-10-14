@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Competitor Insights — Galleri5 Social Intelligence</title>
+<meta name="description" content="Benchmark share of voice, creators and content against rivals on Instagram and YouTube.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dash.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script>
+(function () {
+  var D = G5.data, F = G5.fmt, esc = G5.esc;
+  var dtab = 'overview', gedit = 'basic', MAXQ = 10;
+
+  var custom = G5.store.get('comps', []);
+  custom.forEach(function (d) {
+    if (D.competitors.some(function (c) { return c.id === d.id; })) return;
+    var rv = D.rivals.filter(function (r) { return d.rivals.indexOf(r.name) > -1; });
+    var c = D.buildCompetitor(d.name, { id: d.id, platforms: d.platforms, rivals: rv.length ? rv : D.rivals.slice(0, 2), groups: d.groups, category: d.category });
+    c.custom = true; c.created = new Date(d.created); D.competitors.unshift(c);
+  });
+  function persist() {
+    G5.store.set('comps', D.competitors.filter(function (c) { return c.custom; }).map(function (c) { return { id: c.id, name: c.name, platforms: c.platforms, rivals: c.brands.filter(function (b) { return !b.you; }).map(function (b) { return b.name; }), groups: c.groups, category: c.category, created: c.created }; }));
+  }
+  function plats(c) { return c.platforms.indexOf(G5.state.platform) > -1 ? [G5.state.platform] : [c.platforms[0]]; }
+  function stats(c) {
+    var pl = plats(c), sov = G5.compSov(c);
+    return c.brands.map(function (b, i) {
+      var v = G5.sum(G5.ser(b.daily, 'views', pl).data), vp = G5.sum(G5.ser(b.daily, 'views', pl, G5.state.range).data);
+      var er = G5.agg(b.daily, 'er', pl), po = G5.sum(G5.ser(b.daily, 'posts', pl).data), se = G5.agg(b.daily, 'sent', pl);
+      return { b: b, views: v, delta: vp ? (v - vp) / vp * 100 : 0, er: er.value, posts: po, perWeek: po / (G5.state.range / 7), sent: se.value, sov: sov[i].sov, followers: pl.reduce(function (s, p) { return s + b[p]; }, 0) };
+    });
+  }
+  function statusPill(c) { return c.status === 'completed' ? '<span class="pill">Completed</span>' : '<span class="pill pos">Active</span>'; }
+  var BCOL = function (b) { return b.color; };
+
+  /* ---------- list ---------- */
+  var listTab = 'active';
+  function renderList(host) {
+    var P = G5.state.platform, MAXQ2 = MAXQ;
+    var mine = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; });
+    var act = mine.filter(function (c) { return c.status === 'active'; }), done = mine.filter(function (c) { return c.status === 'completed'; });
+    var rows = listTab === 'active' ? act : done, other = D.competitors.length - mine.length;
+    var activeAll = D.competitors.filter(function (c) { return c.status === 'active'; }).length;
+    var ref = act[0] || mine[0] || D.competitors[0], main = stats(ref), sorted = main.slice().sort(function (a, z) { return z.sov - a.sov; });
+    var you = main[0], leader = sorted[0];
+    host.innerHTML = G5.head({ crumbs: 'Listen & track · Competitor Insights', title: 'Competitor Insights', sub: 'Each dashboard compares your brand with a set of rivals on one platform. See who is winning attention in your category, which creators they rely on, and how much of it is paid.', actions: '<span class="pill">Usage ' + activeAll + ' / ' + MAXQ2 + '</span>' }) +
+      '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Competitor Dashboard</h3><p class="muted" style="margin-top:2px">Name a dashboard, pick the rivals to benchmark and group the handles and hashtags to track on ' + G5.platName(P) + ' or YouTube. We build share of voice, rival creators, content teardown and gaps.</p></div></div>' +
+      '<div class="kpis" style="margin-top:18px">' + G5.kpi({ label: 'Your share of voice', value: F.pct(you.sov), note: 'rank #' + (sorted.indexOf(you) + 1) + ' of ' + main.length + ' · ' + esc(ref.name), alert: 'sov_drop' }) + G5.kpi({ label: 'Category leader', value: esc(leader.b.name), note: F.pct(leader.sov) + ' share of voice' }) + G5.kpi({ label: 'Fastest mover', value: P === 'ig' ? 'Petal & Co' : 'Nuvo Skin', note: (P === 'ig' ? '+5.1' : '+3.8') + ' pts this week on ' + G5.platName(P), alert: 'rival_sov' }) + G5.kpi({ label: 'Dashboards', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' active' }) + '</div>' +
+      '<div class="tabs" style="margin-top:24px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active (' + act.length + ')</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed (' + done.length + ')</button></div>' +
+      '<div class="card flush"><div id="tbl"></div></div>' +
+      '<p class="muted" style="margin-top:12px;font-size:12.5px">Share of voice is calculated on ' + G5.platName(P) + ' only.' + (other ? ' ' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.' : '') + '</p>';
+    var open = function () { openWizard(); };
+    G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
+    G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
+    G5.table('#tbl', [
+      { key: 'name', label: 'Name', val: function (c) { return c.name; }, render: function (c) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('chart').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(c.name) + '</b><small>' + c.groups.length + ' groups · ' + c.groups.reduce(function (s, g) { return s + g.tags.length; }, 0) + ' handles/hashtags</small></div></div>'; } },
+      { key: 'brands', label: 'Brands compared', sort: false, render: function (c) { return '<div class="tags" style="min-width:250px">' + c.brands.map(function (b) { return '<span class="tag"><i style="width:8px;height:8px;border-radius:50%;background:' + b.color + ';display:inline-block"></i>' + esc(b.name) + '</span>'; }).join('') + '</div>'; } },
+      { key: 'category', label: 'Category' },
+      { key: 'start', label: 'Start date', val: function (c) { return +c.start; }, render: function (c) { return F.d(c.start) + ' ’' + String(c.start.getFullYear()).slice(2); } },
+      { key: 'end', label: 'End date', val: function (c) { return +c.end; }, render: function (c) { return F.d(c.end) + ' ’' + String(c.end.getFullYear()).slice(2) + (c.upToDate ? ' <span class="pill pos" title="End date follows the latest data">live</span>' : ''); } },
+      { key: 'sov', label: 'Your SOV', r: true, val: function (c) { return stats(c)[0].sov; }, render: function (c) { return '<b>' + F.pct(stats(c)[0].sov) + '</b>'; } },
+      { key: 'status', label: 'Status', render: function (c) { return c.status === 'active' ? '<span class="pill pos">● Active</span>' : '<span class="pill">Completed</span>'; }, val: function (c) { return c.status; } },
+      { key: 'pl', label: 'Platform', sort: false, render: function (c) { return c.platforms.map(function (p) { return G5.platPill(p); }).join(' '); } },
+      { key: 'a', label: '', sort: false, r: true, render: function (c) { return '<button class="btn sm ghost" data-dup="' + c.id + '" title="Duplicate">' + G5.ico('file') + '</button> <a class="btn sm" href="#d=' + c.id + '">Open</a>'; } }
+    ], rows, { sort: 'start', onRow: function (c) { location.hash = 'd=' + c.id; }, empty: listTab === 'active' ? 'Create a dashboard to start benchmarking.' : 'No completed dashboards yet.' });
+    G5.$$('[data-dup]', host).forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var s0 = D.competitors.filter(function (x) { return x.id === b.dataset.dup; })[0];
+        var id = 'cmpt_u' + Date.now().toString(36);
+        var c = D.buildCompetitor(s0.name + ' (copy)', { id: id, platforms: s0.platforms.slice(), rivals: s0.brands.filter(function (x) { return !x.you; }).map(function (x) { return { name: x.name, color: x.color, ig: x.ig, yt: x.yt }; }), groups: JSON.parse(JSON.stringify(s0.groups)), category: s0.category });
+        c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); G5.toast('Dashboard duplicated'); listTab = 'active'; renderList(host); G5.wire(host);
+      };
+    });
+  }
+
+  function openWizard() {
+    var st = { name: '', rivals: ['Auréa', 'Nuvo Skin'], plat: 'both', groups: [{ name: 'Core', tags: ['#serum'] }] };
+    var m = G5.modal({ title: 'Create new competitor dashboard', size: 'wide', body: '<div id="cw"></div>', footer: false });
+    var host = m.body.querySelector('#cw');
+    function draw() {
+      host.innerHTML = '<div class="field"><label>Dashboard name *</label><input id="n" placeholder="e.g. Lumera vs the serum set" value="' + esc(st.name) + '"></div>' +
+        '<div class="row2"><div class="field"><label>Your brand *</label><select><option>Lumera</option></select></div><div class="field"><label>Platform *</label><select id="p"><option value="both"' + (st.plat === 'both' ? ' selected' : '') + '>Instagram + YouTube</option><option value="ig"' + (st.plat === 'ig' ? ' selected' : '') + '>Instagram</option><option value="yt"' + (st.plat === 'yt' ? ' selected' : '') + '>YouTube</option></select></div></div>' +
+        '<div class="field"><label>Competitors to track *</label><div class="tags">' + D.rivals.map(function (r) { return '<button type="button" class="tag ' + (st.rivals.indexOf(r.name) > -1 ? 'on' : '') + '" data-r="' + esc(r.name) + '">' + esc(r.name) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Groups — hashtags or handles *</label>' + st.groups.map(function (g, i) { return '<div class="card" style="background:var(--surface-2);margin-bottom:8px"><div class="row2"><input data-gn="' + i + '" value="' + esc(g.name) + '" placeholder="Group name"><div style="display:flex;gap:8px"><input data-gi="' + i + '" placeholder="#hashtag or @handle"><button class="btn" data-ga="' + i + '">Add</button></div></div><div class="tags" style="margin-top:8px">' + g.tags.map(function (t, j) { return '<span class="tag">' + esc(t) + '<button data-gr="' + i + ':' + j + '">×</button></span>'; }).join('') + '</div></div>'; }).join('') + '<button class="btn sm" id="ng">' + G5.ico('plus') + 'New group</button></div>' +
+        '<div class="modal-f" style="padding:14px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="ok">Create dashboard</button></div>';
+      var $ = function (s) { return host.querySelector(s); };
+      $('#n').oninput = function (e) { st.name = e.target.value; };
+      $('#p').onchange = function (e) { st.plat = e.target.value; };
+      host.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { var n = b.dataset.r, i = st.rivals.indexOf(n); if (i > -1) st.rivals.splice(i, 1); else st.rivals.push(n); draw(); }; });
+      host.querySelectorAll('[data-gn]').forEach(function (i) { i.oninput = function () { st.groups[+i.dataset.gn].name = i.value; }; });
+      host.querySelectorAll('[data-ga]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.ga, inp = host.querySelector('[data-gi="' + i + '"]'), v = inp.value.trim(); if (v) { if (!/^[@#]/.test(v)) v = '#' + v; st.groups[i].tags.push(v); draw(); } }; });
+      host.querySelectorAll('[data-gr]').forEach(function (b) { b.onclick = function () { var kv = b.dataset.gr.split(':'); st.groups[+kv[0]].tags.splice(+kv[1], 1); draw(); }; });
+      $('#ng').onclick = function () { st.groups.push({ name: 'Group ' + (st.groups.length + 1), tags: [] }); draw(); };
+      $('#c').onclick = m.close;
+      $('#ok').onclick = function () {
+        if (!st.name.trim()) { G5.toast('Name your dashboard'); return; }
+        if (!st.rivals.length) { G5.toast('Pick at least one competitor'); return; }
+        if (!st.groups.every(function (g) { return g.name && g.tags.length; })) { G5.toast('Each group needs a name and at least one tag'); return; }
+        var id = 'cmpt_u' + Date.now().toString(36), pl = st.plat === 'both' ? ['ig', 'yt'] : [st.plat];
+        var c = D.buildCompetitor(st.name.trim(), { id: id, platforms: pl, rivals: D.rivals.filter(function (r) { return st.rivals.indexOf(r.name) > -1; }), groups: st.groups });
+        c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); m.close(); G5.toast('Competitor dashboard created'); location.hash = 'd=' + id;
+      };
+    }
+    draw();
+  }
+
+  /* ---------- detail ---------- */
+  function renderDetail(host, id) {
+    var c = D.competitors.filter(function (x) { return x.id === id; })[0];
+    if (!c) { location.hash = ''; return; }
+    if (c.platforms.indexOf(G5.state.platform) < 0) { G5.toast('This dashboard tracks ' + G5.platName(c.platforms[0]) + ' — switched'); G5.set({ platform: c.platforms[0] }); return; }
+    var tabs = [['overview', 'Overview', 'home'], ['creators', 'Rival creators', 'users'], ['content', 'Content', 'eye'], ['campaigns', 'Campaign teardown', 'flag'], ['sentiment', 'Sentiment', 'chart'], ['gaps', 'Gaps & opportunities', 'spark'], ['settings', 'Settings', 'settings']];
+    host.innerHTML = '<div class="crumbs"><a href="competitors.html" style="text-decoration:underline">Competitor Insights</a> › ' + esc(c.name) + '</div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1>' + esc(c.name) + '</h1><p>' + F.d(c.start) + ' – ' + F.dy(c.end) + ' · ' + c.platforms.map(function (p) { return G5.platPill(p); }).join(' ') + ' · ' + statusPill(c) + '</p><div class="tags" style="margin-top:10px">' + c.brands.map(function (b) { return '<span class="tag"><i style="width:8px;height:8px;border-radius:50%;background:' + b.color + ';display:inline-block"></i>' + esc(b.name) + (b.you ? ' (you)' : '') + '</span>'; }).join('') + '</div></div>' +
+      '<div class="actions"><button class="btn" data-alert="rival_launch" data-scope="Competitor: ' + esc(c.name) + '">' + G5.ico('bell') + 'Alert on rival moves</button><button class="btn primary" id="exp">' + G5.ico('download') + 'Export teardown</button></div></div>' +
+      '<div class="tabs">' + tabs.map(function (t) { return '<button data-d="' + t[0] + '" class="' + (dtab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div><div id="dbody"></div>';
+    G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { dtab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
+    G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'competitor', ctx: { competitorId: c.id } }); };
+    ({ overview: tOverview, creators: tCreators, content: tContent, campaigns: tCamp, sentiment: tSent, gaps: tGaps, settings: tSettings })[dtab](G5.$('#dbody'), c);
+  }
+
+  function tOverview(b, c) {
+    var S = stats(c), you = S[0], rank = S.slice().sort(function (a, z) { return z.sov - a.sov; }), r = rank.indexOf(you) + 1;
+    var rv = S.slice(1), avgER = G5.avg(rv.map(function (x) { return x.er; })), best = rank[0];
+    b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Competitive read-out</div><p>You hold <b>' + F.pct(you.sov) + '</b> share of voice, ranked <b>#' + r + '</b> of ' + S.length + '. ' + (best === you ? 'You lead the set.' : '<b>' + esc(best.b.name) + '</b> leads with ' + F.pct(best.sov) + '.') + ' Your engagement rate is <b class="' + (you.er >= avgER ? 'pos' : 'neg') + '">' + F.pct(you.er, 2) + '</b> vs a rival average of ' + F.pct(avgER, 2) + ' — ' + (you.er >= avgER ? 'you convert attention better than the category' : 'attention is not converting as well as rivals’ content') + '.</p><div class="next"><button class="btn sm primary" data-merlin="Who is winning share of voice?">Ask Merlin why</button><button class="btn sm" data-alert="rival_sov">Alert on SOV surge</button></div></div>' +
+      '<div class="kpis">' + G5.kpi({ label: 'Your share of voice', value: F.pct(you.sov), note: 'rank #' + r }) + G5.kpi({ label: 'Your views', value: F.n(you.views), delta: you.delta }) + G5.kpi({ label: 'Rival avg. ER', value: F.pct(avgER, 2), note: 'yours ' + F.pct(you.er, 2) }) + G5.kpi({ label: 'Your posts / week', value: you.perWeek.toFixed(1), note: 'rivals ' + G5.avg(rv.map(function (x) { return x.perWeek; })).toFixed(1) }) + '</div>' +
+      '<div class="grid g-12" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Share of voice</h3></div><div id="sov"></div></div><div class="card"><div class="card-h"><div><h3>Views over time</h3><div class="sub">Daily views by brand</div></div></div><div id="vt"></div></div></div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Benchmark</h3><div class="sub">Last ' + G5.state.range + ' days · ' + plats(c).map(G5.platName).join(' + ') + '</div></div><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div><div id="bm"></div></div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Posting cadence</h3><div class="sub">Posts per week</div></div>' + G5.chart.hbars(S.map(function (x) { return { label: x.b.name, value: +x.perWeek.toFixed(1), color: x.b.color }; })) + '</div><div class="card"><div class="card-h"><div><h3>Paid vs organic</h3><div class="sub">Share of each brand’s top-creator content · ' + G5.platName(G5.state.platform) + '</div></div></div><div id="mx"></div></div></div>';
+    G5.chart.donut('#sov', { items: S.map(function (x) { return { label: x.b.name + (x.b.you ? ' (you)' : ''), value: x.sov, color: x.b.color }; }), center: { v: F.pct(you.sov, 0), l: 'your SOV' }, fmt: function (v) { return v.toFixed(1) + '%'; } });
+    var pl = plats(c);
+    G5.chart.line('#vt', { series: c.brands.map(function (x) { return { name: x.name, color: x.color, data: G5.ser(x.daily, 'views', pl).data, fill: false }; }), labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 250 });
+    var cols = [
+      { key: 'b', label: 'Brand', val: function (x) { return x.b.name; }, render: function (x) { return '<div class="who"><span style="width:10px;height:10px;border-radius:50%;background:' + x.b.color + ';flex:none"></span><b>' + esc(x.b.name) + (x.b.you ? ' <span class="pill accent">you</span>' : '') + '</b></div>'; } },
+      { key: 'followers', label: G5.state.platform === 'yt' ? 'Subscribers' : 'Followers', r: true, render: function (x) { return F.n(x.followers); } },
+      { key: 'views', label: 'Views', r: true, render: function (x) { return F.n(x.views) + ' <span class="' + (x.delta >= 0 ? 'pos' : 'neg') + '" style="font-size:11.5px">' + F.delta(x.delta) + '</span>'; } },
+      { key: 'er', label: 'Eng. rate', r: true, render: function (x) { return F.pct(x.er, 2); } },
+      { key: 'perWeek', label: 'Posts/wk', r: true, render: function (x) { return x.perWeek.toFixed(1); } },
+      { key: 'sent', label: 'Net sentiment', r: true, render: function (x) { return F.pct(x.sent, 0); } },
+      { key: 'sov', label: 'SOV', r: true, render: function (x) { return '<b>' + F.pct(x.sov) + '</b>'; } }
+    ];
+    G5.table('#bm', cols, S, { sort: 'sov' });
+    G5.$('#csv').onclick = function () { G5.csv('competitor-benchmark', cols.map(function (x) { return { label: x.label, val: function (r) { return x.key === 'b' ? r.b.name : r[x.key]; } }; }), S); };
+    G5.$('#mx').innerHTML = c.brands.map(function (x) { var pd = Math.round(G5.avg(x.top.map(function (t) { return t.paid; }))); return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span>' + esc(x.name) + '</span><span class="muted">' + pd + '% paid · ' + (100 - pd) + '% organic</span></div><div class="bar" style="display:flex;background:var(--pos)"><i style="width:' + pd + '%;background:var(--warn);border-radius:5px 0 0 5px"></i></div></div>'; }).join('');
+  }
+
+  function tCreators(b, c) {
+    var mine = {}; c.brands[0].top.forEach(function (t) { mine[t.id] = 1; });
+    b.innerHTML = '<p class="muted" style="margin-bottom:14px">The creators each brand leans on, with the paid vs organic split of their content. <b style="color:var(--text)">Overlap</b> marks creators who also work with you.</p><div class="grid g2">' + c.brands.map(function (br) {
+      return '<div class="card flush"><div class="card-h" style="padding:16px 18px 0"><h3><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + br.color + ';margin-right:8px"></span>' + esc(br.name) + (br.you ? ' (you)' : '') + '</h3><span class="pill">' + Math.round(G5.avg(br.top.map(function (t) { return t.paid; }))) + '% paid</span></div><div class="list" style="padding:0 18px 8px">' + br.top.map(function (t) {
+        var cr = D.cById[t.id]; return '<div class="li"><div class="who" style="flex:1">' + G5.avatar(cr) + '<div><b>' + esc(cr.name) + '</b><small>' + cr.genres[0] + ' · ' + F.n(t.views) + ' views · ' + F.pct(t.er, 1) + ' ER</small></div></div><div style="width:150px"><div class="bar" style="display:flex"><i style="width:' + t.paid + '%;background:var(--warn);border-radius:5px 0 0 5px"></i><i style="width:' + t.organic + '%;background:var(--pos);border-radius:0 5px 5px 0"></i></div><small class="muted">' + t.paid + '% paid · ' + t.organic + '% organic</small></div>' + (!br.you && (mine[t.id] || t.overlap) ? '<span class="pill warn">Overlap</span>' : '') + '</div>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div><div class="next"><button class="btn" data-alert="rival_creator">' + G5.ico('bell') + 'Alert when a rival signs one of your top creators</button><a class="btn" href="creators.html">Find alternatives in Discovery</a></div>';
+  }
+
+  function tContent(b, c) {
+    var sel = G5.store.get('comp_brand', 'all');
+    var rows = []; c.brands.forEach(function (br) { br.posts.forEach(function (p) { if (c.platforms.indexOf(p.platform) > -1 && G5.plats().indexOf(p.platform) > -1) rows.push({ br: br, p: p }); }); });
+    var th = {}; rows.forEach(function (r) { th[r.p.theme] = (th[r.p.theme] || 0) + r.p.views; });
+    b.innerHTML = '<div class="grid g-12"><div class="card"><div class="card-h"><div><h3>What works for the category</h3><div class="sub">Views by content theme</div></div></div>' + G5.chart.hbars(Object.keys(th).map(function (k) { return { label: k, value: th[k] }; }).sort(function (a, z) { return z.value - a.value; })) + '</div><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><h3>Top rival posts</h3><select id="bf" class="chip-select" style="width:auto"><option value="all">All brands</option>' + c.brands.map(function (x) { return '<option' + (sel === x.name ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div><div id="ct"></div></div></div>';
+    G5.$('#bf').onchange = function (e) { G5.store.set('comp_brand', e.target.value); tContent(b, c); G5.wire(b); };
+    G5.table('#ct', [
+      { key: 'br', label: 'Brand', val: function (r) { return r.br.name; }, render: function (r) { return '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + r.br.color + ';margin-right:8px"></span>' + esc(r.br.name); } },
+      { key: 'pl', label: 'Format', sort: false, render: function (r) { return G5.platPill(r.p.platform) + ' <span class="muted">' + r.p.format + '</span>'; } },
+      { key: 'theme', label: 'Theme', val: function (r) { return r.p.theme; }, render: function (r) { return r.p.theme; } },
+      { key: 'type', label: 'Type', val: function (r) { return r.p.paid ? 1 : 0; }, render: function (r) { return r.p.paid ? '<span class="pill warn">Paid</span>' : '<span class="pill pos">Organic</span>'; } },
+      { key: 'views', label: 'Views', r: true, val: function (r) { return r.p.views; }, render: function (r) { return F.n(r.p.views); } },
+      { key: 'er', label: 'ER', r: true, val: function (r) { return r.p.er; }, render: function (r) { return F.pct(r.p.er, 1); } },
+      { key: 'ago', label: 'Posted', r: true, val: function (r) { return -r.p.ago; }, render: function (r) { return r.p.ago + 'd ago'; } }
+    ], rows.filter(function (r) { return sel === 'all' || r.br.name === sel; }), { sort: 'views', limit: 12 });
+  }
+
+  function tCamp(b, c) {
+    var ev = []; c.brands.forEach(function (br) { br.launches.forEach(function (l) { ev.push({ br: br, l: l }); }); });
+    ev.sort(function (a, z) { return a.l.ago - z.l.ago; });
+    b.innerHTML = '<div class="grid g-32"><div class="card"><div class="card-h"><div><h3>Launch & campaign timeline</h3><div class="sub">Detected from creator posts, hashtags and cadence</div></div></div><div class="list">' + ev.map(function (e) {
+      return '<div class="li"><div class="ic" style="background:color-mix(in srgb,' + e.br.color + ' 22%,transparent);color:' + e.br.color + '">' + G5.ico('flag') + '</div><div class="b"><div class="t">' + esc(e.br.name) + ' · ' + esc(e.l.text) + '</div><div class="s">' + e.l.ago + ' days ago · ' + (e.br.you ? 'your campaign' : 'detected via ' + (3 + (e.l.ago % 6)) + ' creator posts') + '</div></div>' + (!e.br.you ? '<button class="btn sm" data-merlin="How should we respond to ' + esc(e.br.name) + ' ' + esc(e.l.text) + '?">Counter-move</button>' : '') + '</div>';
+    }).join('') + '</div></div><div class="card"><div class="card-h"><h3>Counter-moves</h3></div><div class="list">' +
+      [['Win the “no white cast” angle', 'Two rivals are quiet on deeper skin tones — own it with swatch tests.'], ['Pre-book creators before the festive season', 'Rival gifting hampers launch in ~12 days; CPMs typically rise 20%.'], ['Shift 10% of Reels budget to YouTube Shorts', 'Rivals are under-indexed there; your Shorts ER is 1.4× theirs.']].map(function (x) { return '<div class="li"><div class="b"><div class="t">' + x[0] + '</div><div class="s">' + x[1] + '</div></div></div>'; }).join('') + '</div></div></div>';
+  }
+
+  function tSent(b, c) {
+    var S = stats(c), pl = plats(c);
+    b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Net sentiment by brand</h3></div>' + G5.chart.hbars(S.map(function (x) { return { label: x.b.name, value: Math.max(0, x.sent), color: x.b.color }; }), { max: 100, fmt: function (v) { return v.toFixed(0) + '%'; } }) + '</div><div class="card"><div class="card-h"><h3>Sentiment trend</h3></div><div id="st"></div></div></div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Why people like rivals</h3></div>' + ['Strong dermat-backed claims (Auréa)', 'Aggressive trial sizes and “try me” kits (Nuvo Skin)', 'Relatable UGC and regional-language creators (Petal & Co)'].map(function (t) { return '<div class="li"><div class="ic pos">' + G5.ico('check') + '</div><div class="b"><div class="t" style="font-weight:500">' + t + '</div></div></div>'; }).join('') + '</div><div class="card"><div class="card-h"><h3>What they get criticised for</h3></div>' + ['Packaging leaks reported on delivery', 'Claims perceived as exaggerated', 'Out-of-stock on bestsellers'].map(function (t) { return '<div class="li"><div class="ic warning">' + G5.ico('bolt') + '</div><div class="b"><div class="t" style="font-weight:500">' + t + '</div></div></div>'; }).join('') + '</div></div>';
+    G5.chart.line('#st', { series: c.brands.map(function (x) { var p = G5.ser(x.daily, 'pos', pl), n = G5.ser(x.daily, 'neg', pl), k = p.n || 1; return { name: x.name, color: x.color, fill: false, data: p.data.map(function (v, i) { return (v - n.data[i]) / k; }) }; }), labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 230, fmt: function (v) { return v.toFixed(0) + '%'; }, tipFmt: function (v) { return v.toFixed(1) + '%'; } });
+  }
+
+  function tGaps(b, c) {
+    var S = stats(c), you = S[0], rv = S.slice(1).sort(function (a, z) { return z.sov - a.sov; }), top = rv[0];
+    var rivalIds = {}; c.brands.slice(1).forEach(function (br) { br.top.forEach(function (t) { rivalIds[t.id] = 1; }); });
+    var ovl = c.brands[0].top.filter(function (t) { return rivalIds[t.id]; });
+    var items = [
+      { sev: 'warning', t: top.b.name + ' out-posts you ' + (top.perWeek / Math.max(you.perWeek, .1)).toFixed(1) + '× per week', d: 'They publish ' + top.perWeek.toFixed(1) + ' posts/week vs your ' + you.perWeek.toFixed(1) + '. Higher cadence is correlating with a ' + F.pct(top.sov) + ' share of voice.', a: 'Increase creator cadence by 25% in the next campaign wave', alert: 'rival_cadence' },
+      { sev: 'info', t: 'Rivals rely more on paid creator content', d: 'Average paid share across rivals is ' + Math.round(G5.avg(rv.map(function (x) { return G5.avg(x.b.top.map(function (t) { return t.paid; })); }))) + '% vs your ' + Math.round(G5.avg(you.b.top.map(function (t) { return t.paid; }))) + '%. Your organic mix is a trust advantage.', a: 'Lean into UGC and “real routine” formats in messaging', alert: 'rival_paid' },
+      { sev: 'warning', t: 'YouTube Shorts is under-served by rivals', d: 'Only one rival posts Shorts weekly; your Shorts engagement leads the set.', a: 'Move 10–15% of Reels spend to Shorts for the next 4 weeks', alert: 'topic_spike' },
+      { sev: 'critical', t: ovl.length + ' of your top creators also work with a rival', d: 'Overlap detected in the creators tracked in this dashboard' + (ovl.length ? ': ' + ovl.map(function (x) { return D.cById[x.id].name; }).slice(0, 2).join(', ') + '.' : '.'), a: 'Check exclusivity clauses before booking again', alert: 'rival_creator' },
+      { sev: 'info', t: 'Offer-led content spikes on weekends', d: 'Rival offer posts get ~1.6× views Sat–Sun. You post offers mid-week.', a: 'Schedule offers for Saturday 8 PM IST', alert: 'rival_offer' }
+    ];
+    b.innerHTML = '<div class="grid g2">' + items.map(function (x, i) { return '<div class="card"><div class="card-h"><h3>' + esc(x.t) + '</h3><span class="pill ' + x.sev + '">' + x.sev + '</span></div><p class="muted" style="font-size:13.5px">' + esc(x.d) + '</p><div class="li" style="border:0;padding:12px 0 0"><div class="ic pos">' + G5.ico('check') + '</div><div class="b"><div class="t">Do this</div><div class="s">' + esc(x.a) + '</div></div></div><div class="next"><button class="btn sm" data-alert="' + x.alert + '">' + G5.ico('bell') + 'Alert me</button><button class="btn sm" data-merlin="' + esc(x.t) + ' — what should we do?">Ask Merlin</button></div></div>'; }).join('') + '</div>';
+  }
+
+  function tSettings(b, c) {
+    var iso = function (d) { return new Date(d).toISOString().slice(0, 10); };
+    b.innerHTML = '<div class="tabs"><button data-g="basic" class="' + (gedit === 'basic' ? 'on' : '') + '">Basic</button><button data-g="groups" class="' + (gedit === 'groups' ? 'on' : '') + '">Groups</button></div>' +
+      (gedit === 'basic' ? '<div class="card" style="max-width:640px"><div class="field"><label>Dashboard name</label><input id="s-n" value="' + esc(c.name) + '"></div><div class="row2"><div class="field"><label>Start date</label><input type="date" id="s-s" value="' + iso(c.start) + '"></div><div class="field"><label>End date</label><input type="date" id="s-e" value="' + iso(c.end) + '"></div></div><div class="li"><div class="b"><div class="t">Make dashboard public</div><div class="s">Share a read-only link with agencies and leadership</div></div><label class="switch"><input type="checkbox"><span></span></label></div><div class="actions" style="margin-top:14px"><button class="btn primary" id="sv">Save</button><button class="btn" id="mc">' + (c.status === 'active' ? 'Mark as completed' : 'Reopen') + '</button><button class="btn danger" id="dl">Delete</button></div></div>' :
+        '<div id="gr">' + c.groups.map(function (g, i) { return '<div class="card" style="margin-bottom:12px"><div class="row2"><div class="field"><label>Group ' + (i + 1) + ' name</label><input data-gn="' + i + '" value="' + esc(g.name) + '"></div><div class="field"><label>Hashtags or handles</label><div style="display:flex;gap:8px"><input data-gi="' + i + '" placeholder="#hashtag or @handle"><button class="btn" data-ga="' + i + '">Add</button></div></div></div><div class="tags">' + g.tags.map(function (t, j) { return '<span class="tag">' + esc(t) + '<button data-gr="' + i + ':' + j + '">×</button></span>'; }).join('') + '</div></div>'; }).join('') + '<button class="btn" id="ng">' + G5.ico('plus') + 'New group</button></div>');
+    G5.$$('.tabs [data-g]', b).forEach(function (t) { t.onclick = function () { gedit = t.dataset.g; tSettings(b, c); G5.wire(b); }; });
+    var sv = G5.$('#sv', b); if (sv) {
+      sv.onclick = function () { c.name = G5.$('#s-n').value || c.name; c.start = new Date(G5.$('#s-s').value); c.end = new Date(G5.$('#s-e').value); persist(); G5.toast('Saved'); };
+      G5.$('#mc').onclick = function () { c.status = c.status === 'active' ? 'completed' : 'active'; persist(); renderDetail(G5.$('#content'), c.id); G5.wire(G5.$('#content')); };
+      G5.$('#dl').onclick = function () { G5.confirm('Delete this competitor dashboard?', function () { D.competitors.splice(D.competitors.indexOf(c), 1); persist(); location.hash = ''; }, 'Delete'); };
+    }
+    var gr = G5.$('#gr', b); if (gr) {
+      var redo = function () { persist(); tSettings(b, c); G5.wire(b); };
+      G5.$$('[data-gn]', gr).forEach(function (i) { i.oninput = function () { c.groups[+i.dataset.gn].name = i.value; persist(); }; });
+      G5.$$('[data-ga]', gr).forEach(function (bt) { bt.onclick = function () { var i = +bt.dataset.ga, v = G5.$('[data-gi="' + i + '"]', gr).value.trim(); if (v) { if (!/^[@#]/.test(v)) v = '#' + v; c.groups[i].tags.push(v); redo(); } }; });
+      G5.$$('[data-gr]', gr).forEach(function (bt) { bt.onclick = function () { var kv = bt.dataset.gr.split(':'); c.groups[+kv[0]].tags.splice(+kv[1], 1); redo(); }; });
+      G5.$('#ng', gr).onclick = function () { c.groups.push({ name: 'Group ' + (c.groups.length + 1), tags: [] }); redo(); };
+    }
+  }
+
+  function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
+  G5.mount({ page: 'competitors', title: 'Competitor Insights', exportTemplate: 'competitor', render: render });
+})();
+</script>
+</body>
+</html>

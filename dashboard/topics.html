@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Topic Insights — Galleri5 Social Intelligence</title>
+<meta name="description" content="Listen to topics, hashtags and themes across Instagram and YouTube. Find rising trends, who owns the conversation and what to do next.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dash.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script>
+(function () {
+  var D = G5.data, F = G5.fmt, esc = G5.esc;
+  var dtab = 'overview', MAXQ = 5;
+
+  var custom = G5.store.get('tops', []);
+  custom.forEach(function (d) {
+    if (D.topics.some(function (t) { return t.id === d.id; })) return;
+    var themes = d.keywords.concat(['Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes']).slice(0, 7);
+    var t = D.buildTopic(d.name, { id: d.id, hashtags: d.hashtags, keywords: d.keywords, platforms: d.platforms, themes: themes, ai: d.name + ' is generating steady conversation led by tutorials and recommendations. Early signals suggest education-led creators drive the most engagement; watch for price and authenticity themes as volume grows.' });
+    t.custom = true; t.created = new Date(d.created); D.topics.unshift(t);
+  });
+  function persist() { G5.store.set('tops', D.topics.filter(function (t) { return t.custom; }).map(function (t) { return { id: t.id, name: t.name, hashtags: t.hashtags, keywords: t.keywords, platforms: t.platforms, created: t.created }; })); }
+  function pl(t) { return t.platforms.indexOf(G5.state.platform) > -1 ? [G5.state.platform] : [t.platforms[0]]; }
+  function volume(t) { var p = pl(t), cur = 0, prv = 0, ser = new Array(G5.state.range).fill(0); p.forEach(function (k) { var a = t.vol[k], n = G5.state.range; for (var i = 0; i < n; i++) { ser[i] += a[a.length - n + i]; } cur += G5.sum(a.slice(-n)); prv += G5.sum(a.slice(-2 * n, -n)); }); return { cur: cur, prv: prv, d: prv ? (cur - prv) / prv * 100 : 0, series: ser }; }
+  var healthColor = function (h) { return h >= 8 ? 'pos' : h >= 6.5 ? 'warn' : 'neg'; };
+
+  function renderList(host) {
+    var P = G5.state.platform, mine = D.topics.filter(function (t) { return t.platforms.indexOf(P) > -1; });
+    var act = D.topics.filter(function (t) { return t.status === 'active'; });
+    var all = mine.map(function (t) { return { t: t, v: volume(t) }; }).sort(function (a, z) { return z.v.d - a.v.d; });
+    var risers = []; mine.forEach(function (t) { t.themes.forEach(function (h) { risers.push({ t: t, h: h }); }); }); risers.sort(function (a, z) { return z.h.growth - a.h.growth; });
+    host.innerHTML = G5.head({ crumbs: 'Listen & track · Topic Insights', title: 'Topic Insights', sub: 'Listen to what people say about a topic, category or hashtag set — what is rising, who owns the conversation, and where your brand can show up.', actions: '<span class="pill">Usage ' + act.length + ' / ' + MAXQ + '</span><button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) +
+      '<div class="kpis">' + G5.kpi({ label: 'Topics tracked', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Fastest growing topic', value: esc(all[0].t.name), note: F.delta(all[0].v.d) + ' volume' }) + G5.kpi({ label: 'Hottest theme', value: esc(risers[0].h.name), note: '+' + risers[0].h.growth + '% in ' + esc(risers[0].t.name), alert: 'theme_rise' }) + G5.kpi({ label: 'Most active city', value: mine[0] ? esc(mine[0].geo[0].city) : '—', note: 'largest share of conversation' }) + '</div>' +
+      '<div class="card flush" style="margin-top:20px"><div id="tbl"></div></div>';
+    G5.$('#new').onclick = openWizard;
+    G5.table('#tbl', [
+      { key: 'name', label: 'Topic', val: function (t) { return t.name; }, render: function (t) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('ear').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(t.name) + '</b><small>' + t.hashtags.slice(0, 3).join(' ') + '</small></div></div>'; } },
+      { key: 'pl', label: 'Tracked on', sort: false, render: function (t) { return t.platforms.map(function (p) { return G5.platPill(p); }).join(' '); } },
+      { key: 'vol', label: 'Volume', r: true, val: function (t) { return volume(t).cur; }, render: function (t) { var v = volume(t); return F.n(v.cur) + ' <span class="' + (v.d >= 0 ? 'pos' : 'neg') + '" style="font-size:11.5px">' + F.delta(v.d) + '</span>'; } },
+      { key: 'trend', label: 'Trend', sort: false, render: function (t) { return '<div style="width:110px">' + G5.chart.spark(volume(t).series, G5.color(G5.state.platform), 110, 26) + '</div>'; } },
+      { key: 'health', label: 'Health', r: true, val: function (t) { return t.health; }, render: function (t) { return '<b class="' + healthColor(t.health) + '">' + t.health.toFixed(1) + '</b>/10'; } },
+      { key: 'start', label: 'Period', val: function (t) { return +t.start; }, render: function (t) { return F.d(t.start) + ' – ' + F.dy(t.end); } },
+      { key: 'a', label: '', sort: false, r: true, render: function (t) { return '<a class="btn sm" href="#t=' + t.id + '">Open</a>'; } }
+    ], mine, { sort: 'vol', onRow: function (t) { location.hash = 't=' + t.id; } });
+  }
+
+  function openWizard() {
+    var st = { name: '', tags: [], kw: [], plats: ['ig', 'yt'] };
+    var m = G5.modal({ title: 'New topic listening', size: 'wide', body: '<div id="tw"></div>', footer: false });
+    var host = m.body.querySelector('#tw');
+    function draw() {
+      host.innerHTML = '<div class="field"><label>Topic name *</label><input id="n" placeholder="e.g. Vitamin C serum" value="' + esc(st.name) + '"></div>' +
+        '<div class="row2"><div class="field"><label>Keywords</label><div style="display:flex;gap:8px"><input id="k" placeholder="e.g. vitamin c"><button class="btn" id="ka">Add</button></div><div class="tags" style="margin-top:8px">' + st.kw.map(function (x, i) { return '<span class="tag">' + esc(x) + '<button data-k="' + i + '">×</button></span>'; }).join('') + '</div></div>' +
+        '<div class="field"><label>Hashtags *</label><div style="display:flex;gap:8px"><input id="h" placeholder="#vitaminc"><button class="btn" id="ha">Add</button></div><div class="tags" style="margin-top:8px">' + st.tags.map(function (x, i) { return '<span class="tag">' + esc(x) + '<button data-h="' + i + '">×</button></span>'; }).join('') + '</div></div></div>' +
+        '<div class="field"><label>Platforms</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats.indexOf(p[0]) > -1 ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">Merlin will suggest related hashtags once the topic is created.</div></div>' +
+        '<div class="modal-f" style="padding:14px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="ok">Start listening</button></div>';
+      var $ = function (s) { return host.querySelector(s); };
+      $('#n').oninput = function (e) { st.name = e.target.value; };
+      var add = function (i, arr, pre) { var v = $(i).value.trim(); if (!v) return; if (pre && v[0] !== pre) v = pre + v; arr.push(v); draw(); };
+      $('#ka').onclick = function () { add('#k', st.kw); }; $('#ha').onclick = function () { add('#h', st.tags, '#'); };
+      $('#k').onkeydown = function (e) { if (e.key === 'Enter') add('#k', st.kw); }; $('#h').onkeydown = function (e) { if (e.key === 'Enter') add('#h', st.tags, '#'); };
+      host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { st.kw.splice(+b.dataset.k, 1); draw(); }; });
+      host.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { st.tags.splice(+b.dataset.h, 1); draw(); }; });
+      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { var p = b.dataset.p, i = st.plats.indexOf(p); if (i > -1) st.plats.splice(i, 1); else st.plats.push(p); draw(); }; });
+      $('#c').onclick = m.close;
+      $('#ok').onclick = function () {
+        if (!st.name.trim() || !st.tags.length) { G5.toast('Add a topic name and at least one hashtag'); return; }
+        if (!st.plats.length) { G5.toast('Select a platform'); return; }
+        var id = 'top_u' + Date.now().toString(36);
+        var t = D.buildTopic(st.name.trim(), { id: id, hashtags: st.tags, keywords: st.kw.length ? st.kw : [st.name.toLowerCase()], platforms: st.plats, themes: (st.kw.length ? st.kw : [st.name]).concat(['Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes']).slice(0, 7), ai: st.name + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
+        t.custom = true; t.created = new Date(); D.topics.unshift(t); persist(); m.close(); G5.toast('Listening started'); location.hash = 't=' + id;
+      };
+    }
+    draw();
+  }
+
+  function renderDetail(host, id) {
+    var t = D.topics.filter(function (x) { return x.id === id; })[0];
+    if (!t) { location.hash = ''; return; }
+    if (t.platforms.indexOf(G5.state.platform) < 0) { G5.toast('This topic is tracked on ' + G5.platName(t.platforms[0]) + ' — switched'); G5.set({ platform: t.platforms[0] }); return; }
+    var tabs = [['overview', 'Overview', 'home'], ['handles', 'Top handles', 'users'], ['themes', 'Themes', 'spark'], ['audience', 'Sentiment & audience', 'chart'], ['landscape', 'Creator landscape', 'search'], ['settings', 'Settings', 'settings']];
+    host.innerHTML = '<div class="crumbs"><a href="topics.html" style="text-decoration:underline">Topic Insights</a> › ' + esc(t.name) + '</div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1>' + esc(t.name) + '</h1><p>' + F.d(t.start) + ' – ' + F.dy(t.end) + ' · ' + t.platforms.map(function (p) { return G5.platPill(p); }).join(' ') + ' · Last updated ' + F.ago(new Date(Date.now() - 2 * 3600000)) + '</p><div class="tags" style="margin-top:10px">' + t.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div><div class="actions"><button class="btn" data-alert="topic_spike" data-scope="Topic: ' + esc(t.name) + '">' + G5.ico('bell') + 'Alert on this topic</button><button class="btn primary" id="exp">' + G5.ico('download') + 'Export topic brief</button></div></div>' +
+      '<div class="tabs">' + tabs.map(function (x) { return '<button data-d="' + x[0] + '" class="' + (dtab === x[0] ? 'on' : '') + '">' + G5.ico(x[2]) + x[1] + '</button>'; }).join('') + '</div><div id="dbody"></div>';
+    G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { dtab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
+    G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'topic', ctx: { topicId: t.id } }); };
+    ({ overview: tOverview, handles: tHandles, themes: tThemes, audience: tAudience, landscape: tLandscape, settings: tSettings })[dtab](G5.$('#dbody'), t);
+  }
+
+  function handleRows(t) { var p = pl(t); return t.handles.filter(function (h) { return p.indexOf(h.platform) > -1; }); }
+
+  function tOverview(b, t) {
+    var v = volume(t), rows = handleRows(t), eng = G5.sum(rows.map(function (r) { return r.eng; })), views = G5.sum(rows.map(function (r) { return r.views; })), reach = G5.sum(rows.map(function (r) { return r.reach; }));
+    var rising = t.themes.slice().sort(function (a, z) { return z.growth - a.growth; })[0];
+    b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Summary provided by Merlin</div><div style="display:flex;gap:22px;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + t.health * 10 + '"><b class="num">' + t.health.toFixed(1) + '</b></div><small class="muted" style="font-weight:600">Health score</small></div><div style="flex:1;min-width:260px"><p>' + esc(t.ai) + '</p><ul><li><b>Rising:</b> ' + esc(rising.name) + ' is up ' + rising.growth + '% week-on-week.</li><li><b>Risk:</b> ' + esc(t.themes.slice().sort(function (a, z) { return a.sentiment - z.sentiment; })[0].name) + ' carries the lowest positive sentiment (' + t.themes.slice().sort(function (a, z) { return a.sentiment - z.sentiment; })[0].sentiment + '%).</li><li><b>Opportunity:</b> ' + t.brandsMentioned.length + ' brands share the conversation; your share is ' + (t.brandsMentioned.filter(function (x) { return x.name === 'Lumera'; })[0] || { sov: 6 }).sov + '%.</li></ul><div class="next"><button class="btn sm primary" data-merlin="Which themes are rising?">Ask Merlin</button><button class="btn sm" data-alert="theme_rise">Alert on rising themes</button></div></div></div></div>' +
+      '<div class="kpis">' + G5.kpi({ label: 'Posts & videos', value: F.n(v.cur / 38), delta: v.d, spark: v.series }) + G5.kpi({ label: 'Mentions', value: F.n(v.cur), delta: v.d, alert: 'topic_spike' }) + G5.kpi({ label: 'Engagements', value: F.n(eng), note: 'top handles' }) + G5.kpi({ label: 'Views', value: F.n(views), note: 'unified metric' }) + G5.kpi({ label: 'Reach', value: F.n(reach) }) + G5.kpi({ label: 'Positive sentiment', value: t.sentiment.pos + '%', note: t.sentiment.neg + '% negative', alert: 'sent_drop' }) + '</div>' +
+      '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Conversation volume</h3><div class="sub">Mentions per day</div></div></div><div id="vol"></div></div><div class="card"><div class="card-h"><h3>Who owns the conversation</h3><div class="sub">Brand share of mentions</div></div>' + G5.chart.hbars(t.brandsMentioned.map(function (x) { return { label: x.name, value: x.sov, color: x.name === 'Lumera' ? 'var(--accent)' : undefined }; }), { fmt: function (v) { return v + '%'; } }) + '<div class="next"><button class="btn sm" data-merlin="How do we win more share in ' + esc(t.name) + '?">How do we win more?</button></div></div></div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><h3>Top handles by engagement</h3><button class="btn sm" id="seeall">See all</button></div><div id="th"></div></div>';
+    var p = pl(t), pals = { ig: 'var(--ig)', yt: 'var(--yt)' };
+    G5.chart.line('#vol', { series: p.map(function (k) { return { name: G5.platName(k), color: pals[k], data: t.vol[k].slice(-G5.state.range) }; }), labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 250, stacked: p.length > 1 });
+    handleTable('#th', t, 5);
+    G5.$('#seeall').onclick = function () { dtab = 'handles'; renderDetail(G5.$('#content'), t.id); G5.wire(G5.$('#content')); };
+  }
+
+  function handleTable(sel, t, limit) {
+    G5.table(sel, [
+      { key: 'u', label: 'Username', val: function (h) { return D.cById[h.id].handle; }, render: function (h) { var c = D.cById[h.id]; return '<div class="who">' + G5.avatar(c) + '<div><b>@' + esc(c.handle) + '</b><small>' + esc(c.name) + ' · ' + G5.platName(h.platform) + '</small></div></div>'; } },
+      { key: 'eng', label: 'Engagements', r: true, render: function (h) { return F.n(h.eng); } },
+      { key: 'likes', label: 'Likes', r: true, render: function (h) { return F.n(h.likes); } },
+      { key: 'comments', label: 'Comments', r: true, render: function (h) { return F.n(h.comments); } },
+      { key: 'shares', label: 'Shares', r: true, render: function (h) { return F.n(h.shares); } },
+      { key: 'views', label: 'Views', r: true, render: function (h) { return F.n(h.views); } },
+      { key: 'reach', label: 'Reach', r: true, render: function (h) { return F.n(h.reach); } },
+      { key: 'posts', label: 'Posts', r: true }
+    ], handleRows(t), { sort: 'eng', limit: limit, foot: limit ? false : true });
+  }
+
+  function tHandles(b, t) {
+    b.innerHTML = '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top handles based on engagements</h3><div class="sub">Everyone driving the conversation — shortlist directly to a list</div></div><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div><div id="th"></div></div>';
+    handleTable('#th', t, 0);
+    G5.$('#csv').onclick = function () { var r = handleRows(t); G5.csv('topic-handles', [{ label: 'Handle', val: function (h) { return D.cById[h.id].handle; } }, { label: 'Platform', val: function (h) { return G5.platName(h.platform); } }, { label: 'Engagements', key: 'eng' }, { label: 'Likes', key: 'likes' }, { label: 'Comments', key: 'comments' }, { label: 'Shares', key: 'shares' }, { label: 'Views', key: 'views' }, { label: 'Reach', key: 'reach' }, { label: 'Posts', key: 'posts' }], r); };
+  }
+
+  function tThemes(b, t) {
+    var th = t.themes.slice().sort(function (a, z) { return z.share - a.share; }), mx = th[0].share;
+    b.innerHTML = '<div class="grid g-21"><div class="card"><div class="card-h"><div><h3>Themes in the conversation</h3><div class="sub">Share of mentions · week-on-week growth · positive sentiment</div></div></div><div class="list">' + th.map(function (x) {
+      return '<div class="li"><div class="b"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><span class="t">' + esc(x.name) + '</span><span class="muted num">' + x.share + '% of conversation</span></div><div class="bar"><i style="width:' + (x.share / mx * 100) + '%"></i></div><div class="tags" style="margin-top:8px"><span class="pill ' + (x.growth >= 0 ? 'pos' : 'neg') + '">' + (x.growth >= 0 ? '▲ +' : '▼ ') + x.growth + '%</span><span class="pill ' + (x.sentiment >= 70 ? 'pos' : x.sentiment >= 55 ? 'warn' : 'neg') + '">' + x.sentiment + '% positive</span></div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-alert="theme_rise">' + G5.ico('bell') + '</button></div></div>';
+    }).join('') + '</div></div><div class="card"><div class="card-h"><h3>Theme cloud</h3></div><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline">' + th.map(function (x) { return '<span style="font-size:' + (12 + x.share * .9) + 'px;font-weight:600;color:' + (x.growth > 25 ? 'var(--accent)' : x.growth < 0 ? 'var(--muted)' : 'var(--text)') + '">' + esc(x.name) + '</span>'; }).join('') + '</div><p class="muted" style="font-size:12.5px;margin-top:14px"><span style="color:var(--accent)">Yellow</span> = rising fast · grey = declining</p><hr class="sep"><div class="lbl" style="margin-bottom:8px">Related hashtags</div><div class="tags">' + t.hashtags.concat(['#' + t.name.toLowerCase().replace(/[^a-z0-9]/g, '') + 'india', '#routine', '#grwm', '#shorts', '#dermatologist']).map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div></div>';
+  }
+
+  function tAudience(b, t) {
+    var s = t.sentiment, a = t.audience;
+    b.innerHTML = '<div class="grid g3"><div class="card"><div class="card-h"><h3>Sentiment</h3></div><div id="sn"></div></div><div class="card"><div class="card-h"><h3>Audience</h3></div><div class="lbl" style="margin-bottom:6px">Gender</div>' + G5.chart.hbars([{ label: 'Female', value: a.female, color: 'var(--accent)' }, { label: 'Male', value: 100 - a.female, color: 'var(--surface-3)' }], { max: 100, fmt: function (v) { return v + '%'; } }) + '<div class="lbl" style="margin:12px 0 6px">Age</div>' + G5.chart.hbars(Object.keys(a.age).map(function (k) { return { label: k, value: a.age[k], color: 'var(--accent)' }; }), { max: 50, fmt: function (v) { return v + '%'; } }) + '</div><div class="card"><div class="card-h"><h3>Where it’s happening</h3></div>' + G5.chart.hbars(t.geo.map(function (g) { return { label: g.city, value: g.pct }; }), { fmt: function (v) { return v + '%'; } }) + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Sentiment by theme</h3></div></div>' + G5.chart.hbars(t.themes.slice().sort(function (a, z) { return z.sentiment - a.sentiment; }).map(function (x) { return { label: x.name, value: x.sentiment, cls: x.sentiment >= 70 ? 'pos' : x.sentiment >= 55 ? '' : 'neg' }; }), { max: 100, fmt: function (v) { return v + '%'; } }) + '</div>';
+    G5.chart.donut('#sn', { items: [{ label: 'Positive', value: s.pos, color: 'var(--pos)' }, { label: 'Neutral', value: s.neu, color: 'var(--dim)' }, { label: 'Negative', value: s.neg, color: 'var(--neg)' }], center: { v: s.pos + '%', l: 'positive' } });
+  }
+
+  function tLandscape(b, t) {
+    var rows = handleRows(t), tiers = { Nano: 0, Micro: 0, Mid: 0, Macro: 0 };
+    rows.forEach(function (r) { var c = D.cById[r.id], f = Math.max(c.ig ? c.ig.followers : 0, c.yt_ ? c.yt_.subs : 0); tiers[f < 10000 ? 'Nano' : f < 100000 ? 'Micro' : f < 1000000 ? 'Mid' : 'Macro']++; });
+    var owners = rows.slice(0, 6), own = {};
+    b.innerHTML = '<div class="grid g-12"><div class="card"><div class="card-h"><h3>Creator tiers</h3><div class="sub">Who talks about ' + esc(t.name) + '</div></div>' + G5.chart.hbars(Object.keys(tiers).map(function (k) { return { label: k, value: tiers[k] }; }), { fmt: function (v) { return v + ' creators'; } }) + '<p class="muted" style="font-size:12.5px;margin-top:12px">Micro and mid-tier creators carry the highest engagement rates in this topic — a good fit for always-on partnerships.</p></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Creators who own this topic</h3><div class="sub">Ranked by engagement · with brand-fit and cost</div></div><a class="btn sm primary" href="creators.html">Find creators in Creator Discovery</a></div><div class="list">' + owners.map(function (r) { var c = D.cById[r.id]; return '<div class="li"><div class="who" style="flex:1">' + G5.avatar(c) + '<div><b>' + esc(c.name) + '</b><small>' + c.genres.join(' · ') + ' · ' + c.city + '</small></div></div><div style="text-align:right"><b>' + F.n(r.eng) + '</b><small class="muted" style="display:block">engagements</small></div><div style="text-align:right;width:80px"><span class="fit ' + (c.fit >= 80 ? 'pos' : '') + '">Fit ' + c.fit + '</span><small class="muted" style="display:block">' + F.inr(c.cost) + '</small></div></div>'; }).join('') + '</div></div></div>';
+  }
+
+  function tAI(b, t) {
+    b.innerHTML = '<p class="muted" style="margin-bottom:14px;max-width:720px">How general-purpose AI assistants describe <b style="color:var(--text)">' + esc(t.name) + '</b> today, and which brands they recommend. This is increasingly where consumers start. Sample answers are shown for the demo.</p><div class="grid g3">' +
+      [['ChatGPT', 'Mentions ' + t.brandsMentioned[0].name + ' and ' + t.brandsMentioned[1].name + ' first; highlights ingredients and price per ml.'], ['Gemini', 'Leans on YouTube dermat reviews; recommends starting with a gentle routine and patch-testing.'], ['Perplexity', 'Cites 3 sources (2 YouTube, 1 blog). Lumera appears 4th in the recommendation list.']].map(function (x) { return '<div class="card"><div class="card-h"><h3>' + x[0] + '</h3><span class="pill">sample</span></div><p style="font-size:13.5px">“' + esc(x[1]) + '”</p></div>'; }).join('') + '</div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>How to improve how AI describes you</h3></div><ol style="margin-left:18px;color:var(--muted)"><li style="margin:6px 0">Publish ingredient-led long-form on YouTube — it is the most-cited source type.</li><li style="margin:6px 0">Keep creator reviews specific (skin type, duration, before/after) so summaries quote them.</li><li style="margin:6px 0">Track monthly and compare against rivals in <a href="competitors.html" style="text-decoration:underline">Competitor Insights</a>.</li></ol></div>';
+  }
+
+  function tSettings(b, t) {
+    b.innerHTML = '<div class="card" style="max-width:680px"><div class="field"><label>Topic name</label><input id="n" value="' + esc(t.name) + '"></div><div class="field"><label>Hashtags</label><div class="tags">' + t.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div><div class="field"><label>Keywords</label><div class="tags">' + t.keywords.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div><div class="actions"><button class="btn primary" id="sv">Save</button><button class="btn danger" id="dl">Delete topic</button></div></div>';
+    G5.$('#sv').onclick = function () { t.name = G5.$('#n').value || t.name; persist(); G5.toast('Saved'); };
+    G5.$('#dl').onclick = function () { G5.confirm('Delete this topic?', function () { D.topics.splice(D.topics.indexOf(t), 1); persist(); location.hash = ''; }, 'Delete'); };
+  }
+
+  function render(host) { var id = G5.qs().t; if (id) renderDetail(host, id); else renderList(host); }
+  G5.mount({ page: 'topics', title: 'Topic Insights', exportTemplate: 'topic', render: render });
+})();
+</script>
+</body>
+</html>

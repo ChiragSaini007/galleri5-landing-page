@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/campaign-builder", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder" },
+    { "source": "/campaign-builder/:path*", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder/:path*" }
+  ]
+}

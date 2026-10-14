@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Galleri5 &mdash; Pitch Deck</title>
+<meta name="description" content="Galleri5 sales pitch deck &mdash; the Creator Commerce AI Platform in 9 slides." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Tokens ---------- */
+  :root{
+    --bg:#0A0A0A;
+    --bg-alt:#0E0E0E;
+    --surface:#1C1C1C;
+    --surface-elevated:#2A2A2A;
+    --text:#F0EDE8;
+    --muted:#8C887F;
+    --accent:#F5C400;
+    --on-accent:#0A0A0A;
+    --warning:#C1503B;
+    --border:rgba(240,237,232,0.10);
+    --border-strong:rgba(240,237,232,0.22);
+
+    --font-serif:'DM Serif Display', Georgia, 'Times New Roman', serif;
+    --font-sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  img{max-width:100%;display:block;}
+  [hidden]{display:none!important;}
+
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:#000;
+    color:var(--text);
+    font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  h1,h2,h3{
+    font-family:var(--font-serif);
+    font-weight:400;
+    line-height:1.06;
+    margin:0;
+    text-wrap:balance;
+  }
+  p{margin:0;}
+
+  /* ---------- Stage: fixed 1920x1080 canvas, scaled to fit ---------- */
+  .deck{
+    position:absolute;
+    left:50%; top:50%;
+    width:1920px; height:1080px;
+    transform-origin:center center;
+    transform:translate(-50%,-50%) scale(var(--scale,0.5));
+  }
+  .slide{
+    position:absolute;
+    inset:0;
+    background:var(--bg);
+    padding:96px 120px 110px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .35s ease, visibility 0s linear .35s;
+  }
+  .slide.is-active{
+    opacity:1;
+    visibility:visible;
+    transition:opacity .35s ease;
+  }
+  .slide--alt{background:var(--bg-alt);}
+
+  /* chrome on every slide */
+  .slide-chrome{
+    position:absolute;
+    left:120px; right:120px; bottom:44px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:18px;
+    color:var(--muted);
+    letter-spacing:.02em;
+  }
+  .slide-chrome img{height:28px;width:auto;}
+  .slide-chrome .page{font-variant-numeric:tabular-nums;}
+  .slide-chrome .conf{display:flex;align-items:center;gap:18px;}
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:14px;
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+  .pill-tag{
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    padding:6px 16px;
+    border-radius:100px;
+    border:1.5px solid var(--accent);
+    color:var(--accent);
+  }
+  .head{display:flex;flex-direction:column;gap:22px;margin-bottom:56px;}
+  .head h2{font-size:68px;}
+  .head p{font-size:26px;line-height:1.55;color:var(--muted);max-width:62ch;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+  }
+  .brand-badge{
+    background:#fff;
+    border-radius:12px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    flex:none;
+  }
+  .brand-badge img{width:100%;height:100%;object-fit:contain;}
+
+  /* ---------- 01 Cover ---------- */
+  .cover{justify-content:space-between;}
+  .cover::before{
+    content:"";
+    position:absolute;
+    right:-260px; top:-260px;
+    width:900px; height:900px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(245,196,0,.16), rgba(245,196,0,0) 65%);
+    pointer-events:none;
+  }
+  .cover-logo{height:72px;width:auto;align-self:flex-start;}
+  .cover-body{display:flex;flex-direction:column;gap:36px;max-width:1500px;}
+  .cover h1{font-size:104px;line-height:1.02;}
+  .cover h1 em{font-style:italic;color:var(--accent);}
+  .cover .sub{font-size:30px;line-height:1.5;color:var(--muted);max-width:56ch;}
+  .cover-meta{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:40px;
+    padding-top:36px;
+    border-top:1px solid var(--border);
+  }
+  .prepared{display:flex;flex-direction:column;gap:8px;}
+  .prepared .label{font-size:16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .prepared .name{font-family:var(--font-serif);font-size:40px;}
+  .logo-groups{display:flex;align-items:flex-end;gap:40px;}
+  .logo-group{display:flex;flex-direction:column;gap:14px;}
+  .logo-group .label{font-size:16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .logo-group--partners{padding-left:40px;border-left:1px solid var(--border-strong);}
+  .logo-row{display:flex;align-items:center;gap:16px;}
+  .logo-row .brand-badge{width:96px;height:64px;padding:8px 12px;}
+  .logo-row .more{font-size:18px;color:var(--muted);margin-left:6px;white-space:nowrap;}
+
+  /* ---------- 02 Problem ---------- */
+  .problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+  .problem-card{padding:48px 52px;border-top:4px solid var(--warning);display:flex;flex-direction:column;gap:22px;}
+  .problem-card .tag{font-size:16px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--warning);}
+  .problem-card h3{font-size:44px;}
+  .problem-card p{font-size:25px;line-height:1.55;color:var(--muted);}
+  .problem-card p strong{color:var(--text);font-weight:600;}
+  .bridge{
+    margin-top:auto;
+    font-family:var(--font-serif);
+    font-size:42px;
+    line-height:1.25;
+    color:var(--accent);
+    max-width:1500px;
+  }
+
+  /* ---------- 03 Platform ---------- */
+  .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:20px;position:relative;}
+  .step{padding:36px 28px;display:flex;flex-direction:column;gap:18px;position:relative;}
+  .step .num{font-family:var(--font-serif);font-size:56px;color:var(--accent);line-height:1;}
+  .step h3{font-size:36px;}
+  .step p{font-size:20px;line-height:1.55;color:var(--muted);}
+  .step:not(:last-child)::after{
+    content:"";
+    position:absolute;
+    right:-17px; top:62px;
+    width:14px; height:14px;
+    border-top:2px solid var(--accent);
+    border-right:2px solid var(--accent);
+    transform:rotate(45deg);
+    z-index:2;
+  }
+  .platform-foot{
+    margin-top:auto;
+    display:flex;
+    gap:56px;
+    padding-top:36px;
+    border-top:1px solid var(--border);
+  }
+  .platform-foot div{display:flex;flex-direction:column;gap:6px;}
+  .platform-foot .v{font-family:var(--font-serif);font-size:48px;color:var(--accent);line-height:1;}
+  .platform-foot .l{font-size:20px;color:var(--muted);}
+
+  /* ---------- 04 Modules ---------- */
+  .modules{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;}
+  .module-group{padding:30px 32px;display:flex;flex-direction:column;gap:16px;}
+  .module-group h3{font-family:var(--font-sans);font-size:17px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .module-group ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
+  .module-group li{font-size:21px;line-height:1.3;}
+  .module-group li span{display:block;font-size:17px;color:var(--muted);margin-top:3px;}
+  .module-group--summary{
+    background:var(--accent);
+    color:var(--on-accent);
+    border-color:transparent;
+    justify-content:space-between;
+  }
+  .module-group--summary .big{font-family:var(--font-serif);font-size:96px;line-height:.9;}
+  .module-group--summary p{font-size:22px;line-height:1.45;font-weight:500;}
+
+  /* ---------- 05 Two ways ---------- */
+  .ways{display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+  .way{padding:52px 56px;display:flex;flex-direction:column;gap:24px;}
+  .way--featured{border-color:var(--accent);box-shadow:inset 0 4px 0 var(--accent);}
+  .way .badge{
+    align-self:flex-start;
+    font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    padding:7px 16px;border-radius:100px;
+  }
+  .way .badge--yellow{background:var(--accent);color:var(--on-accent);}
+  .way .badge--muted{background:var(--surface-elevated);color:var(--text);}
+  .way h3{font-size:54px;}
+  .way > p{font-size:24px;line-height:1.55;color:var(--muted);}
+  .way ul{list-style:none;margin:6px 0 0;padding:24px 0 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:14px;}
+  .way li{font-size:22px;display:flex;gap:14px;align-items:flex-start;}
+  .way li::before{content:"";flex:none;width:8px;height:8px;margin-top:11px;border-radius:50%;background:var(--accent);}
+  .ways-bridge{margin-top:auto;text-align:center;font-size:26px;font-style:italic;color:var(--muted);}
+
+  /* ---------- 07 Case studies ---------- */
+  .cases{display:grid;grid-template-columns:1fr 1fr;gap:28px;flex:1;min-height:0;}
+  .case{padding:30px 44px;border-top:4px solid var(--accent);display:flex;flex-direction:column;gap:16px;}
+  .case-top{display:flex;align-items:center;gap:20px;}
+  .case-top .brand-badge{width:72px;height:72px;padding:8px;}
+  .case-top h3{font-size:38px;}
+  .case-top .tag{font-size:17px;color:var(--muted);margin-top:6px;}
+  .case p{font-size:20px;line-height:1.5;color:var(--muted);}
+  .case .stat{margin-top:auto;font-family:var(--font-serif);font-size:42px;color:var(--accent);line-height:1.1;}
+  .proof-strip{
+    display:flex;align-items:center;gap:56px;
+    margin-top:28px;padding-top:26px;border-top:1px solid var(--border);
+  }
+  .proof-strip div{display:flex;align-items:baseline;gap:14px;}
+  .proof-strip .v{font-family:var(--font-serif);font-size:40px;color:var(--text);}
+  .proof-strip .l{font-size:20px;color:var(--muted);}
+
+  /* ---------- 08 Intelligence ---------- */
+  .intel{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;flex:1;min-height:0;}
+  .intel-list{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:start;}
+  .intel-item{padding:26px 28px;border-left:4px solid var(--accent);border-radius:0 14px 14px 0;}
+  .intel-item h3{font-family:var(--font-sans);font-size:22px;font-weight:700;line-height:1.3;margin-bottom:8px;}
+  .intel-item p{font-size:18px;line-height:1.5;color:var(--muted);}
+  .intel-visual{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:18px;align-content:start;}
+  .thumb{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--border);}
+  .thumb img{width:100%;aspect-ratio:3/2;object-fit:cover;}
+  .thumb figcaption{
+    position:absolute;left:12px;bottom:12px;
+    font-size:15px;font-weight:700;letter-spacing:.06em;
+    padding:6px 12px;border-radius:8px;
+    background:rgba(10,10,10,.82);color:var(--text);
+  }
+  .thumb--wide{grid-column:1 / -1;}
+  .thumb--wide img{aspect-ratio:16/6;}
+  .intel-note{font-size:21px;color:var(--muted);line-height:1.5;}
+  .intel-note strong{color:var(--accent);font-family:var(--font-serif);font-weight:400;font-size:34px;margin-right:8px;}
+
+  /* ---------- 09 Pricing ---------- */
+  .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;}
+  .tier{padding:36px 36px;display:flex;flex-direction:column;gap:14px;position:relative;}
+  .tier--featured{border-color:var(--accent);box-shadow:inset 0 4px 0 var(--accent);}
+  .tier .badge{
+    position:absolute;top:-16px;left:36px;
+    font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    padding:6px 14px;border-radius:100px;background:var(--accent);color:var(--on-accent);
+  }
+  .tier .name{font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .tier .price{font-family:var(--font-serif);font-size:58px;line-height:1;}
+  .tier .price small{font-family:var(--font-sans);font-size:20px;color:var(--muted);margin-left:6px;}
+  .tier .desc{font-size:21px;line-height:1.45;}
+  .tier .ideal{font-size:18px;line-height:1.45;color:var(--muted);padding-top:14px;border-top:1px solid var(--border);margin-top:auto;}
+  .pricing-lower{display:grid;grid-template-columns:.8fr 2.6fr;gap:24px;margin-top:28px;}
+  .addons-card{padding:30px 34px;display:flex;flex-direction:column;gap:10px;justify-content:center;}
+  .addons-card .l{font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .addons-card .v{font-family:var(--font-serif);font-size:36px;}
+  .addons-card p{font-size:19px;color:var(--muted);line-height:1.45;}
+  .intel-prices{padding:30px 34px;display:flex;flex-direction:column;gap:18px;}
+  .intel-prices .top{display:flex;align-items:center;gap:16px;}
+  .intel-prices .top .l{font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .intel-prices .row{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;}
+  .intel-prices .row div{display:flex;flex-direction:column;gap:6px;}
+  .intel-prices .row .n{font-size:18px;font-weight:600;line-height:1.3;}
+  .intel-prices .row .p{font-family:var(--font-serif);font-size:30px;color:var(--text);}
+  .intel-prices .footnote{font-size:15px;color:var(--muted);}
+  .intel-prices .row .p small{font-family:var(--font-sans);font-size:15px;color:var(--muted);margin-left:4px;}
+  .pricing-foot{margin-top:auto;font-size:19px;color:var(--muted);}
+
+  /* ---------- 10 Next steps ---------- */
+  .close{justify-content:center;}
+  .close::before{
+    content:"";
+    position:absolute;
+    left:-300px; bottom:-340px;
+    width:1000px; height:1000px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(245,196,0,.13), rgba(245,196,0,0) 65%);
+    pointer-events:none;
+  }
+  .close h2{font-size:84px;line-height:1.05;max-width:1500px;}
+  .close h2 em{font-style:italic;color:var(--accent);}
+  .next-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:64px;}
+  .next-step{padding:36px 40px;display:flex;flex-direction:column;gap:14px;}
+  .next-step .when{font-size:16px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);}
+  .next-step h3{font-size:36px;}
+  .next-step p{font-size:21px;line-height:1.5;color:var(--muted);}
+
+  /* ---------- Controls (screen only) ---------- */
+  .controls{
+    position:fixed;
+    left:50%; bottom:18px;
+    transform:translateX(-50%);
+    display:flex;align-items:center;gap:6px;
+    padding:6px;
+    background:rgba(28,28,28,.92);
+    border:1px solid var(--border-strong);
+    border-radius:12px;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    z-index:10;
+    transition:opacity .3s ease;
+  }
+  body.idle .controls{opacity:0;pointer-events:none;}
+  body.idle{cursor:none;}
+  .controls button{
+    min-width:40px;height:40px;
+    padding:0 10px;
+    border:0;border-radius:8px;
+    background:transparent;color:var(--text);
+    font:600 14px var(--font-sans);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    cursor:pointer;
+  }
+  .controls button:hover{background:var(--surface-elevated);}
+  .controls button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .controls svg{width:18px;height:18px;}
+  .controls .count{font:600 14px var(--font-sans);color:var(--muted);padding:0 10px;font-variant-numeric:tabular-nums;min-width:68px;text-align:center;}
+  .controls .sep{width:1px;height:22px;background:var(--border-strong);margin:0 4px;}
+
+  .progress{position:fixed;left:0;top:0;height:3px;background:var(--accent);z-index:10;transition:width .35s ease;}
+
+  .help{
+    position:fixed;inset:0;z-index:20;
+    background:rgba(0,0,0,.72);
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  .help-card{
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;
+    padding:28px 32px;max-width:460px;width:100%;
+  }
+  .help-card h3{font-size:28px;margin-bottom:16px;}
+  .help-card dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin:0;font-size:15px;}
+  .help-card dt{font-weight:700;color:var(--accent);white-space:nowrap;}
+  .help-card dd{margin:0;color:var(--muted);}
+  .help-card p{margin-top:18px;font-size:14px;color:var(--muted);line-height:1.5;}
+  .help-card code{color:var(--text);}
+
+  /* ---------- Overview grid ---------- */
+  body.overview{overflow:auto;background:var(--bg);}
+  body.overview .deck{
+    position:static;transform:none;
+    width:auto;height:auto;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;
+    padding:24px 16px 96px;max-width:1500px;margin:0 auto;
+  }
+  body.overview .slide-frame{
+    position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;
+    border:1px solid var(--border-strong);cursor:pointer;
+  }
+  body.overview .slide-frame.is-current{outline:3px solid var(--accent);outline-offset:2px;}
+  body.overview .slide{
+    width:1920px;height:1080px;
+    opacity:1;visibility:visible;transition:none;
+    transform-origin:0 0;transform:scale(var(--thumb-scale,.16));
+    pointer-events:none;
+  }
+  body:not(.overview) .slide-frame{display:contents;}
+
+  /* ---------- Presenter view ---------- */
+  .presenter{
+    position:fixed;inset:0;overflow:auto;
+    background:var(--bg);
+    padding:24px 16px;
+    display:flex;flex-direction:column;gap:20px;
+    max-width:1000px;margin:0 auto;
+  }
+  .presenter-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .presenter-top .now{font:700 14px var(--font-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .presenter-top .timer{font:600 28px var(--font-sans);font-variant-numeric:tabular-nums;}
+  .presenter h2{font-size:clamp(28px,4vw,44px);}
+  .presenter .p-notes{font-size:clamp(17px,1.4vw + 10px,22px);line-height:1.6;}
+  .presenter .p-notes ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:10px;}
+  .presenter .p-next{font-size:16px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border);}
+  .presenter .p-next strong{color:var(--text);}
+  .presenter .p-nav{display:flex;gap:10px;flex-wrap:wrap;}
+  .presenter .p-nav button{
+    flex:1;min-width:120px;height:56px;border-radius:10px;
+    border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
+    font:700 16px var(--font-sans);cursor:pointer;
+  }
+  .presenter .p-nav button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;}
+  .presenter .p-hint{font-size:14px;color:var(--muted);line-height:1.5;}
+  body.is-presenter{overflow:auto;}
+
+  .notes{display:none;}
+
+  /* ---------- Print / PDF: one slide per page ---------- */
+  @page{size:1280px 720px;margin:0;}
+  @media print{
+    html,body{height:auto;overflow:visible;background:var(--bg);}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .controls,.progress,.help,.presenter{display:none!important;}
+    .deck{position:static;transform:none;width:auto;height:auto;}
+    .slide-frame{display:block!important;position:relative;width:1280px;height:720px;overflow:hidden;break-after:page;page-break-after:always;}
+    .slide{opacity:1!important;visibility:visible!important;transition:none!important;width:1920px;height:1080px;zoom:.66667;}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<main class="deck" id="deck" aria-live="polite">
+
+  <!-- 01 COVER -->
+  <div class="slide-frame"><section class="slide cover" data-title="Cover">
+    <img class="cover-logo" src="../logos/galleri5-logo.png" alt="Galleri5" />
+    <div class="cover-body">
+      <span class="eyebrow">The Creator Commerce AI Platform</span>
+      <h1>Creators are your most powerful distribution channel. <em>Most brands aren&rsquo;t using them like one.</em></h1>
+      <p class="sub">Galleri5 turns creator programs into measurable revenue engines &mdash; recruit, brief, publish, attribute, measure, pay, and scale. Fully managed or self-serve. Live in 7 days.</p>
+    </div>
+    <div class="cover-meta">
+      <div class="prepared">
+        <span class="label" data-client-label>Prepared for</span>
+        <span class="name" data-client>Your Brand</span>
+      </div>
+      <div class="logo-groups">
+      <div class="logo-group">
+      <span class="label">Trusted by</span>
+      <div class="logo-row">
+        <span class="brand-badge"><img src="../logos/shein.jpeg" alt="SHEIN" /></span>
+        <span class="brand-badge"><img src="../logos/myntra.png" alt="Myntra" /></span>
+        <span class="brand-badge"><img src="../logos/ajio.jpeg" alt="AJIO" /></span>
+        <span class="brand-badge"><img src="../logos/makemytrip.jpg" alt="MakeMyTrip" /></span>
+        <span class="brand-badge"><img src="../logos/hul.jpg" alt="Hindustan Unilever" /></span>
+        <span class="brand-badge"><img src="../logos/flipkart.png" alt="Flipkart" /></span>
+        <span class="more">+ 50 more</span>
+      </div>
+      </div>
+      <div class="logo-group logo-group--partners">
+        <span class="label">Official partners</span>
+        <div class="logo-row">
+          <span class="brand-badge"><img src="../logos/meta.jpg" alt="Meta" /></span>
+          <span class="brand-badge"><img src="../logos/youtube.jpg" alt="YouTube" /></span>
+        </div>
+      </div>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>Open with the one-liner: Galleri5 is the Creator Commerce AI Platform.</li>
+        <li>Frame the meeting: creators are already a distribution channel for their category &mdash; the question is whether it&rsquo;s run like one (measured, attributed, scalable).</li>
+        <li>Point to the logos: SHEIN, Myntra, AJIO, MakeMyTrip, HUL, Flipkart &mdash; 50+ brands on the platform.</li>
+        <li>Call out that Galleri5 is an official Meta and YouTube partner.</li>
+        <li>Ask early: &ldquo;How are you running creators today &mdash; agency, in-house, or a mix?&rdquo; Their answer sets up the next slide.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 02 PROBLEM -->
+  <div class="slide-frame"><section class="slide slide--alt" data-title="The Problem">
+    <div class="head">
+      <span class="eyebrow">The problem with creator marketing today</span>
+      <h2>Brands have two options for creator marketing. Neither one works.</h2>
+    </div>
+    <div class="problem-grid">
+      <div class="card problem-card">
+        <span class="tag">Agency</span>
+        <h3>Option A: Outsource to an agency.</h3>
+        <p>You get a campaign. But <strong>the IP, the data, and the creator relationships stay with the agency.</strong> The moment the contract ends, you start from zero.</p>
+      </div>
+      <div class="card problem-card">
+        <span class="tag">In-house</span>
+        <h3>Option B: Build an in-house team.</h3>
+        <p>You hire a creator manager, a content reviewer, an analytics person. You&rsquo;re spending <strong>&#8377;60&ndash;90 lakh a year in salaries</strong> before a single creator goes live.</p>
+      </div>
+    </div>
+    <p class="bridge">Neither gives you what you actually need: a scalable system that turns creator relationships into a measurable growth engine. That&rsquo;s what we build.</p>
+    <aside class="notes">
+      <ul>
+        <li>Map their answer from slide 1 onto Option A or B.</li>
+        <li>Agency pain: no ownership. Data, creators, and learnings walk out the door when the contract ends.</li>
+        <li>In-house pain: &#8377;60&ndash;90 lakh/year in salaries before a single creator goes live &mdash; and still no attribution or payout infrastructure.</li>
+        <li>Land the bridge line: they need a system they own, not another campaign.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 03 PLATFORM -->
+  <div class="slide-frame"><section class="slide" data-title="The Platform">
+    <div class="head">
+      <span class="eyebrow">The Platform</span>
+      <h2>One platform. Every step of the creator journey.</h2>
+      <p>Run creator programs the way performance marketers run paid &mdash; with full visibility, attribution, and control at every stage.</p>
+    </div>
+    <div class="steps">
+      <div class="card step"><span class="num">01</span><h3>Recruit</h3><p>AI-powered discovery and scoring, custom registration portals, and tiering logic built in.</p></div>
+      <div class="card step"><span class="num">02</span><h3>Brief</h3><p>Structured campaign briefs at scale &mdash; deliverables, timelines, and guidelines in one place.</p></div>
+      <div class="card step"><span class="num">03</span><h3>Publish</h3><p>Moderation workflows keep your brand safe without slowing creators down.</p></div>
+      <div class="card step"><span class="num">04</span><h3>Attribute</h3><p>Link- and coupon-level attribution. Know exactly which creator drove which sale.</p></div>
+      <div class="card step"><span class="num">05</span><h3>Pay</h3><p>Flat fees, commissions, bonuses &mdash; one payout engine. TDS-compliant. Auto-invoiced.</p></div>
+      <div class="card step"><span class="num">06</span><h3>Scale</h3><p>Unlimited creators. Unlimited campaigns. Grows with your program, not against it.</p></div>
+    </div>
+    <div class="platform-foot">
+      <div><span class="v">7 days</span><span class="l">to go live</span></div>
+      <div><span class="v">23</span><span class="l">plug-in modules</span></div>
+      <div><span class="v">Creator-level</span><span class="l">attribution, not aggregate reach</span></div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>Walk the six steps left to right &mdash; this replaces spreadsheets, DMs, and five different tools.</li>
+        <li>Stress <strong>Attribute</strong>: creator-by-creator sales data, not just reach. This is what lets marketing defend spend.</li>
+        <li>Stress <strong>Pay</strong>: TDS-compliant, auto-invoiced &mdash; finance teams care about this.</li>
+        <li>If they&rsquo;re interested, offer a live walkthrough rather than going deeper here.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 04 MODULES -->
+  <div class="slide-frame"><section class="slide slide--alt" data-title="23 Modules">
+    <div class="head" style="margin-bottom:44px;">
+      <span class="eyebrow">Modules</span>
+      <h2>23 modules. Every use case.</h2>
+    </div>
+    <div class="modules">
+      <div class="card module-group">
+        <h3>Acquisition &amp; Onboarding</h3>
+        <ul>
+          <li>Creator Acquisition<span>Sourced at scale, ~100/mo on IG</span></li>
+          <li>Creator Acquisition on Demand</li>
+          <li>YouTube Auth</li>
+          <li>Fraud Check Vendor</li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>AI &amp; Automation</h3>
+        <ul>
+          <li>AI Insights &amp; Advanced Dashboard</li>
+          <li>AI Tools<span>Brief, banner &amp; moderation</span></li>
+          <li>AI-Based Creator Support<span>24/7 creator assistance</span></li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>Engagement</h3>
+        <ul>
+          <li>Auto DM</li>
+          <li>Tiered Program</li>
+          <li>Leaderboard</li>
+          <li>Creator Engagement<span>Automated Email + WhatsApp</span></li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>Campaign &amp; Briefing</h3>
+        <ul>
+          <li>Custom Brief Targeting</li>
+          <li>Slot-Based Brief System</li>
+          <li>Brand Catalog Linking</li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>Commerce &amp; Payouts</h3>
+        <ul>
+          <li>Partner Integration<span>Affiliate network sync</span></li>
+          <li>Performance-Based Payout</li>
+          <li>KYC, Invoicing &amp; Payout</li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>Reporting</h3>
+        <ul>
+          <li>Monthly Leadership Report</li>
+          <li>Custom Reports</li>
+          <li>Social Intelligence Dashboard</li>
+          <li>Trends Dashboard</li>
+        </ul>
+      </div>
+      <div class="card module-group">
+        <h3>Platform</h3>
+        <ul>
+          <li>Custom Domain<span>Fully white-labeled</span></li>
+          <li>Templates</li>
+        </ul>
+      </div>
+      <div class="card module-group module-group--summary">
+        <span class="big">23</span>
+        <p>Pick what you need, deploy what matters. Every module plugs into the core platform and works together out of the box.</p>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>Don&rsquo;t read the list. Ask which of these problems they have today, then point to the matching module.</li>
+        <li>Common hooks: fraud checks on creators, WhatsApp nudges for slow creators, white-labeled custom domain for their own creator portal.</li>
+        <li>Every module is &agrave; la carte on any tier &mdash; no forced bundles.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 05 TWO WAYS -->
+  <div class="slide-frame"><section class="slide" data-title="Two Ways to Run">
+    <div class="head">
+      <span class="eyebrow">Operating model</span>
+      <h2>Run it yourself &mdash; or let us run it for you.</h2>
+    </div>
+    <div class="ways">
+      <div class="card way way--featured">
+        <span class="badge badge--yellow">Self-Serve</span>
+        <h3>DIY Platform</h3>
+        <p>Your team. Our infrastructure. Full access to the Galleri5 platform &mdash; configure your program and go live in 7 days.</p>
+        <ul>
+          <li>Built for brands with in-house marketing teams</li>
+          <li>Control without building from scratch</li>
+          <li>You own every creator relationship and data point</li>
+        </ul>
+      </div>
+      <div class="card way">
+        <span class="badge badge--muted">Full Service</span>
+        <h3>Managed</h3>
+        <p>We hire, train, and manage your creator team end-to-end. Galleri5 acts as an extension of your marketing function.</p>
+        <ul>
+          <li>From sourcing to reporting, fully operated</li>
+          <li>You set the brief. We deliver the program.</li>
+          <li>Same platform and data &mdash; still yours</li>
+        </ul>
+      </div>
+    </div>
+    <p class="ways-bridge">Either way: the same platform, the same attribution, the same results. The difference is who operates it.</p>
+    <aside class="notes">
+      <ul>
+        <li>Qualify here: do they have people to run the program day to day?</li>
+        <li>Has a team &rarr; DIY. Thin team or wants speed &rarr; Managed.</li>
+        <li>Key objection handler vs agencies: even on Managed, the data and creator relationships sit on <em>their</em> platform.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 07 CASE STUDIES -->
+  <div class="slide-frame"><section class="slide" data-title="Case Studies">
+    <div class="head" style="margin-bottom:40px;">
+      <span class="eyebrow">Proven at scale</span>
+      <h2>Real brands. Real numbers. Running on Galleri5 today.</h2>
+    </div>
+    <div class="cases">
+      <div class="card case">
+        <div class="case-top">
+          <span class="brand-badge"><img src="../logos/shein.jpeg" alt="" /></span>
+          <div><h3>SHEIN India</h3><div class="tag">Fashion &middot; Full-stack program &middot; 1+ year live</div></div>
+        </div>
+        <p>India&rsquo;s largest in-app creator commerce program &mdash; thousands of creators every month on a full payout and moderation stack.</p>
+        <div class="stat">&#8377;25Cr+ payouts/mo &middot; 2L+ posts/mo</div>
+      </div>
+      <div class="card case">
+        <div class="case-top">
+          <span class="brand-badge"><img src="../logos/myntra.png" alt="" /></span>
+          <div><h3>Myntra</h3><div class="tag">Fashion &middot; Mlive + Affiliate</div></div>
+        </div>
+        <p>Live commerce and affiliate combined &mdash; creator-driven sales through Mlive sessions, fully attributed at the creator level.</p>
+        <div class="stat">&#8377;10Cr+ monthly affiliate sales</div>
+      </div>
+      <div class="card case">
+        <div class="case-top">
+          <span class="brand-badge"><img src="../logos/ajio.jpeg" alt="" /></span>
+          <div><h3>AJIO &mdash; Vibe Tribe</h3><div class="tag">Fashion &middot; Affiliate Commerce</div></div>
+        </div>
+        <p>One of the fastest go-lives on the platform &mdash; generating affiliate revenue before most platforms finish scoping.</p>
+        <div class="stat">Live in under 15 days</div>
+      </div>
+      <div class="card case">
+        <div class="case-top">
+          <span class="brand-badge"><img src="../logos/makemytrip.jpg" alt="" /></span>
+          <div><h3>MakeMyTrip &mdash; Creator Circle</h3><div class="tag">Travel &middot; Awareness</div></div>
+        </div>
+        <p>A creator program built around travel storytelling &mdash; tracked and attributed across Instagram, YouTube, and Reels.</p>
+        <div class="stat">100Cr+ views generated</div>
+      </div>
+    </div>
+    <div class="proof-strip">
+      <div><span class="v">50+</span><span class="l">brands</span></div>
+      <div><span class="v">1000+</span><span class="l">reports delivered</span></div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>Pick the case closest to their category and spend most of your time there. Fashion &rarr; SHEIN / Myntra / AJIO. Travel or awareness &rarr; MakeMyTrip.</li>
+        <li>SHEIN: scale proof &mdash; &#8377;25Cr+ creator payouts and 2L+ posts every month, 1+ year live.</li>
+        <li>AJIO: speed proof &mdash; live in under 15 days.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 08 INTELLIGENCE -->
+  <div class="slide-frame"><section class="slide slide--alt" data-title="Intelligence">
+    <div class="head" style="margin-bottom:40px;">
+      <span class="eyebrow">Intelligence <span class="pill-tag">Paid add-on</span></span>
+      <h2>Your leadership deserves more than a reach report.</h2>
+    </div>
+    <div class="intel">
+      <div class="intel-list">
+        <div class="card intel-item"><h3>Monthly Creator Performance</h3><p>Creator-by-creator output, engagement, attribution, and payout efficiency.</p></div>
+        <div class="card intel-item"><h3>Quarterly Leadership Report</h3><p>Boardroom-ready: revenue attributed, active creators, QoQ trends.</p></div>
+        <div class="card intel-item"><h3>Brand Performance on Social</h3><p>Reach, sentiment, share of voice, and content benchmarks.</p></div>
+        <div class="card intel-item"><h3>Competitor Social Analysis</h3><p>Where competitors invest in creators &mdash; and where the gaps are.</p></div>
+        <div class="card intel-item"><h3>Social Trend Analysis</h3><p>What&rsquo;s rising in your vertical: formats, hooks, breakout creators.</p></div>
+        <div class="card intel-item"><h3>Custom Reports</h3><p>If you need it, we build it &mdash; for any stakeholder.</p></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:24px;">
+        <div class="intel-visual">
+          <figure class="thumb thumb--wide" style="margin:0;"><img src="../report-images/community-analysis.png" alt="" /><figcaption>Community Analysis</figcaption></figure>
+          <figure class="thumb" style="margin:0;"><img src="../report-images/campaign-tracking.png" alt="" /><figcaption>Campaign Tracking</figcaption></figure>
+          <figure class="thumb" style="margin:0;"><img src="../report-images/regional-trends.png" alt="" /><figcaption>Regional Trends</figcaption></figure>
+        </div>
+        <p class="intel-note"><strong>1000+</strong>reports delivered across fashion, beauty, FMCG, and travel &mdash; available standalone or on top of any tier.</p>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>This is a door-opener: Intelligence can be bought standalone, with no platform subscription. Good fallback if they aren&rsquo;t ready for the full platform.</li>
+        <li>Reference real work: community analysis, campaign tracking (LFW &times; Comfort), regional trend reports for HUL brands.</li>
+        <li>Offer a sample report relevant to their category as a follow-up.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 09 PRICING -->
+  <div class="slide-frame"><section class="slide" data-title="Pricing">
+    <div class="head" style="margin-bottom:48px;">
+      <span class="eyebrow">Pricing</span>
+      <h2>Simple pricing for creator programs of every size.</h2>
+    </div>
+    <div class="tiers">
+      <div class="card tier">
+        <span class="name">Starter</span>
+        <div class="price">&#8377;15,000<small>/month</small></div>
+        <p class="desc">Up to 500 creators &middot; 2 briefs a month</p>
+        <p class="ideal">D2C brands, early-stage programs</p>
+      </div>
+      <div class="card tier tier--featured">
+        <span class="badge">Most popular</span>
+        <span class="name">Growth</span>
+        <div class="price">&#8377;35,000<small>/month</small></div>
+        <p class="desc">Up to 2,000 creators &middot; 5 briefs a month</p>
+        <p class="ideal">Mid-market brands with an established creator base</p>
+      </div>
+      <div class="card tier">
+        <span class="name">Scale</span>
+        <div class="price">&#8377;75,000<small>/month</small></div>
+        <p class="desc">Unlimited creators &middot; unlimited briefs</p>
+        <p class="ideal">Large brands, multiple product lines, multi-geo</p>
+      </div>
+      <div class="card tier">
+        <span class="name">Enterprise</span>
+        <div class="price">Custom</div>
+        <p class="desc">Unlimited everything, built around your catalogue</p>
+        <p class="ideal">Large-scale, multi-brand creator commerce programs</p>
+      </div>
+    </div>
+    <div class="pricing-lower">
+      <div class="card addons-card">
+        <span class="l">Add-on modules</span>
+        <span class="v">From &#8377;10,000/mo</span>
+        <p>&Agrave; la carte on any tier. Turn on only what you use.</p>
+      </div>
+      <div class="card intel-prices">
+        <div class="top"><span class="l">Intelligence</span><span class="pill-tag">Standalone or bundled</span></div>
+        <div class="row">
+          <div><span class="n">Trend Intelligence</span><span class="p">&#8377;1.5L<small>/mo*</small></span></div>
+          <div><span class="n">Brand Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
+          <div><span class="n">Creator Intelligence &amp; Discovery</span><span class="p">&#8377;1.5L<small>/mo*</small></span></div>
+          <div><span class="n">Competitor Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
+          <div><span class="n">Hashtag Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
+          <div><span class="n">Custom Report</span><span class="p">Quote</span></div>
+        </div>
+        <p class="footnote">* Charges for one dashboard</p>
+      </div>
+    </div>
+    <p class="pricing-foot" style="margin-top:28px;">Every tier includes the full platform. No hidden fees. Nothing is throttled if you outgrow your tier &mdash; we talk first.</p>
+    <aside class="notes">
+      <ul>
+        <li>Anchor on Growth (&#8377;35K/mo) for most mid-market brands. Starter for D2C, Scale for multi-line.</li>
+        <li>Compare against the in-house cost from slide 2: &#8377;60&ndash;90 lakh/year in salaries vs. &#8377;4.2 lakh/year for Growth.</li>
+        <li>Over the limit? Nothing is paused &mdash; we reach out to discuss moving up a tier.</li>
+        <li>Enterprise is scoped on catalogue, geographies, and reporting needs &mdash; take it offline.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+  <!-- 10 NEXT STEPS -->
+  <div class="slide-frame"><section class="slide slide--alt close" data-title="Next Steps">
+    <span class="eyebrow">Next steps</span>
+    <h2 style="margin-top:26px;">The brands winning with creators aren&rsquo;t running more campaigns. <em>They&rsquo;re building infrastructure.</em></h2>
+    <div class="next-steps">
+      <div class="card next-step">
+        <span class="when">This week</span>
+        <h3>Live walkthrough</h3>
+        <p>A 30-minute demo of the platform and Intelligence dashboards, built around <span data-client-inline>your</span> use case.</p>
+      </div>
+      <div class="card next-step">
+        <span class="when">Next</span>
+        <h3>Scope the program</h3>
+        <p>Pick the tier, modules, Intelligence dashboards, and operating model &mdash; DIY or Managed.</p>
+      </div>
+      <div class="card next-step">
+        <span class="when">Day 7</span>
+        <h3>Go live</h3>
+        <p>Creators recruited, first brief out, attribution and payouts running.</p>
+      </div>
+    </div>
+    <aside class="notes">
+      <ul>
+        <li>Don&rsquo;t leave without a date for the walkthrough. Put it on the calendar in the meeting.</li>
+        <li>Confirm who else needs to be in the demo (finance for payouts, leadership for reporting).</li>
+        <li>Follow up within 24 hours with this deck link and a relevant sample report.</li>
+      </ul>
+    </aside>
+  </section></div>
+
+</main>
+
+<!-- Controls -->
+<nav class="controls" id="controls" aria-label="Deck controls">
+  <button type="button" id="prevBtn" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <span class="count" id="count">1 / 9</span>
+  <button type="button" id="nextBtn" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" id="gridBtn" aria-label="Overview (G)" title="Overview (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+  <button type="button" id="presenterBtn" aria-label="Presenter view (P)" title="Presenter view with notes (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+  <button type="button" id="fsBtn" aria-label="Fullscreen (F)" title="Fullscreen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" id="printBtn" aria-label="Save as PDF" title="Save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button type="button" id="helpBtn" aria-label="Keyboard shortcuts (?)" title="Shortcuts (?)">?</button>
+</nav>
+
+<div class="help" id="help" hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h3 id="helpTitle">Presenting this deck</h3>
+    <dl>
+      <dt>&rarr; Space PgDn</dt><dd>Next slide (works with clickers)</dd>
+      <dt>&larr; PgUp</dt><dd>Previous slide</dd>
+      <dt>Home / End</dt><dd>First / last slide</dd>
+      <dt>F</dt><dd>Fullscreen</dd>
+      <dt>P</dt><dd>Presenter view with talking points (opens a separate window)</dd>
+      <dt>G</dt><dd>Slide overview</dd>
+      <dt>Esc</dt><dd>Close overlays</dd>
+    </dl>
+    <p>Personalise the deck by adding <code>?for=Brand%20Name</code> to the link. For a Zoom/Meet call, share only this tab and keep the presenter window to yourself. Use &ldquo;Save as PDF&rdquo; with background graphics on to send a leave-behind.</p>
+  </div>
+</div>
+
+<!-- Presenter view (rendered when ?presenter=1) -->
+<div class="presenter" id="presenter" hidden>
+  <div class="presenter-top">
+    <span class="now" id="pNow">Slide 1 / 9</span>
+    <span class="timer" id="pTimer">00:00</span>
+  </div>
+  <h2 id="pTitle">Cover</h2>
+  <div class="p-notes" id="pNotes"></div>
+  <div class="p-next" id="pNext"></div>
+  <div class="p-nav">
+    <button type="button" id="pPrev">&larr; Previous</button>
+    <button type="button" class="primary" id="pNextBtn">Next &rarr;</button>
+  </div>
+  <p class="p-hint">This window stays in sync with the deck. Arrow keys work here too. Click the timer to reset it.</p>
+</div>
+
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  var isPresenter = params.get('presenter') === '1';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var frames = Array.prototype.slice.call(document.querySelectorAll('.slide-frame'));
+  var total = slides.length;
+  var current = 0;
+  var channel = 'BroadcastChannel' in window ? new BroadcastChannel('galleri5-pitch-deck') : null;
+
+  /* Personalisation: ?for=Brand */
+  var client = (params.get('for') || '').trim().slice(0, 60);
+  if (client){
+    document.querySelectorAll('[data-client]').forEach(function(el){ el.textContent = client; });
+    document.querySelectorAll('[data-client-inline]').forEach(function(el){ el.textContent = client + '’s'; });
+    document.title = 'Galleri5 × ' + client + ' — Pitch Deck';
+  } else {
+    document.querySelectorAll('.prepared').forEach(function(el){ el.style.visibility = 'hidden'; });
+  }
+
+  /* Footer chrome on slides 2..n */
+  slides.forEach(function(s, i){
+    if (i === 0) return;
+    var c = document.createElement('div');
+    c.className = 'slide-chrome';
+    c.innerHTML = '<img src="../logos/galleri5-logo.png" alt="" /><span class="conf"><span></span><span class="page"></span></span>';
+    c.querySelector('.conf span').textContent = client ? 'Prepared for ' + client : 'The Creator Commerce AI Platform';
+    c.querySelector('.page').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    s.appendChild(c);
+  });
+
+  function clamp(i){ return Math.max(0, Math.min(total - 1, i)); }
+
+  function render(){
+    slides.forEach(function(s, i){
+      s.classList.toggle('is-active', i === current);
+      s.setAttribute('aria-hidden', i === current ? 'false' : 'true');
+    });
+    frames.forEach(function(f, i){ f.classList.toggle('is-current', i === current); });
+    document.getElementById('count').textContent = (current + 1) + ' / ' + total;
+    document.getElementById('progress').style.width = ((current + 1) / total * 100) + '%';
+    if (isPresenter) renderPresenter();
+  }
+
+  function go(i, fromRemote){
+    i = clamp(i);
+    if (i === current && !fromRemote) return;
+    current = i;
+    render();
+    if (!isPresenter) history.replaceState(null, '', location.pathname + location.search + '#' + (current + 1));
+    if (channel && !fromRemote) channel.postMessage({ type: 'goto', index: current });
+  }
+
+  if (channel){
+    channel.onmessage = function(e){
+      var d = e.data || {};
+      if (d.type === 'goto') go(d.index, true);
+      if (d.type === 'hello' && !isPresenter) channel.postMessage({ type: 'goto', index: current });
+    };
+  }
+
+  /* Scaling */
+  function fit(){
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.documentElement.style.setProperty('--scale', s);
+    var f = frames[0];
+    if (document.body.classList.contains('overview') && f){
+      document.documentElement.style.setProperty('--thumb-scale', f.clientWidth / 1920);
+    }
+  }
+  window.addEventListener('resize', fit);
+
+  /* Overview */
+  function toggleOverview(force){
+    var on = typeof force === 'boolean' ? force : !document.body.classList.contains('overview');
+    document.body.classList.toggle('overview', on);
+    fit();
+    if (on && frames[current]) frames[current].scrollIntoView({ block: 'center' });
+  }
+  frames.forEach(function(f, i){
+    f.addEventListener('click', function(){
+      if (!document.body.classList.contains('overview')) return;
+      go(i);
+      toggleOverview(false);
+    });
+  });
+
+  /* Fullscreen */
+  function toggleFullscreen(){
+    if (!document.fullscreenElement){
+      (document.documentElement.requestFullscreen || function(){}).call(document.documentElement);
+    } else if (document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  /* Help */
+  var help = document.getElementById('help');
+  function toggleHelp(force){
+    help.hidden = typeof force === 'boolean' ? !force : !help.hidden;
+  }
+  help.addEventListener('click', function(e){ if (e.target === help) toggleHelp(false); });
+
+  /* Presenter window */
+  function openPresenter(){
+    var url = location.pathname + '?presenter=1' + (client ? '&for=' + encodeURIComponent(client) : '') + '#' + (current + 1);
+    window.open(url, 'galleri5-presenter', 'width=900,height=760');
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function(){ go(current - 1); });
+  document.getElementById('nextBtn').addEventListener('click', function(){ go(current + 1); });
+  document.getElementById('gridBtn').addEventListener('click', function(){ toggleOverview(); });
+  document.getElementById('presenterBtn').addEventListener('click', openPresenter);
+  document.getElementById('fsBtn').addEventListener('click', toggleFullscreen);
+  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+  document.getElementById('helpBtn').addEventListener('click', function(){ toggleHelp(); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter'){
+      if (k === 'Enter' && e.target.closest && e.target.closest('button,a')) return;
+      e.preventDefault(); go(current + 1);
+    } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace'){
+      e.preventDefault(); go(current - 1);
+    } else if (k === 'Home'){ go(0); }
+    else if (k === 'End'){ go(total - 1); }
+    else if (isPresenter){ return; }
+    else if (k === 'f' || k === 'F'){ toggleFullscreen(); }
+    else if (k === 'g' || k === 'G'){ toggleOverview(); }
+    else if (k === 'p' || k === 'P'){ openPresenter(); }
+    else if (k === '?'){ toggleHelp(); }
+    else if (k === 'Escape'){ toggleHelp(false); toggleOverview(false); }
+  });
+
+  /* Swipe on touch devices */
+  var tx = null;
+  document.addEventListener('touchstart', function(e){ tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if (tx === null || document.body.classList.contains('overview')) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) go(current + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+
+  /* Hide controls and cursor while presenting */
+  var idleTimer;
+  function wake(){
+    document.body.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function(){
+      if (!document.body.classList.contains('overview') && help.hidden) document.body.classList.add('idle');
+    }, 2500);
+  }
+  if (!isPresenter){
+    ['mousemove','mousedown','touchstart'].forEach(function(ev){ document.addEventListener(ev, wake, { passive: true }); });
+    wake();
+  }
+
+  /* Presenter view rendering */
+  var startTime = Date.now();
+  function renderPresenter(){
+    var s = slides[current];
+    document.getElementById('pNow').textContent = 'Slide ' + (current + 1) + ' / ' + total;
+    document.getElementById('pTitle').textContent = s.getAttribute('data-title');
+    var notes = s.querySelector('.notes');
+    document.getElementById('pNotes').innerHTML = notes ? notes.innerHTML : '';
+    var next = slides[current + 1];
+    var pNext = document.getElementById('pNext');
+    pNext.innerHTML = '';
+    if (next){
+      pNext.appendChild(document.createTextNode('Up next: '));
+      var b = document.createElement('strong');
+      b.textContent = next.getAttribute('data-title');
+      pNext.appendChild(b);
+    } else {
+      pNext.textContent = 'Last slide.';
+    }
+  }
+  if (isPresenter){
+    document.body.classList.add('is-presenter');
+    document.getElementById('deck').hidden = true;
+    document.getElementById('controls').hidden = true;
+    document.getElementById('progress').hidden = true;
+    document.getElementById('presenter').hidden = false;
+    document.title = 'Presenter — ' + document.title;
+    document.getElementById('pPrev').addEventListener('click', function(){ go(current - 1); });
+    document.getElementById('pNextBtn').addEventListener('click', function(){ go(current + 1); });
+    var timerEl = document.getElementById('pTimer');
+    timerEl.style.cursor = 'pointer';
+    timerEl.addEventListener('click', function(){ startTime = Date.now(); });
+    setInterval(function(){
+      var t = Math.floor((Date.now() - startTime) / 1000);
+      timerEl.textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    }, 1000);
+    if (channel) channel.postMessage({ type: 'hello' });
+  }
+
+  /* Start at #n if given */
+  var start = parseInt(location.hash.replace('#', ''), 10);
+  current = isNaN(start) ? 0 : clamp(start - 1);
+  fit();
+  render();
+})();
+</script>
+</body>
+</html>

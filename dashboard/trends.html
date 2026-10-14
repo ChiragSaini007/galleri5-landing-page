@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trend Insights — Galleri5 Social Intelligence</title>
+<meta name="description" content="See what is trending in your category on Instagram or YouTube: lifecycle stage, opportunity score, creators, demographics, content playbook, brand presence and AI insights.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dash.css">
+<style>
+.stage{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.stage i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.stage.Accelerating{color:var(--pos);background:color-mix(in srgb,var(--pos) 15%,transparent)}
+.stage.Emerging{color:var(--info);background:color-mix(in srgb,var(--info) 15%,transparent)}
+.stage.Peak{color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.stage.Decelerating{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.stage.Dormant{color:var(--muted);background:var(--surface-3)}
+.lf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
+.lf .lbl{margin-right:4px}
+.opp{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.opp:last-child{border-bottom:0}
+.opp .n{width:30px;height:30px;border-radius:9px;background:var(--surface-3);display:grid;place-items:center;font-weight:700}
+.scorebar{display:flex;align-items:center;gap:8px;min-width:120px}
+.scorebar .bar{flex:1}
+.stagebar{display:flex;height:34px;border-radius:10px;overflow:hidden;gap:2px}
+.stagebar div{display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0a0a;min-width:26px}
+.sample{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sample .thumb{aspect-ratio:9/12;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;color:#0a0a0a;font-weight:600;font-size:12px}
+.sample .meta{padding:8px 10px;font-size:12px}
+.sample .meta b{display:block;font-size:12.5px}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cta-card{border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-radius:var(--radius);padding:22px;display:flex;gap:18px;align-items:center;cursor:pointer}
+.cta-card:hover{border-color:var(--accent)}
+.cta-card .plus{width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{padding:8px 14px;border-radius:20px;border:1px solid var(--border-strong);font-size:13px;font-weight:500}
+.cat.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script>
+(function () {
+  var D = G5.data, T = G5.trends, F = G5.fmt, esc = G5.esc;
+  var tab = 'overview', lf = [], tf = 'All types', aiVar = 0, listTab = 'active', showMore = false, q = '';
+  var TONES = ['#F5C400', '#C77DFF', '#FF8A5C', '#6AA8FF', '#4FBF7A', '#FF6FA8', '#7FE0D1', '#E9B949'];
+
+  var stagePill = function (s) { return '<span class="stage ' + s + '"><i></i>' + s + '</span>'; };
+  var wowTxt = function (t) { return t.wow == null ? '<span class="pill info">NEW</span>' : '<span class="' + (t.wow >= 0 ? 'pos' : 'neg') + '">' + (t.wow >= 0 ? '▲ ' : '▼ ') + Math.abs(t.wow) + '%</span>'; };
+  var initial = function (s) { return '<div class="av" style="background:' + TONES[(s.charCodeAt(0) + s.length) % TONES.length] + '">' + esc(s.charAt(0).toUpperCase()) + '</div>'; };
+
+  /* ---------- list ---------- */
+  /* summary row: computed from the trends dashboards on the selected platform (their own data only) */
+  function trendSummary(list) {
+    var P = G5.state.platform, act = list.filter(function (d) { return d.status === 'active'; });
+    var live = 0, hot = null, hooks = {};
+    act.forEach(function (d) {
+      var td = T.data(d);
+      td.trends.forEach(function (x) { if (x.stage === 'Emerging' || x.stage === 'Accelerating') live++; if (x.stage !== 'Dormant' && (!hot || x.score > hot.t.score)) hot = { t: x, d: d }; });
+      td.playbook.hooks.forEach(function (h) { hooks[h.name] = (hooks[h.name] || 0) + h.share; });
+    });
+    var topHook = Object.keys(hooks).sort(function (a, z) { return hooks[z] - hooks[a]; })[0];
+    return G5.kpi({ label: 'Trend dashboards', value: list.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' active' }) +
+      G5.kpi({ label: 'Live opportunities', value: live, note: 'emerging + accelerating trends' }) +
+      G5.kpi({ label: 'Hottest trend', value: hot ? esc(hot.t.name) : '—', note: hot ? hot.t.stage + ' · score ' + hot.t.score : 'no active dashboards' }) +
+      G5.kpi({ label: 'Most-used hook', value: topHook ? esc(topHook) : '—', note: 'across active dashboards' });
+  }
+
+  function renderList(host) {
+    var P = G5.state.platform;
+    var all = T.dashboards.filter(function (d) { return d.platform === P; });
+    var rows = all.filter(function (d) { return d.status === listTab; });
+    var act = all.filter(function (d) { return d.status === 'active'; }).length, done = all.filter(function (d) { return d.status === 'completed'; }).length;
+    var other = T.dashboards.length - all.length;
+    host.innerHTML = G5.head({ crumbs: 'Listen & track · Trend Insights', title: 'Trend Insights', sub: 'Each dashboard is a trends analysis built for one brand, one category and one platform. See what is rising, what is cooling, who is driving it and where your brand should show up.' }) +
+      '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Trends Dashboard</h3><p class="muted" style="margin-top:2px">Pick a brand and one category on ' + G5.platName(P) + '. We analyse the matching trends and build a dashboard with overview, momentum, top creators, demographics, playbook, brands, gallery and AI insights.</p></div></div>' +
+      '<div class="kpis" style="margin-top:18px">' + trendSummary(all) + '</div>' +
+      '<div class="tabs" style="margin-top:24px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active (' + act + ')</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed (' + done + ')</button></div>' +
+      '<div class="card flush"><div id="tbl"></div></div>' + (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '');
+    var open = function () { openWizard(); };
+    G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
+    G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
+    G5.table('#tbl', [
+      { key: 'name', label: 'Name', val: function (d) { return d.name; }, render: function (d) { return '<div class="who">' + initial(d.brand) + '<div><b>' + esc(d.name) + '</b><small>' + esc(d.handle) + '</small></div></div>'; } },
+      { key: 'start', label: 'Start date', val: function (d) { return +d.start; }, render: function (d) { return F.d(d.start) + ' ’' + String(d.start.getFullYear()).slice(2); } },
+      { key: 'end', label: 'End date', val: function (d) { return +d.end; }, render: function (d) { return F.d(d.end) + ' ’' + String(d.end.getFullYear()).slice(2) + (d.upToDate ? ' <span class="pill pos" title="End date follows the latest data">live</span>' : ''); } },
+      { key: 'category', label: 'Category' },
+      { key: 'status', label: 'Status', render: function (d) { return d.status === 'active' ? '<span class="pill pos">● Active</span>' : '<span class="pill">Completed</span>'; } },
+      { key: 'platform', label: 'Platform', sort: false, render: function (d) { return G5.platPill(d.platform); } },
+      { key: 'a', label: '', sort: false, r: true, render: function (d) { return '<button class="btn sm ghost" data-dup="' + d.id + '" title="Duplicate">' + G5.ico('file') + '</button> <a class="btn sm" href="#d=' + d.id + '">Open</a>'; } }
+    ], rows, { sort: 'start', onRow: function (d) { location.hash = 'd=' + d.id; }, empty: 'No dashboards here yet.' });
+    G5.$$('[data-dup]', host).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var s = T.dashboards.filter(function (x) { return x.id === b.dataset.dup; })[0]; var c = Object.assign({}, s, { id: 'tr_u' + Date.now().toString(36), name: s.name + ' (copy)', custom: true, status: 'active' }); T.dashboards.unshift(c); T.persist(); G5.toast('Dashboard duplicated'); renderList(host); G5.wire(host); }; });
+  }
+
+  function openWizard() {
+    var st = { step: 1, name: '', brand: '', plat: G5.state.platform, cat: '', start: '', end: '', live: true, insights: true };
+    var iso = function (d) { return new Date(d).toISOString().slice(0, 10); };
+    st.start = iso(new Date(D.today.getTime() - 35 * 864e5)); st.end = iso(D.today);
+    var m = G5.modal({ title: 'Create new Trends dashboard', size: 'wide', body: '<div id="tw"></div>', footer: false });
+    var host = m.body.querySelector('#tw');
+    function draw() {
+      if (st.step === 1) {
+        host.innerHTML = '<h3 class="serif" style="font-size:22px;margin-bottom:8px">About the Trends dashboard</h3><p class="muted" style="margin-bottom:14px">Explore what is trending in one category on social media, for your brand. You will need a brand name, a platform, one category and a date range.</p>' +
+          '<div class="grid g2">' + [['Overview', 'key numbers and the top opportunities in the category'], ['Trends & Momentum', 'lifecycle stage and weekly growth'], ['Top Creators', 'driving the trends, with follower size and location'], ['Demographics', 'gender, region, language and creator age'], ['Content Playbook', 'formats, hooks, concepts and organic vs paid'], ['Brands & Gallery', 'brand mentions and sample posts'], ['AI insights', 'opportunities, watch-outs and content angles']].map(function (x) { return '<div class="li" style="border:0;padding:6px 0"><div class="ic pos">' + G5.ico('check') + '</div><div class="b"><div class="t">' + x[0] + '</div><div class="s">' + x[1] + '</div></div></div>'; }).join('') + '</div>' +
+          '<div class="modal-f" style="padding:16px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="n">Proceed</button></div>';
+        host.querySelector('#c').onclick = m.close; host.querySelector('#n').onclick = function () { st.step = 2; draw(); };
+      } else {
+        host.innerHTML = '<div class="field"><label>Dashboard name *</label><input id="nm" placeholder="e.g. Lumera | Beauty & Personal Care" value="' + esc(st.name) + '"></div>' +
+          '<div class="row2"><div class="field"><label>Select / search brand *</label><input id="br" placeholder="Search or type a new brand" value="' + esc(st.brand) + '"></div><div class="field"><label>Select platform *</label><select id="pl"><option value="ig"' + (st.plat === 'ig' ? ' selected' : '') + '>Instagram</option><option value="yt"' + (st.plat === 'yt' ? ' selected' : '') + '>YouTube</option></select></div></div>' +
+          '<div class="field"><label>Category *</label><div class="hint">Choose one category. A dashboard covers a single category.</div><div class="cats">' + T.categories.map(function (c) { return '<button type="button" class="cat ' + (st.cat === c ? 'on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+          '<div class="row2"><div class="field"><label>Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label>End date *</label><input type="date" id="ed" value="' + st.end + '"' + (st.live ? ' disabled' : '') + '></div></div>' +
+          '<div class="li" style="border:0;padding:6px 0"><div class="b"><div class="t">Always up to date</div><div class="s">The end date follows the latest data.</div></div><label class="switch"><input type="checkbox" id="lv"' + (st.live ? ' checked' : '') + '><span></span></label></div>' +
+          '<div class="li" style="border:0;padding:6px 0"><div class="b"><div class="t">Track insights</div><div class="s">Generate AI insights for this category and date range: opportunities, watch-outs and content angles.</div></div><label class="switch"><input type="checkbox" id="in"' + (st.insights ? ' checked' : '') + '><span></span></label></div>' +
+          '<div class="modal-f" style="padding:14px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="ok">Proceed</button></div>';
+        var $ = function (s) { return host.querySelector(s); };
+        $('#nm').oninput = function (e) { st.name = e.target.value; }; $('#br').oninput = function (e) { st.brand = e.target.value; };
+        $('#pl').onchange = function (e) { st.plat = e.target.value; };
+        host.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { st.cat = b.dataset.c; draw(); }; });
+        $('#sd').onchange = function (e) { st.start = e.target.value; }; $('#ed').onchange = function (e) { st.end = e.target.value; };
+        $('#lv').onchange = function (e) { st.live = e.target.checked; draw(); }; $('#in').onchange = function (e) { st.insights = e.target.checked; };
+        $('#c').onclick = m.close;
+        $('#ok').onclick = function () {
+          var brand = st.brand.trim() || 'Lumera';
+          if (!st.cat) { G5.toast('Choose a category'); return; }
+          if (!st.start || (!st.live && (!st.end || st.end < st.start))) { G5.toast('Check your dates'); return; }
+          var d = { id: 'tr_u' + Date.now().toString(36), name: st.name.trim() || (brand + ' | ' + st.cat), brand: brand, handle: '@' + brand.toLowerCase().replace(/[^a-z]/g, ''), platform: st.plat, category: st.cat, start: new Date(st.start), end: st.live ? new Date(D.today.getTime() - 17 * 864e5) : new Date(st.end), upToDate: st.live, insights: st.insights, status: 'active', custom: true };
+          T.dashboards.unshift(d); T.persist(); m.close(); G5.toast('Trends dashboard created');
+          if (st.plat !== G5.state.platform) G5.set({ platform: st.plat });
+          location.hash = 'd=' + d.id;
+        };
+      }
+    }
+    draw();
+  }
+
+  /* ---------- detail ---------- */
+  var cur;
+  function view() { // filtered trends
+    var d = cur; return d.trends.filter(function (t) { return (!lf.length || lf.indexOf(t.stage) > -1) && (tf === 'All types' || t.type === tf); });
+  }
+  function sum(a, f) { return a.reduce(function (s, x) { return s + f(x); }, 0); }
+
+  function renderDetail(host, id) {
+    var dash = T.dashboards.filter(function (x) { return x.id === id; })[0];
+    if (!dash) { location.hash = ''; return; }
+    if (dash.platform !== G5.state.platform) { G5.toast('This dashboard tracks ' + G5.platName(dash.platform) + ' — switched'); G5.set({ platform: dash.platform }); return; }
+    cur = T.data(dash);
+    var ai = T.ai(cur, aiVar);
+    var tabs = [['overview', 'Overview', 'home'], ['trends', 'Trends', 'list'], ['momentum', 'Momentum', 'bolt'], ['creators', 'Top creators', 'users'], ['demo', 'Demographics', 'chart'], ['playbook', 'Content playbook', 'file'], ['brands', 'Brands', 'trophy'], ['gallery', 'Gallery', 'eye'], ['ai', 'AI insights', 'spark']];
+    host.innerHTML = '<div class="crumbs"><a href="trends.html" style="text-decoration:underline">Trends dashboards</a> › ' + esc(dash.name) + '</div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1>' + esc(dash.name) + '</h1><p>' + F.dy(dash.start) + ' – ' + F.dy(dash.end) + ' · Brand: <b style="color:var(--text)">' + esc(dash.brand) + '</b> · Category: <b style="color:var(--text)">' + esc(dash.category) + '</b> · ' + G5.platPill(dash.platform) + '</p><p style="font-size:12px;margin-top:4px">Data updated ' + F.dy(cur.updated) + (dash.upToDate ? ' · <span class="pos">Always up to date</span>' : '') + '</p></div>' +
+      '<div class="actions"><button class="btn" data-alert="trend_new" data-scope="Topic">' + G5.ico('bell') + 'Alert on new trends</button><button class="btn" data-merlin="What are the top trend opportunities for us?">' + G5.ico('spark') + 'Ask Merlin</button><button class="btn primary" data-export="trends">' + G5.ico('download') + 'Export brief</button></div></div>' +
+      '<div class="ai" style="margin-bottom:18px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'AI summary</div><ol style="margin-left:20px">' + ai.summary.map(function (s) { return '<li style="margin:6px 0">' + esc(s) + '</li>'; }).join('') + (showMore ? '<li style="margin:6px 0">' + esc(ai.presence) + '</li><li style="margin:6px 0">' + esc(ai.insight) + '</li>' : '') + '</ol><div class="next"><button class="btn sm" id="more">' + (showMore ? 'Show less' : 'Show more') + '</button></div></div>' +
+      '<div class="tabs">' + tabs.map(function (t) { return '<button data-d="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div>' +
+      (tab === 'ai' ? '' : '<div class="lf"><span class="lbl" data-metric="stage">Lifecycle</span>' + T.stages.map(function (s) { return '<button class="tag ' + (lf.indexOf(s) > -1 ? 'on' : '') + '" data-s="' + s + '">' + s + '</button>'; }).join('') + '<select id="tf" class="chip-select" aria-label="Trend type"><option>All types</option>' + T.types.map(function (x) { return '<option' + (tf === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' + (lf.length || tf !== 'All types' ? '<button class="btn sm ghost" id="clr">Clear filters</button>' : '') + '</div>') +
+      '<div id="dbody"></div>';
+    G5.$('#more').onclick = function () { showMore = !showMore; renderDetail(host, id); G5.wire(host); };
+    G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { tab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
+    G5.$$('.lf [data-s]', host).forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = lf.indexOf(s); if (i > -1) lf.splice(i, 1); else lf.push(s); renderDetail(host, id); G5.wire(host); }; });
+    var tfe = G5.$('#tf', host); if (tfe) tfe.onchange = function (e) { tf = e.target.value; renderDetail(host, id); G5.wire(host); };
+    var cl = G5.$('#clr', host); if (cl) cl.onclick = function () { lf = []; tf = 'All types'; renderDetail(host, id); G5.wire(host); };
+    var body = G5.$('#dbody', host);
+    ({ overview: tOverview, trends: tTrends, momentum: tMomentum, creators: tCreators, demo: tDemo, playbook: tPlaybook, brands: tBrands, gallery: tGallery, ai: tAI })[tab](body, ai);
+    if (tab !== 'ai' && !view().length) body.insertAdjacentHTML('afterbegin', '<div class="card empty" style="margin-bottom:14px"><b>No trends match these filters</b>Clear a lifecycle stage or trend type to see more.</div>');
+  }
+
+  function openTrend(t) {
+    var d = cur, pal = G5.color(G5.state.platform), labs = []; for (var i = 9; i >= 0; i--) labs.push(i === 0 ? 'This wk' : '−' + i + 'w');
+    var dr = G5.drawer({ head: '<div><div style="margin-bottom:8px">' + stagePill(t.stage) + ' <span class="pill">' + t.type + '</span> ' + (t.isNew ? '<span class="pill info">NEW</span>' : '') + '</div><h2 class="serif" style="font-size:26px;font-weight:400">' + esc(t.name) + '</h2><div class="muted">' + esc(t.category) + ' · ' + G5.platName(d.dash.platform) + '</div></div>', body: '' });
+    dr.body.innerHTML = '<div class="actions" style="margin-bottom:16px"><a class="btn primary" href="creators.html">Find creators in Creator Discovery</a><button class="btn" data-alert="trend_stage">' + G5.ico('bell') + 'Alert me</button><button class="btn" data-merlin="Should we join ' + esc(t.name) + '?">' + G5.ico('spark') + 'Ask Merlin</button></div>' +
+      '<div class="kpis" style="margin-bottom:16px">' + G5.kpi({ label: 'Opportunity score', value: t.score, note: 'out of 100' }) + G5.kpi({ label: 'Posts', value: F.full(t.posts), note: t.wow == null ? 'new this period' : (t.wow >= 0 ? '+' : '') + t.wow + '% WoW' }) + G5.kpi({ label: 'Creators', value: F.full(t.creators) }) + G5.kpi({ label: 'Avg. engagement / post', value: F.full(t.avgEng) }) + G5.kpi({ label: 'Total engagement', value: F.n(t.totalEng) }) + G5.kpi({ label: 'Paid share', value: t.paid + '%' }) + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Weekly posts</h3><div class="sub">Last 10 weeks</div></div></div><div id="dsp"></div></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-h"><h3>Who is driving it</h3></div><div class="list">' + t.topCreators.map(function (id) { var c = D.cById[id]; return '<div class="li"><div class="who" style="flex:1">' + G5.avatar(c) + '<div><b>' + esc(c.name) + '</b><small>@' + esc(c.handle) + ' · ' + c.city + '</small></div></div><span class="muted num">' + F.n(G5.state.platform === 'ig' ? c.ig.followers : c.yt_.subs) + '</span></div>'; }).join('') + '</div></div>' +
+      '<div class="grid g2" style="margin-top:14px"><div class="card"><div class="card-h"><h3>Hooks that work</h3></div><div class="tags">' + t.hooks.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div><div class="card"><div class="card-h"><h3>Concepts</h3></div><div class="tags">' + t.concepts.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div></div></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-h"><h3>Your presence</h3></div><p>' + (t.mentions ? '<b>' + esc(d.dash.brand) + '</b> has <b>' + t.mentions + '</b> mentions in this trend.' : '<b>' + esc(d.dash.brand) + '</b> has no mentions in this trend yet — ' + (t.stage === 'Dormant' || t.stage === 'Decelerating' ? 'and it is cooling, so low priority.' : 'a live opportunity.')) + '</p></div>';
+    G5.chart.line(G5.$('#dsp', dr.body), { series: [{ name: 'Posts', color: pal, data: t.series }], labels: labs, h: 180, legend: false });
+    G5.wire(dr.body);
+  }
+
+  function tOverview(b, ai) {
+    var v = view(), d = cur, ea = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; });
+    var posts = sum(v, function (t) { return t.posts; }), part = sum(v, function (t) { return t.creators; }), eng = sum(v, function (t) { return t.totalEng; });
+    var opp = v.filter(function (t) { return t.stage !== 'Dormant' && t.stage !== 'Decelerating'; }).sort(function (a, z) { return z.score - a.score; }).slice(0, 5);
+    var growing = v.filter(function (t) { return t.wow != null && t.wow > 0 && t.stage !== 'Dormant'; }).sort(function (a, z) { return z.wow - a.wow; }).slice(0, 6);
+    var neu = v.filter(function (t) { return t.isNew; }), mv = v.filter(function (t) { return t.movedUp; });
+    var gains = v.filter(function (t) { return t.wow != null && t.engGrowth > 0; }).map(function (t) { return { t: t, g: Math.round(t.totalEng * t.engGrowth / (100 + t.engGrowth)) }; }).sort(function (a, z) { return z.g - a.g; }).slice(0, 3);
+    var bp = d.brand, missing = d.missing.filter(function (t) { return v.indexOf(t) > -1; }).slice(0, 5), mx = Math.max.apply(null, bp.present.map(function (t) { return t.mentions; }).concat([1])), msum = sum(bp.present, function (t) { return t.mentions; }) || 1;
+    b.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Trends in view', value: v.length, note: 'of ' + d.trends.length + ' in category' }) + G5.kpi({ label: 'Emerging + accelerating', value: ea.length, note: 'live opportunities' }) + G5.kpi({ label: 'Posts in range', value: F.n(posts) }) + G5.kpi({ label: 'Creator participations', value: F.n(part) }) + G5.kpi({ label: 'Engagement in range', value: F.n(eng) }) + G5.kpi({ label: 'Avg. engagement / post', value: posts ? F.n(eng / posts) : '—' }) + '</div>' +
+      '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Top opportunities</h3><div class="sub">Ranked by opportunity score</div></div><button class="btn sm" id="seeall">View all trends</button></div>' + (opp.length ? opp.map(function (t, i) {
+        return '<div class="opp"><div class="n">' + (i + 1) + '</div><div><b>' + esc(t.name) + '</b><div class="tags" style="margin-top:6px">' + stagePill(t.stage) + '<span class="pill">' + t.type + '</span><span class="muted" style="font-size:12px">' + F.full(t.posts) + ' posts · ' + F.full(t.avgEng) + ' avg eng.</span></div></div><div style="text-align:right"><div class="scorebar"><div class="bar pos"><i style="width:' + t.score + '%"></i></div><b class="num">' + t.score + '</b></div><button class="btn sm ghost" data-open="' + t.id + '" style="margin-top:6px">Details</button></div></div>';
+      }).join('') : '<div class="empty">No opportunities in this view.</div>') + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Fastest growing trends</h3><div class="sub">Posts up on last week</div></div></div>' + (growing.length ? '<div class="list">' + growing.map(function (t) { return '<div class="li" style="padding:9px 0"><div class="b"><div class="t">' + esc(t.name) + '</div><div class="s">' + F.full(t.posts) + ' posts</div></div><span class="pos num"><b>▲ ' + t.wow + '%</b></span></div>'; }).join('') + '</div>' : '<div class="empty"><b>No growing trends in this range</b>Try clearing the lifecycle filter.</div>') + '</div></div>' +
+      '<div class="grid g3" style="margin-top:16px"><div class="card"><div class="card-h"><h3>New trends</h3><span class="pill info">' + neu.length + '</span></div>' + (neu.length ? '<div class="tags">' + neu.map(function (t) { return '<button class="tag" data-open="' + t.id + '">' + esc(t.name) + '</button>'; }).join('') + '</div>' : '<p class="muted">Nothing new in this range.</p>') + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Moved into accelerating</h3><span class="pill pos">' + mv.length + '</span></div>' + (mv.length ? '<div class="tags">' + mv.map(function (t) { return '<button class="tag" data-open="' + t.id + '">' + esc(t.name) + '</button>'; }).join('') + '</div>' : '<p class="muted">Nothing moved up.</p>') + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Biggest engagement gains</h3></div>' + (gains.length ? '<div class="list">' + gains.map(function (x) { return '<div class="li" style="padding:8px 0"><div class="b"><div class="t">' + esc(x.t.name) + '</div></div><b class="pos num">+' + F.n(x.g) + '</b></div>'; }).join('') + '</div>' : '<p class="muted">No gains in this view.</p>') + '</div></div>' +
+      '<div class="sect"><div class="sect-h"><h2>Brand presence</h2><p>' + esc(d.dash.brand) + ' in ' + esc(d.dash.category) + ' · updated ' + F.d(d.updated) + '</p></div>' +
+      '<div class="kpis">' + G5.kpi({ label: 'Trends present in', value: bp.trendsPresent, note: 'of ' + d.trends.length + ' · no change vs prev. week' }) + G5.kpi({ label: 'Brand mentions in trends', value: bp.mentions, note: 'no change vs prev. week' }) + G5.kpi({ label: 'Rank by mentions', value: '#' + bp.rank, note: 'of ' + bp.of + ' brands' }) + G5.kpi({ label: 'Share of mentions', value: F.pct(bp.sov, 1), note: 'of category mentions' }) + '</div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Where you show up</h3><div class="sub">Share of mentions</div></div>' + G5.chart.hbars(bp.present.map(function (t) { return { label: t.name, value: Math.round(t.mentions / msum * 100) }; }), { max: 100, fmt: function (x) { return x + '%'; } }) + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Live trends you’re missing from</h3><div class="sub">Rising trends where ' + esc(d.dash.brand) + ' has no mentions yet</div></div>' + (missing.length ? '<div class="list">' + missing.map(function (t, i) { return '<div class="li" style="padding:9px 0"><div class="n" style="width:26px;height:26px;border-radius:8px;background:var(--surface-3);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none">' + (i + 1) + '</div><div class="b"><div class="t">' + esc(t.name) + '</div><div class="s">' + stagePill(t.stage) + ' · score ' + t.score + '</div></div><button class="btn sm" data-open="' + t.id + '">Join</button></div>'; }).join('') + '</div>' : '<p class="muted">You are present in every live trend in this view.</p>') + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Brand recommendation</h3></div><p class="muted" style="margin-bottom:8px">' + esc(ai.presence) + '</p><ol style="margin-left:20px">' + ai.recs.map(function (r) { return '<li style="margin:6px 0">' + esc(r) + '</li>'; }).join('') + '</ol></div></div>';
+    G5.$('#seeall', b).onclick = function () { tab = 'trends'; renderDetail(G5.$('#content'), cur.dash.id); G5.wire(G5.$('#content')); };
+    G5.$$('[data-open]', b).forEach(function (x) { x.onclick = function () { openTrend(cur.trends.filter(function (t) { return t.id === x.dataset.open; })[0]); }; });
+  }
+
+  function tTrends(b) {
+    var v = view(), cnt = {}; T.stages.forEach(function (s) { cnt[s] = 0; }); v.forEach(function (t) { cnt[t.stage]++; });
+    var tot = v.length || 1;
+    b.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Lifecycle mix</h3><div class="sub">' + v.length + ' trends</div></div></div><div class="stagebar">' + T.stages.filter(function (s) { return cnt[s]; }).map(function (s) { return '<div style="flex:' + cnt[s] + ';background:' + T.stageColor[s] + '" title="' + s + ': ' + cnt[s] + '">' + cnt[s] + '</div>'; }).join('') + '</div><div class="legend">' + T.stages.map(function (s) { return '<span><i style="background:' + T.stageColor[s] + '"></i>' + s + ' · ' + cnt[s] + '</span>'; }).join('') + '</div></div>' +
+      '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>All trends</h3><div class="sub">' + v.length + ' trends · click a row for details</div></div><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div><div id="tt"></div></div>';
+    var cols = [
+      { key: 'name', label: 'Trend', val: function (t) { return t.name; }, render: function (t) { return '<b>' + esc(t.name) + '</b> ' + (t.isNew ? '<span class="pill info">NEW</span>' : '') + '<div class="muted" style="font-size:12px">' + t.type + ' · ' + esc(t.category) + '</div>'; } },
+      { key: 'stage', label: 'Stage', val: function (t) { return T.stages.indexOf(t.stage); }, render: function (t) { return stagePill(t.stage); } },
+      { key: 'score', label: 'Score', render: function (t) { return '<div class="scorebar"><div class="bar ' + (t.score >= 50 ? 'pos' : '') + '"><i style="width:' + t.score + '%"></i></div><b class="num">' + t.score + '</b></div>'; } },
+      { key: 'posts', label: 'Posts', r: true, render: function (t) { return F.full(t.posts); } },
+      { key: 'wow', label: 'WoW', r: true, val: function (t) { return t.wow == null ? 999 : t.wow; }, render: wowTxt },
+      { key: 'creators', label: 'Creators', r: true, render: function (t) { return F.full(t.creators); } },
+      { key: 'avgEng', label: 'Avg. eng.', r: true, render: function (t) { return F.full(t.avgEng); } },
+      { key: 'totalEng', label: 'Total eng.', r: true, render: function (t) { return F.n(t.totalEng); } }
+    ];
+    G5.table('#tt', cols, v, { sort: 'score', onRow: openTrend, foot: true });
+    G5.$('#csv', b).onclick = function () { G5.csv('trends', cols.map(function (c) { return { label: c.label, val: function (t) { return c.key === 'name' ? t.name : c.key === 'wow' ? (t.wow == null ? 'NEW' : t.wow + '%') : t[c.key]; } }; }), v); };
+  }
+
+  function tMomentum(b) {
+    var v = view(), rise = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; }).sort(function (a, z) { return z.score - a.score; });
+    var cool = v.filter(function (t) { return t.stage === 'Decelerating' || t.stage === 'Peak' || t.stage === 'Dormant'; }).sort(function (a, z) { return z.posts - a.posts; });
+    var row = function (t) { return '<div class="li" style="padding:10px 0;cursor:pointer" data-open="' + t.id + '"><div class="b"><div class="t">' + esc(t.name) + '</div><div class="s">' + stagePill(t.stage) + '</div></div><div style="text-align:right"><b class="num">' + F.full(t.posts) + '</b><div style="font-size:12px">' + wowTxt(t) + '</div></div></div>'; };
+    b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><div><h3>Rising now</h3><div class="sub">Emerging and accelerating · posts and WoW</div></div><span class="pill pos">' + rise.length + '</span></div>' + (rise.length ? '<div class="list">' + rise.map(row).join('') + '</div>' : '<div class="empty">No rising trends in this view.</div>') + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Cooling down</h3><div class="sub">Past their growth phase</div></div><span class="pill warn">' + cool.length + '</span></div>' + (cool.length ? '<div class="list" style="max-height:560px;overflow:auto">' + cool.slice(0, 12).map(row).join('') + '</div>' : '<div class="empty">Nothing is cooling.</div>') + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Weekly posts by lifecycle stage</h3><div class="sub">Where volume is moving</div></div></div><div id="ms"></div></div>';
+    var weeks = []; for (var i = 9; i >= 0; i--) weeks.push(i === 0 ? 'This wk' : '−' + i + 'w');
+    var groups = [['Accelerating', 'Emerging'], ['Peak'], ['Decelerating', 'Dormant']], names = ['Rising', 'Peak', 'Cooling'], colors = ['var(--pos)', 'var(--accent)', 'var(--warn)'];
+    G5.chart.line('#ms', { series: groups.map(function (g, gi) { var s = new Array(10).fill(0); v.forEach(function (t) { if (g.indexOf(t.stage) > -1) t.series.forEach(function (x, i) { s[i] += x; }); }); return { name: names[gi], color: colors[gi], data: s }; }), labels: weeks, h: 240, stacked: true });
+    G5.$$('[data-open]', b).forEach(function (x) { x.onclick = function () { openTrend(cur.trends.filter(function (t) { return t.id === x.dataset.open; })[0]); }; });
+  }
+
+  function tCreators(b) {
+    var c = cur.creators, P = G5.state.platform;
+    b.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Featured creators', value: F.full(c.featured) }) + G5.kpi({ label: 'Featured posts', value: F.full(c.posts) }) + G5.kpi({ label: P === 'yt' ? 'Avg. subscribers' : 'Avg. followers', value: F.n(c.avgFollowers) }) + G5.kpi({ label: 'Active in 2+ trends', value: c.multi }) + '</div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Creator size mix</h3><div class="sub">Share of creators by ' + (P === 'yt' ? 'subscriber' : 'follower') + ' tier</div></div></div>' + G5.chart.hbars(c.tiers.map(function (t) { return { label: t.name, value: t.pct, color: 'var(--accent)' }; }), { max: 100, fmt: function (x) { return x + '%'; } }) + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Where they are</h3><div class="sub">Share of creators with a known location</div></div></div>' + G5.chart.hbars(cur.demo.states.slice(0, 7).map(function (s) { return { label: s.name, value: s.pct }; }), { fmt: function (x) { return x + '%'; } }) + '</div></div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top creators</h3><div class="sub">Top ' + c.top.length + ' by featured posts</div></div><a class="btn sm primary" href="creators.html">Find similar creators in Creator Discovery</a></div><div id="tc"></div></div>';
+    G5.table('#tc', [
+      { key: 'rank', label: '#', sort: false, render: function (r) { return c.top.indexOf(r) + 1; } },
+      { key: 'who', label: 'Creator', val: function (r) { return D.cById[r.id].name; }, render: function (r) { var x = D.cById[r.id]; return '<div class="who">' + G5.avatar(x) + '<div><b>@' + esc(P === 'yt' ? x.yt : x.handle) + '</b><small>' + esc(x.name) + '</small></div></div>'; } },
+      { key: 'posts', label: 'Posts', r: true },
+      { key: 'trends', label: 'Trends', r: true },
+      { key: 'fol', label: P === 'yt' ? 'Subscribers' : 'Followers', r: true, val: function (r) { var x = D.cById[r.id]; return P === 'yt' ? x.yt_.subs : x.ig.followers; }, render: function (r) { var x = D.cById[r.id]; return F.n(P === 'yt' ? x.yt_.subs : x.ig.followers); } },
+      { key: 'loc', label: 'Location', val: function (r) { return D.cById[r.id].city; }, render: function (r) { return D.cById[r.id].city; } }
+    ], c.top, { sort: 'posts' });
+  }
+
+  function tDemo(b) {
+    var d = cur.demo;
+    b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><div><h3>Gender</h3><div class="sub">Share of engaging audience</div></div></div><div id="gd"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Languages</h3><div class="sub">Share of posts by language</div></div></div>' + G5.chart.hbars(d.langs.map(function (l) { return { label: l.name, value: l.pct }; }), { fmt: function (x) { return x + '%'; } }) + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Creator age</h3><div class="sub">Creators featured in these trends</div></div></div>' + G5.chart.hbars(d.age.map(function (a) { return { label: a[0], value: a[1], color: 'var(--accent)' }; }), { max: 60, fmt: function (x) { return x + '%'; } }) + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Top regions</h3><div class="sub">Share of audience by state</div></div></div>' + G5.chart.hbars(d.states.map(function (s) { return { label: s.name, value: s.pct }; }), { fmt: function (x) { return x + '%'; } }) + '</div></div>';
+    G5.chart.donut('#gd', { items: [{ label: 'Female', value: d.female, color: 'var(--accent)' }, { label: 'Male', value: 100 - d.female, color: 'var(--info)' }], center: { v: d.female + '%', l: 'female' } });
+  }
+
+  function tPlaybook(b) {
+    var p = cur.playbook, P = G5.state.platform, top = p.hooks[0];
+    b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><div><h3>Formats</h3><div class="sub">Share of posts by format</div></div></div><div id="fm"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Organic vs paid</h3><div class="sub">Post-weighted share of paid promotion</div></div></div><div id="op"></div><p class="muted" style="font-size:12.5px;margin-top:10px">' + (p.paid > 20 ? 'Paid is a big part of how these trends spread — expect crowded feeds.' : 'Most trend content is organic, so authentic creator-led work has room to win.') + '</p></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Top hooks</h3><div class="sub">Share of listed hooks</div></div></div>' + G5.chart.hbars(p.hooks.map(function (h) { return { label: h.name, value: h.share, color: 'var(--accent)' }; }), { fmt: function (x) { return x + '%'; } }) + '</div>' +
+      '<div class="card"><div class="card-h"><div><h3>Top concepts</h3><div class="sub">Share of listed concepts</div></div></div>' + G5.chart.hbars(p.concepts.map(function (h) { return { label: h.name, value: h.share }; }), { fmt: function (x) { return x + '%'; } }) + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><h3>How to use this playbook on ' + G5.platName(P) + '</h3></div><ol style="margin-left:20px"><li style="margin:6px 0">Open with <b>' + esc(top.name) + '</b> — the most used hook (' + top.share + '% of listed hooks).</li><li style="margin:6px 0">Lead with <b>' + esc(p.formats.slice().sort(function (a, z) { return z.share - a.share; })[0].name) + '</b>, the dominant format (' + p.formats.slice().sort(function (a, z) { return z.share - a.share; })[0].share + '% of posts).</li><li style="margin:6px 0">Anchor on the concept <b>' + esc(p.concepts[0].name) + '</b> and pair it with a rising trend from the Overview.</li></ol></div>';
+    var pal = P === 'ig' ? ['#C77DFF', '#A25BE0', '#8546C4', '#6B38A0'] : ['#FF5A4D', '#E0443A', '#BA352D', '#8f2a24'];
+    G5.chart.donut('#fm', { items: p.formats.map(function (f, i) { return { label: f.name, value: f.share, color: pal[i % pal.length] }; }), center: { v: p.formats[0].name, l: 'top format' }, fmt: function (x) { return x + '%'; } });
+    G5.chart.donut('#op', { items: [{ label: 'Organic', value: 100 - p.paid, color: 'var(--pos)' }, { label: 'Paid', value: p.paid, color: 'var(--warn)' }], center: { v: p.paid + '%', l: 'paid' }, fmt: function (x) { return x.toFixed(0) + '%'; } });
+  }
+
+  function tBrands(b) {
+    var d = cur, bl = d.brandsList, top = bl[0];
+    b.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Brands detected', value: d.detected, note: 'across ' + Math.min(21, d.trends.length) + ' of ' + d.trends.length + ' trends' }) + G5.kpi({ label: 'Most mentioned', value: esc(top.name), note: F.pct(top.share, 1) + ' of all mentions' }) + G5.kpi({ label: 'Your rank', value: '#' + d.you.rank, note: 'of ' + d.detected + ' · ' + F.pct(d.you.share, 1) + ' share · ' + d.you.trends + ' trends' }) + G5.kpi({ label: 'Total mentions', value: F.full(2000 + d.brand.mentions * 14), note: 'all-time, in trend' }) + '</div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Most-mentioned brands</h3><div class="sub">Share of all brand mentions in trend posts</div></div></div><div id="bt"></div></div>';
+    G5.table('#bt', [
+      { key: 'rank', label: '#', r: false },
+      { key: 'name', label: 'Brand', render: function (r) { return '<b>' + esc(r.name) + '</b>' + (r.you ? ' <span class="pill accent">you</span>' : ''); } },
+      { key: 'share', label: 'Share of mentions', render: function (r) { return '<div class="scorebar" style="min-width:200px"><div class="bar"><i style="width:' + Math.min(100, r.share / top.share * 100) + '%;background:' + (r.you ? 'var(--accent)' : 'var(--dim)') + '"></i></div><b class="num">' + F.pct(r.share, 1) + '</b></div>'; } },
+      { key: 'trends', label: 'Trends present in', r: true }
+    ], bl, { sort: 'rank', dir: 1 });
+  }
+
+  function tGallery(b) {
+    var v = view().filter(function (t) { return t.stage !== 'Dormant'; }).sort(function (a, z) { return z.score - a.score; }).slice(0, 8), P = G5.state.platform;
+    b.innerHTML = '<p class="muted" style="margin-bottom:14px">Trends ranked by opportunity score, with sample posts from each trend’s leading creators. Demo workspace: previews are illustrative.</p>' + v.map(function (t, i) {
+      return '<div class="card" style="margin-bottom:16px"><div class="card-h"><div style="display:flex;gap:12px;align-items:center"><div class="n" style="width:32px;height:32px;border-radius:9px;background:var(--surface-3);display:grid;place-items:center;font-weight:700">' + (i + 1) + '</div><div><h3>' + esc(t.name) + '</h3><div class="sub">' + stagePill(t.stage) + ' · ' + F.full(t.posts) + ' posts · ' + F.full(t.avgEng) + ' avg engagement</div></div></div><button class="btn sm" data-open="' + t.id + '">Details →</button></div><div class="sg">' +
+        t.topCreators.slice(0, 5).map(function (id, j) {
+          var c = D.cById[id], likes = Math.round(t.avgEng * (.5 + (D.hash(id + t.id) % 150) / 100)), views = likes * (6 + (D.hash(t.id + id) % 14));
+          return '<div class="sample"><div class="thumb" style="background:linear-gradient(160deg,' + c.tone + ',color-mix(in srgb,' + c.tone + ' 40%,#161616))"><span>' + esc(t.hooks[j % t.hooks.length]) + '</span></div><div class="meta"><b>@' + esc(P === 'yt' ? c.yt : c.handle) + '</b><span class="muted">' + F.n(likes) + ' likes · ' + F.n(views) + ' views</span></div></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+    G5.$$('[data-open]', b).forEach(function (x) { x.onclick = function () { openTrend(cur.trends.filter(function (t) { return t.id === x.dataset.open; })[0]); }; });
+  }
+
+  function tAI(b, ai) {
+    var d = cur;
+    b.innerHTML = '<p class="muted" style="margin-bottom:14px;max-width:760px">AI-generated analysis of ' + esc(d.dash.category) + ', ' + F.dy(d.dash.start) + ' → ' + F.dy(d.dash.end) + '. Filters do not change this text. It describes the category, not brand performance.</p>' +
+      '<div class="sect-h" style="margin-top:0"><h2>Opportunities <span class="pill pos" style="vertical-align:middle">' + ai.opps.length + '</span></h2></div><div class="grid g3">' + ai.opps.map(function (o, i) { return '<div class="card"><div class="pill accent" style="margin-bottom:8px">' + (i + 1) + '</div><h3 style="font-size:16px">' + esc(o.title) + '</h3><p class="muted" style="margin-top:6px;font-size:13.5px">' + esc(o.text) + '</p><div class="tags" style="margin-top:10px">' + o.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
+      '<div class="sect-h" style="margin-top:26px"><h2>Watch-outs <span class="pill warn" style="vertical-align:middle">' + ai.watch.length + '</span></h2></div><div class="grid g3">' + ai.watch.map(function (o) { return '<div class="card"><div class="ic warning" style="width:32px;height:32px;border-radius:9px;display:grid;place-items:center;margin-bottom:8px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">' + G5.ico('bolt', '') .replace('<svg', '<svg style="width:16px;height:16px"') + '</div><h3 style="font-size:16px">' + esc(o.title) + '</h3><p class="muted" style="margin-top:6px;font-size:13.5px">' + esc(o.text) + '</p></div>'; }).join('') + '</div>' +
+      '<div class="ai" style="margin-top:26px"><div class="eyebrow">AI insight · ' + esc(d.dash.category) + '</div><p>' + esc(ai.insight) + '</p></div>' +
+      '<div class="sect-h" style="margin-top:26px"><h2>Suggested content angles for ' + esc(d.dash.brand) + '</h2><button class="btn sm" id="regen">↻ Regenerate</button></div>' +
+      '<div class="grid g2"><div class="card"><div class="card-h"><h3>' + esc(d.dash.brand) + ' in this category</h3></div><p class="muted" style="margin-bottom:10px">' + esc(ai.presence) + '</p><div class="lbl" style="margin-bottom:6px">Brand recommendation</div><ol style="margin-left:20px">' + ai.recs.map(function (r) { return '<li style="margin:6px 0">' + esc(r) + '</li>'; }).join('') + '</ol></div>' +
+      '<div class="card"><div class="card-h"><h3>Content angles</h3></div><ul style="margin-left:18px">' + ai.angles.map(function (a) { return '<li style="margin:7px 0">' + esc(a) + '</li>'; }).join('') + '</ul></div></div>';
+    G5.$('#regen', b).onclick = function () { aiVar++; renderDetail(G5.$('#content'), cur.dash.id); G5.wire(G5.$('#content')); G5.toast('Regenerated angles'); };
+  }
+
+  function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
+  G5.mount({ page: 'trends', title: 'Trend Insights', exportTemplate: 'trends', hideRange: true, render: render });
+})();
+</script>
+</body>
+</html>
