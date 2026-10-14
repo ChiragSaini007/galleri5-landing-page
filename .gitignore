@@ -3,12 +3,5 @@
 .impeccable
 .DS_Store
 node_modules
-
-# internal material — never commit (client screenshots, saved pages, reports, prompts)
-Dashboards/
-*.csv
-*.pdf
-*.md
-
-# separate Next.js project with its own git history
-campaign-builder/
+.next
+.env*
