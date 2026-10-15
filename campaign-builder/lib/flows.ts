@@ -110,3 +110,24 @@ export const needsPlatformPrompt = (c: Campaign) =>
 
 /** The blocking Platform gate: only flows that list it, or whenever Commission is on. */
 export const hasPlatformGate = (c: Campaign) => resolveSteps(c).includes("platform");
+
+/** The handful of stages the stepper shows. Steps stay the unit of validation; stages only group them. */
+export const STAGES = [
+  { id: "basics", label: "Basics", steps: ["basics", "platform"] },
+  { id: "offer", label: "Offer", steps: ["gifting", "offer", "commission", "negotiation"] },
+  { id: "content", label: "Content & terms", steps: ["deliverables", "rights", "brief", "compliance", "contract"] },
+  { id: "creators", label: "Creators", steps: ["eligibility", "audience", "recruitment"] },
+  { id: "tracking", label: "Tracking", steps: ["attribution", "discounts", "tracking"] },
+  { id: "review", label: "Review", steps: ["review"] },
+] as const satisfies readonly { id: string; label: string; steps: readonly StepId[] }[];
+
+export type StageGroup = { id: string; label: string; steps: StepId[] };
+
+/** Groups a resolved step list into stages, dropping empty ones and keeping the steps' own order. */
+export function groupStages(steps: StepId[]): StageGroup[] {
+  return STAGES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    steps: steps.filter((st) => (s.steps as readonly StepId[]).includes(st)),
+  })).filter((g) => g.steps.length > 0);
+}

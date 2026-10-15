@@ -26,29 +26,34 @@ function FeaturePanel({
 }: { f: FeatureId; p: PanelProps; title?: string; intro?: ReactNode; children: ReactNode }) {
   const on = p.c.features[f];
   const mine = p.issues.filter((i) => i.owners.includes(f));
+  if (!on) {
+    return (
+      <Card>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="serif text-lg">{title ?? FEATURE_LABELS[f]} <span className="text-sm text-muted">(optional)</span></h3>
+            <p className="mt-0.5 text-sm text-muted">{intro ?? "Not part of this campaign. Add it if you want it, or just continue."}</p>
+          </div>
+          <Button onClick={() => p.setFeature(f, true)} aria-label={`Add ${FEATURE_LABELS[f]}`}>+ Add</Button>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="font-semibold">{title ?? FEATURE_LABELS[f]}</h3>
-          {on && intro && <p className="mt-0.5 text-sm text-zinc-500">{intro}</p>}
+          <h3 className="serif text-lg">{title ?? FEATURE_LABELS[f]}</h3>
+          {intro && <p className="mt-0.5 text-sm text-muted">{intro}</p>}
         </div>
-        {on ? (
-          <Button variant="ghost" onClick={() => p.setFeature(f, false)} aria-label={`Remove ${FEATURE_LABELS[f]}`}>Remove</Button>
-        ) : (
-          <Button onClick={() => p.setFeature(f, true)} aria-label={`Add ${FEATURE_LABELS[f]}`}>+ Add</Button>
-        )}
+        <Button variant="ghost" onClick={() => p.setFeature(f, false)} aria-label={`Remove ${FEATURE_LABELS[f]}`}>Remove</Button>
       </div>
-      {on ? (
-        <div className="mt-4 space-y-4">
-          {mine.map((i) => (
-            <Notice key={i.id + i.message} tone={i.severity === "hard" ? "bad" : "warn"}>{i.message}</Notice>
-          ))}
-          {children}
-        </div>
-      ) : (
-        <p className="mt-2 text-sm text-zinc-500">Not included in this campaign.</p>
-      )}
+      <div className="mt-4 space-y-4">
+        {mine.map((i) => (
+          <Notice key={i.id + i.message} tone={i.severity === "hard" ? "bad" : "warn"}>{i.message}</Notice>
+        ))}
+        {children}
+      </div>
     </Card>
   );
 }
@@ -58,7 +63,7 @@ export function PlatformPrompt({ p }: { p: PanelProps }) {
   return (
     <Notice tone="info">
       <b>No store platform connected.</b> A platform (Shopify or Custom) verifies sales for Commission and can create discount codes automatically.{" "}
-      <button className="font-medium underline" onClick={p.openIntegrations}>Open Integrations → Platform</button>
+      <button className="font-medium underline" onClick={p.openIntegrations}>Connect your store</button>
     </Notice>
   );
 }
@@ -73,15 +78,15 @@ export function PlatformGate({ p }: { p: PanelProps }) {
         <h3 className="font-semibold">Platform gate</h3>
         <Badge tone={p.platform.connected ? "good" : "bad"}>{p.platform.connected ? `${p.platform.kind === "shopify" ? "Shopify" : "Custom"} connected` : "Not connected"}</Badge>
       </div>
-      <p className="mt-1 text-sm text-zinc-500">
+      <p className="mt-1 text-sm text-muted">
         Commission needs one store platform per brand to verify sales. It also powers automated discount codes and gifting catalogs.
       </p>
       <div className="mt-4 space-y-3">
         {mine.map((i) => <Notice key={i.message} tone="bad">{i.message}</Notice>)}
         {!p.platform.connected && (
-          <Button variant="primary" onClick={p.openIntegrations}>Open Integrations → Platform</Button>
+          <Button variant="primary" onClick={p.openIntegrations}>Connect your store</Button>
         )}
-        <p className="text-xs text-zinc-500">Your campaign form stays as it is while you connect. (Prototype: this opens a mock connection dialog.)</p>
+        <p className="text-xs text-muted">Your campaign form stays as it is while you connect. (Prototype: this opens a mock connection dialog.)</p>
       </div>
     </Card>
   );
@@ -102,7 +107,7 @@ export function BasicsFields({ p, onName, onSlug }: { p: PanelProps; onName: (v:
         </Field>
       </div>
       <details className="group">
-        <summary className="cursor-pointer text-sm font-medium text-indigo-700 dark:text-indigo-300">More details</summary>
+        <summary className="cursor-pointer text-sm font-medium text-accent">More details</summary>
         <div className="mt-4 space-y-4">
           <Field label="Slug" need hint={c.launched ? "Locked after launch: it is stamped into issued links." : "Auto-generated from the name."}>
             <TextInput value={c.slug} disabled={c.launched} onChange={(e) => onSlug(e.target.value)} />
@@ -115,9 +120,9 @@ export function BasicsFields({ p, onName, onSlug }: { p: PanelProps; onName: (v:
           <Check checked={c.creatorPostsPublicly} onChange={(v) => p.set("creatorPostsPublicly", v)} label="Creator posts publicly" hint="Turn off for UGC. Compliance then becomes optional." />
           <Field label="Internal notes" hint="Never shown to creators."><TextArea value={c.notes} onChange={(e) => p.set("notes", e.target.value)} /></Field>
           {c.launched && (
-            <div className="rounded-md bg-zinc-50 p-3 text-xs dark:bg-zinc-800">
+            <div className="rounded-md bg-surface-2 p-3 text-xs">
               <div className="mb-1 font-medium">Issued links ({c.issuedLinks.length}) keep their stamped slug</div>
-              {c.issuedLinks.map((l) => <div key={l.creatorId} className="break-all font-mono text-zinc-500">{l.url}</div>)}
+              {c.issuedLinks.map((l) => <div key={l.creatorId} className="break-all font-mono text-muted">{l.url}</div>)}
             </div>
           )}
         </div>
@@ -164,7 +169,7 @@ function GiftingPanel(p: PanelProps) {
       )}
       {(g.catalog.source === "shopify" || g.catalog.source === "custom_api") &&
         (p.platform.connected ? (
-          <p className="text-sm text-zinc-500">Synced from your store: {MOCK_CATALOG.join(", ")}.</p>
+          <p className="text-sm text-muted">Synced from your store: {MOCK_CATALOG.join(", ")}.</p>
         ) : (
           <Notice tone="info">Connect a platform to sync a catalog, or add products manually. <button className="underline" onClick={p.openIntegrations}>Open Integrations</button></Notice>
         ))}
@@ -182,7 +187,7 @@ function PaidOfferPanel(p: PanelProps) {
       <Field label={`Anchor amount (${currencySymbol(c.currency)})`} hint={c.paidOffer.anchor !== null ? `Shown to creators as ${money(c, c.paidOffer.anchor)}` : "Optional"}>
         <NumberInput min={0} value={c.paidOffer.anchor} onChange={(v) => p.set("paidOffer.anchor", v)} />
       </Field>
-      <p className="text-xs text-zinc-500">{PAID_OFFER_MESSAGE}</p>
+      <p className="text-xs text-muted">{PAID_OFFER_MESSAGE}</p>
       {depsMissing && <Button onClick={p.enableDeps}>Turn on Deliverables, Compliance and Contract</Button>}
     </FeaturePanel>
   );
@@ -191,7 +196,7 @@ function PaidOfferPanel(p: PanelProps) {
 function NegotiationPanel(p: PanelProps) {
   return (
     <FeaturePanel f="negotiation" p={p} intro="Creators can counter any term. You review each counter (Gia, the AI assistant, helps revise the offer) and send it back.">
-      <p className="text-sm text-zinc-500">No settings. This is a toggle only.</p>
+      <p className="text-sm text-muted">No settings. This is a toggle only.</p>
     </FeaturePanel>
   );
 }
@@ -208,7 +213,7 @@ function CommissionPanel(p: PanelProps) {
         <Field label={m.kind === "percent" ? "Rate (0 to 100 %)" : `Amount per sale (${currencySymbol(c.currency)})`} need>
           <NumberInput min={0} max={m.kind === "percent" ? 100 : undefined} value={m.rate} onChange={(v) => p.set("commission.rate", v ?? NaN)} />
         </Field>
-        <Field label="Payout hold (days)" need hint="Minimum 30. Applies to commission only.">
+        <Field term="payoutHold" label="Payout hold (days)" need hint="Minimum 30. Applies to commission only.">
           <NumberInput min={30} value={m.payoutHoldDays} onChange={(v) => p.set("commission.payoutHoldDays", v ?? NaN)} />
         </Field>
       </div>
@@ -221,12 +226,12 @@ function CommissionPanel(p: PanelProps) {
 export function PayoutClocks({ c }: { c: Campaign }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2" data-testid="payout-clocks">
-      <div className="rounded-lg border border-indigo-200 p-3 dark:border-indigo-900">
-        <div className="text-xs font-semibold uppercase text-indigo-700 dark:text-indigo-300">Clock 1 · Flat fee</div>
+      <div className="rounded-lg border border-accent/40 p-3">
+        <div className="text-xs font-semibold uppercase text-accent">Clock 1 · Flat fee</div>
         <div className="mt-1 text-sm">Released on deliverable approval{c.paidOffer.anchor !== null ? ` (${money(c, c.paidOffer.anchor)})` : ""}. No hold.</div>
       </div>
-      <div className="rounded-lg border border-emerald-200 p-3 dark:border-emerald-900">
-        <div className="text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-300">Clock 2 · Commission</div>
+      <div className="rounded-lg border border-pos/40 p-3">
+        <div className="text-xs font-semibold uppercase text-pos">Clock 2 · Commission</div>
         <div className="mt-1 text-sm">Released {c.commission.payoutHoldDays} days after each verified sale.</div>
       </div>
     </div>
@@ -241,11 +246,11 @@ function LinksPanel(p: PanelProps) {
       <PlatformPrompt p={p} />
       <Check checked={l.deepLinks} onChange={(v) => p.set("links.deepLinks", v)} label="Deep links" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Attribution window (days after click)" need><NumberInput min={1} value={l.attributionWindowDays} onChange={(v) => p.set("links.attributionWindowDays", v ?? 90)} /></Field>
+        <Field term="attributionWindow" label="Attribution window (days after click)" need><NumberInput min={1} value={l.attributionWindowDays} onChange={(v) => p.set("links.attributionWindowDays", v ?? 90)} /></Field>
         <Field label="Credited to"><TextInput readOnly value="Most recent link clicked" /></Field>
       </div>
       <details>
-        <summary className="cursor-pointer text-sm font-medium text-indigo-700 dark:text-indigo-300">Advanced: UTM and custom parameters</summary>
+        <summary className="cursor-pointer text-sm font-medium text-accent">Advanced: UTM and custom parameters</summary>
         <div className="mt-3 space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="utm_source"><TextInput value={l.utm.source} onChange={(e) => p.set("links.utm.source", e.target.value)} /></Field>
@@ -256,7 +261,7 @@ function LinksPanel(p: PanelProps) {
       </div>
       <div className="space-y-2">
         <div className="text-xs font-medium">Custom parameters</div>
-        <div className="text-xs text-zinc-500">Tokens: {"{creatorId} {campaignId} {campaignName} {affiliateToken} {attributionWindow}"}</div>
+        <div className="text-xs text-muted">Tokens: {"{creatorId} {campaignId} {campaignName} {affiliateToken} {attributionWindow}"}</div>
         {l.customParams.map((cp, i) => (
           <div key={cp.id} className="flex gap-2">
             <TextInput placeholder="key" value={cp.key} onChange={(e) => p.set("links.customParams", l.customParams.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)))} />
@@ -266,7 +271,7 @@ function LinksPanel(p: PanelProps) {
         ))}
         <Button onClick={() => p.set("links.customParams", [...l.customParams, { id: `p-${l.customParams.length + 1}`, key: "", value: "" }])}>Add parameter</Button>
       </div>
-      <p className="break-all rounded bg-zinc-50 p-2 font-mono text-xs text-zinc-500 dark:bg-zinc-800">…?utm_medium={l.utm.medium}&utm_campaign={effectiveUtmCampaign(c) || "(slug)"}</p>
+      <p className="break-all rounded bg-surface-2 p-2 font-mono text-xs text-muted">…?utm_medium={l.utm.medium}&utm_campaign={effectiveUtmCampaign(c) || "(slug)"}</p>
         </div>
       </details>
     </FeaturePanel>
@@ -363,7 +368,7 @@ function RightsPanel(p: PanelProps) {
     <FeaturePanel f="contentRights" p={p} intro="What you can do with the content, where, and for how long.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Usage" need><Select value={r.usage} onChange={(v) => p.set("contentRights.usage", v)} options={[{ value: "organic", label: "Organic only" }, { value: "paid", label: "Paid ads" }, { value: "both", label: "Both" }]} /></Field>
-        <Field label="Licence" need><Select value={r.licence} onChange={(v) => p.set("contentRights.licence", v)} options={[{ value: "none", label: "None" }, { value: "limited", label: "Limited" }, { value: "full_buyout", label: "Full buyout" }]} /></Field>
+        <Field term="licence" label="Licence" need><Select value={r.licence} onChange={(v) => p.set("contentRights.licence", v)} options={[{ value: "none", label: "None" }, { value: "limited", label: "Limited" }, { value: "full_buyout", label: "Full buyout" }]} /></Field>
         <Field label="Duration" need>
           <Select value={r.duration.mode} onChange={(v) => p.set("contentRights.duration", { ...r.duration, mode: v })} options={[{ value: "period", label: "A set period" }, { value: "forever", label: "Forever" }]} />
         </Field>
@@ -379,9 +384,9 @@ function RightsPanel(p: PanelProps) {
       </div>
       <ChannelsInput p={p} />
       {r.usage !== "organic" && (
-        <div className="space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-          <div className="text-xs font-semibold uppercase text-zinc-500">Ad usage</div>
-          <Check checked={r.whitelisting} onChange={(v) => p.set("contentRights.whitelisting", v)} label="Whitelisting / partnership-ad access" hint="Lets you run ads from the creator's handle." />
+        <div className="space-y-3 rounded-lg border border-line p-3">
+          <div className="text-xs font-semibold uppercase text-muted">Ad usage</div>
+          <Check checked={r.whitelisting} onChange={(v) => p.set("contentRights.whitelisting", v)} label="Whitelisting / partnership-ad access" hint="Lets you run ads from the creator's handle. See the glossary: whitelisting." />
           <Field label={`Ad spend cap (${currencySymbol(c.currency)}, optional)`}><NumberInput min={0} value={r.adSpendCap} onChange={(v) => p.set("contentRights.adSpendCap", v)} /></Field>
         </div>
       )}
@@ -414,7 +419,7 @@ function ContractPanel(p: PanelProps) {
       <Field label={`Kill fee (${currencySymbol(c.currency)})`} hint={c.contract.killFee !== null ? `Paid to the creator if you cancel after acceptance: ${money(c, c.contract.killFee)}` : "Blank means none."}>
         <NumberInput min={0} value={c.contract.killFee} onChange={(v) => p.set("contract.killFee", v)} />
       </Field>
-      <Field label="Exclusivity" need><Select value={c.contract.exclusivity} onChange={(v) => p.set("contract.exclusivity", v)} options={[{ value: "none", label: "None" }, { value: "category", label: "Within category" }, { value: "full", label: "Full" }]} /></Field>
+      <Field term="exclusivity" label="Exclusivity" need><Select value={c.contract.exclusivity} onChange={(v) => p.set("contract.exclusivity", v)} options={[{ value: "none", label: "None" }, { value: "category", label: "Within category" }, { value: "full", label: "Full" }]} /></Field>
     </FeaturePanel>
   );
 }
@@ -471,7 +476,7 @@ function BriefPanel(p: PanelProps) {
         key={p.c.id + p.c.type}
         contentEditable
         suppressContentEditableWarning
-        className="min-h-32 rounded-md border border-zinc-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+        className="min-h-32 rounded-md border border-line p-3 text-sm focus:outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
         onBlur={(e) => p.set("creativeBrief.html", e.currentTarget.innerHTML)}
         dangerouslySetInnerHTML={{ __html: p.c.creativeBrief.html }}
       />

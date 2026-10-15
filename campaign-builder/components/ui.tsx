@@ -1,26 +1,27 @@
 "use client";
 import type { ReactNode } from "react";
+import { GLOSSARY, type GlossaryKey } from "@/lib/copy";
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
 const input =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-zinc-100 disabled:text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:disabled:bg-zinc-800";
+  "w-full rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60";
 
 export type Need = boolean | "recommended";
 
 /** Marks a field as Required (blocks), Recommended (warns only) or Optional (default). */
 export function NeedTag({ need }: { need?: Need }) {
-  if (need === true) return <span className="ml-0.5 text-red-600" title="Required" aria-label="Required">*</span>;
-  if (need === "recommended") return <span className="ml-1 text-[11px] font-normal text-amber-600">(recommended)</span>;
-  return <span className="ml-1 text-[11px] font-normal text-zinc-400">(optional)</span>;
+  if (need === true) return <span className="ml-0.5 text-neg" title="Required" aria-label="Required">*</span>;
+  if (need === "recommended") return <span className="ml-1 text-[11px] font-normal normal-case text-warn">(recommended)</span>;
+  return <span className="ml-1 text-[11px] font-normal normal-case text-muted">(optional)</span>;
 }
 
-export function Field({ label, hint, children, className, need }: { label: string; hint?: ReactNode; children: ReactNode; className?: string; need?: Need }) {
+export function Field({ label, hint, children, className, need, term }: { label: string; hint?: ReactNode; children: ReactNode; className?: string; need?: Need; term?: GlossaryKey }) {
   return (
     <label className={cx("block space-y-1", className)}>
-      <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}<NeedTag need={need} /></span>
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}<NeedTag need={need} />{term && <InfoPopover term={GLOSSARY[term].term}>{GLOSSARY[term].text}</InfoPopover>}</span>
       {children}
-      {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
+      {hint && <span className="block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -62,10 +63,10 @@ export function TextArea(p: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
 export function Check({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
   return (
     <label className={cx("flex items-start gap-2 text-sm", disabled && "opacity-50")}>
-      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-indigo-600" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {label}
-        {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
       </span>
     </label>
   );
@@ -79,7 +80,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cx("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-indigo-600" : "bg-zinc-300 dark:bg-zinc-700")}
+      className={cx("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-accent" : "bg-surface-3")}
     >
       <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
     </button>
@@ -88,11 +89,11 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 
 type Tone = "neutral" | "good" | "warn" | "bad" | "info";
 const tones: Record<Tone, string> = {
-  neutral: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
-  good: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  warn: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  bad: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
-  info: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
+  neutral: "bg-surface-3 text-muted",
+  good: "bg-pos/15 text-pos",
+  warn: "bg-warn/15 text-warn",
+  bad: "bg-neg/15 text-neg",
+  info: "bg-accent/15 text-accent",
 };
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
@@ -102,38 +103,107 @@ export function Button({
   variant = "secondary", className, ...p
 }: { variant?: "primary" | "secondary" | "ghost" | "danger" } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const v = {
-    primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-zinc-300 disabled:text-zinc-500 dark:disabled:bg-zinc-700",
-    secondary: "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
-    ghost: "text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-zinc-800",
-    danger: "bg-red-600 text-white hover:bg-red-700",
+    primary: "bg-accent text-on-accent hover:brightness-110 disabled:bg-surface-3 disabled:text-muted",
+    secondary: "border border-line-strong bg-transparent text-fg hover:bg-surface-2 disabled:opacity-50",
+    ghost: "text-accent hover:bg-surface-2",
+    danger: "bg-neg text-white hover:brightness-110",
   }[variant];
-  return <button type="button" {...p} className={cx("rounded-md px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed", v, className)} />;
+  return <button type="button" {...p} className={cx("rounded-[10px] px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed", v, className)} />;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900", className)}>{children}</section>;
+  return <section className={cx("rounded-[14px] border border-line bg-surface p-5", className)}>{children}</section>;
 }
 
 export function Notice({ tone, children }: { tone: "warn" | "bad" | "info" | "good"; children: ReactNode }) {
   const t = {
-    warn: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200",
-    bad: "border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200",
-    info: "border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-200",
-    good: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    warn: "border-warn/40 bg-warn/10 text-warn",
+    bad: "border-neg/40 bg-neg/10 text-neg",
+    info: "border-line-strong bg-surface-2 text-fg",
+    good: "border-pos/40 bg-pos/10 text-pos",
   }[tone];
-  return <div className={cx("rounded-md border px-3 py-2 text-sm", t)}>{children}</div>;
+  return <div className={cx("rounded-[10px] border px-3 py-2 text-sm", t)}>{children}</div>;
 }
 
 export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={cx("my-8 w-full rounded-xl bg-white p-6 shadow-xl dark:bg-zinc-900", wide ? "max-w-5xl" : "max-w-xl")}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={cx("my-8 w-full rounded-[14px] border border-line bg-surface p-6 shadow-[var(--shadow)]", wide ? "max-w-5xl" : "max-w-xl")}>
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="serif text-xl">{title}</h2>
           <Button variant="ghost" onClick={onClose} aria-label="Close">Close</Button>
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/** Segmented progress bar: one segment per stage, filled up to and including `current`. */
+export function Stepper({ labels, current, onPick }: { labels: string[]; current: number; onPick?: (i: number) => void }) {
+  return (
+    <ol className="flex gap-2" aria-label="Progress">
+      {labels.map((l, i) => (
+        <li key={l} className="min-w-0 flex-1">
+          <button
+            type="button"
+            disabled={!onPick}
+            onClick={() => onPick?.(i)}
+            aria-current={i === current ? "step" : undefined}
+            className="block w-full text-left"
+          >
+            <span className={cx("block h-1 rounded-full", i <= current ? "bg-accent" : "bg-surface-3")} />
+            <span className={cx("mt-1.5 block truncate text-xs", i === current ? "font-semibold text-fg" : "text-muted")}>{i + 1}. {l}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The dashboard's little "i" that explains a term in plain language. */
+export function InfoPopover({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <details className="group relative ml-1 inline-block align-middle">
+      <summary
+        aria-label={`What is ${term}?`}
+        className="inline-flex h-4 w-4 cursor-pointer list-none items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold normal-case text-muted marker:hidden hover:text-fg [&::-webkit-details-marker]:hidden"
+      >
+        i
+      </summary>
+      <span className="absolute left-0 top-6 z-20 block w-64 rounded-[10px] border border-line-strong bg-surface p-3 text-xs font-normal normal-case leading-relaxed tracking-normal text-fg shadow-[var(--shadow)]">
+        <strong className="mb-1 block">{term}</strong>
+        {children}
+      </span>
+    </details>
+  );
+}
+
+export function Toast({ tone = "good", children, onClose }: { tone?: "good" | "warn" | "bad"; children: ReactNode; onClose?: () => void }) {
+  return (
+    <div role="status" className="flex items-start justify-between gap-3">
+      <Notice tone={tone}>{children}</Notice>
+      {onClose && <Button variant="ghost" onClick={onClose} aria-label="Dismiss">Dismiss</Button>}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="rounded-[14px] border border-dashed border-line-strong p-8 text-center">
+      <div className="serif text-lg">{title}</div>
+      {children && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{children}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function KPI({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="rounded-[14px] border border-line bg-surface p-4">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className="serif mt-1 text-2xl">{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );
 }

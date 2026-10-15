@@ -211,3 +211,13 @@ export const STEP_TITLES: Record<StepId, string> = {
   recruitment: "Recruitment",
   review: "Review",
 };
+
+/** Plain-language definitions shown by the "i" popover next to jargon. */
+export const GLOSSARY = {
+  payoutHold: { term: "Payout hold", text: "How long commission is held before it is paid, so refunds and returns can be netted off first." },
+  attributionWindow: { term: "Attribution window", text: "How many days after a click a sale still counts toward the creator's commission." },
+  licence: { term: "Licence", text: "What you are allowed to do with the creator's content: nothing, use for a limited time, or own it outright (full buyout)." },
+  whitelisting: { term: "Whitelisting", text: "Running paid ads from the creator's own handle, with their permission, so the ad looks like their post." },
+  exclusivity: { term: "Exclusivity", text: "Whether the creator may promote competing brands, and for how long, while working with you." },
+} as const;
+export type GlossaryKey = keyof typeof GLOSSARY;

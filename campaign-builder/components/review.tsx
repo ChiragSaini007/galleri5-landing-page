@@ -3,7 +3,7 @@ import type { Campaign, Issue, Platform } from "@/lib/types";
 import { CAMPAIGN_TYPE_COPY, CUSTOM_COPY, FEATURE_LABELS } from "@/lib/copy";
 import { FEATURE_IDS } from "@/lib/types";
 import { READINESS_RULES, hardErrors } from "@/lib/validation";
-import { Badge, Button, Card, Notice } from "./ui";
+import { Badge, Button, Card, KPI, Notice } from "./ui";
 import { PayoutClocks } from "./panels";
 
 /** Section 3.5: the two payout clocks are a Hybrid-only element. */
@@ -29,47 +29,52 @@ export function Review({ c, issues, platform, onCreate, isNew }: { c: Campaign; 
   const on = FEATURE_IDS.filter((f) => c.features[f]);
   return (
     <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <KPI label="Status" value={hard.length ? "Needs attention" : "Ready to go"} sub={hard.length ? `${hard.length} to fix before you can create` : "All required details are filled in"} />
+        <KPI label="Features on" value={on.length} sub={c.type === "custom" ? CUSTOM_COPY.name : CAMPAIGN_TYPE_COPY[c.type].name} />
+        <KPI label="Warnings" value={issues.length - hard.length} sub="Won't block you" />
+      </div>
       {c.type === "seeding" && (
         <Notice tone="warn"><b>Output is not guaranteed.</b> Creators may post or may not, and you have no control over it.</Notice>
       )}
       <Card>
-        <h3 className="font-semibold">What this campaign is</h3>
+        <h3 className="serif text-lg">What this campaign is</h3>
         <p className="mt-1 text-sm font-medium">{c.type === "custom" ? CUSTOM_COPY.tagline : CAMPAIGN_TYPE_COPY[c.type].tagline}</p>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{c.type === "custom" ? CUSTOM_COPY.whatItIs : CAMPAIGN_TYPE_COPY[c.type].whatItIs}</p>
+        <p className="mt-1 text-sm text-muted">{c.type === "custom" ? CUSTOM_COPY.whatItIs : CAMPAIGN_TYPE_COPY[c.type].whatItIs}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {on.map((f) => <Badge key={f} tone="info">{FEATURE_LABELS[f]}</Badge>)}
         </div>
       </Card>
       {showsPayoutClocks(c) && (
         <Card>
-          <h3 className="mb-3 font-semibold">Two payout clocks</h3>
+          <h3 className="serif mb-3 text-lg">Two payout clocks</h3>
           <PayoutClocks c={c} />
         </Card>
       )}
       <Card>
-        <h3 className="font-semibold">What happens after approval</h3>
+        <h3 className="serif text-lg">What happens after approval</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{afterApproval(c).map((s) => <li key={s}>{s}</li>)}</ol>
       </Card>
       <Card>
-        <h3 className="font-semibold">Readiness</h3>
+        <h3 className="serif text-lg">Readiness</h3>
         {issues.length === 0 ? (
-          <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300" data-testid="readiness">✅ All checks passed.</p>
+          <p className="mt-2 text-sm text-pos" data-testid="readiness">All checks passed.</p>
         ) : (
           <ul className="mt-2 space-y-2 text-sm" data-testid="readiness">
             {READINESS_RULES.flatMap((r) => failing(r.id).map((i) => ({ r, i }))).map(({ r, i }) => (
               <li key={i.message} data-rule={r.id} data-state={r.severity === "hard" ? "error" : "warn"} className="flex gap-2">
-                <span aria-hidden>{r.severity === "hard" ? "⛔" : "⚠️"}</span>
-                <span>{i.message} <Badge tone={r.severity === "hard" ? "bad" : "warn"}>{r.severity === "hard" ? "Blocks Create" : "Warning"}</Badge></span>
+                <Badge tone={r.severity === "hard" ? "bad" : "warn"}>{r.severity === "hard" ? "Blocks Create" : "Warning"}</Badge>
+                <span>{i.message}</span>
               </li>
             ))}
             {extras.map((i) => (
-              <li key={i.message} className="flex gap-2"><span aria-hidden>{i.severity === "hard" ? "⛔" : "⚠️"}</span><span>{i.message}</span></li>
+              <li key={i.message} className="flex gap-2"><Badge tone={i.severity === "hard" ? "bad" : "warn"}>{i.severity === "hard" ? "Blocks Create" : "Warning"}</Badge><span>{i.message}</span></li>
             ))}
           </ul>
         )}
       </Card>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-zinc-500">{hard.length ? `Fix ${hard.length} problem${hard.length > 1 ? "s" : ""} to continue.` : "Nothing is saved until you create it."}</p>
+        <p className="text-sm text-muted">{hard.length ? `Fix ${hard.length} problem${hard.length > 1 ? "s" : ""} to continue.` : "Nothing is saved until you create it."}</p>
         <Button variant="primary" disabled={hard.length > 0} onClick={onCreate}>{isNew ? "Create campaign" : "Save changes"}</Button>
       </div>
     </div>

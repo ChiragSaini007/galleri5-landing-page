@@ -1,25 +1,25 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BrandSettings, Campaign, CampaignType, FeatureId, Platform, Region, StepId } from "@/lib/types";
 import { FEATURE_IDS } from "@/lib/types";
 import { CAMPAIGN_TYPE_COPY, CUSTOM_COPY, FEATURE_LABELS, STEP_TITLES } from "@/lib/copy";
 import { blankCampaign, enablePaidOfferDeps, setFeature, setName, setSlug, updateField } from "@/lib/campaign";
 import { applyPreset, deepEqual, diffPreset, hasEdits, suggestedFeatures } from "@/lib/presets";
-import { FEATURE_HOME, isOptionalStep, resolveSteps, STEP_FEATURES } from "@/lib/flows";
+import { complianceVisible, FEATURE_HOME, isOptionalStep, resolveSteps, stepOwners, STEP_FEATURES } from "@/lib/flows";
 import { canAdvance, stepStatus, validate } from "@/lib/validation";
 import { defaultChannels, REGION_LABELS } from "@/lib/channels";
 import { issueLinks } from "@/lib/links";
 import { MOCK_BRAND, MOCK_CREATORS, MOCK_PLATFORM, seedCampaigns } from "@/lib/mock";
-import { Badge, Button, cx, Dialog, Field, Select } from "./ui";
+import { Badge, Button, cx, Dialog, EmptyState, Field, KPI, Select, Toast } from "./ui";
 import { BasicsFields, PANELS, PlatformGate, type PanelProps } from "./panels";
 import { CompareDialog, TypeDescription, TypePicker, TypeReminder, TypeSwitchDialog, WhichShouldIPick } from "./type-ui";
 import { Review } from "./review";
 
 const STATUS: Record<string, { icon: string; label: string; tone: string }> = {
-  complete: { icon: "●", label: "Complete", tone: "text-emerald-600" },
-  needs_setup: { icon: "○", label: "Needs setup", tone: "text-red-600" },
-  warning: { icon: "▲", label: "Warning", tone: "text-amber-600" },
-  off: { icon: "–", label: "Off", tone: "text-zinc-400" },
+  complete: { icon: "●", label: "Complete", tone: "text-pos" },
+  needs_setup: { icon: "○", label: "Needs setup", tone: "text-neg" },
+  warning: { icon: "▲", label: "Warning", tone: "text-warn" },
+  off: { icon: "–", label: "Off", tone: "text-muted" },
 };
 
 export function App() {
@@ -29,23 +29,41 @@ export function App() {
   const [draft, setDraft] = useState<Campaign | null>(null);
   const [isNew, setIsNew] = useState(true);
   const [stepId, setStepId] = useState<StepId>("basics");
-  const [advanced, setAdvanced] = useState(false);
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"all" | "live" | "draft">("all");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [pending, setPending] = useState<CampaignType | null>(null);
   const [showCompare, setShowCompare] = useState(false);
   const [showIntegrations, setShowIntegrations] = useState(false);
   const [toast, setToast] = useState("");
+  const [warning, setWarning] = useState("");
+
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem("g5-theme");
+      if (t === "light" || t === "dark") setTheme(t);
+    } catch { /* storage unavailable: stay on dark */ }
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("g5-theme", theme); } catch { /* ignore */ }
+  }, [theme]);
 
   const takenSlugs = useMemo(() => campaigns.filter((c) => c.id !== draft?.id).map((c) => c.slug), [campaigns, draft?.id]);
   const issues = useMemo(() => (draft ? validate(draft, { platform, takenSlugs }) : []), [draft, platform, takenSlugs]);
 
   const header = (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white px-6 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-      <button className="text-left" onClick={() => setDraft(null)}>
-        <div className="text-sm font-semibold">Campaign builder</div>
-        <div className="text-xs text-zinc-500">{brand.name}</div>
+    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/90 px-6 py-3 backdrop-blur">
+      <button className="flex items-center gap-2 text-left" onClick={() => setDraft(null)}>
+        <span className="serif text-xl">Galleri5</span>
+        <span className="text-xs text-muted">Campaign builder · {brand.name}</span>
       </button>
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        <Button onClick={() => setShowIntegrations(true)}>Platform: {platform.connected ? `${platform.kind} connected` : "not connected"}</Button>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Button onClick={() => setShowIntegrations(true)}>
+          <span className={cx("mr-1.5 inline-block h-2 w-2 rounded-full", platform.connected ? "bg-pos" : "bg-warn")} aria-hidden />
+          {platform.connected ? `${platform.kind === "shopify" ? "Shopify" : "Custom"} connected` : "Connect store"}
+        </Button>
+        <Button variant="ghost" aria-label="Toggle light and dark theme" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>{theme === "dark" ? "Light" : "Dark"}</Button>
       </div>
     </header>
   );
@@ -58,8 +76,8 @@ export function App() {
   }
 
   const integrations = showIntegrations && (
-    <Dialog title="Integrations → Platform" onClose={() => setShowIntegrations(false)}>
-      <p className="mb-3 text-sm text-zinc-500">One platform per brand. It powers sale verification, automated discount codes and automated gifting. It is not required for Seeding, UGC or Paid Partnership unless you add Links, Discount codes or Commission. (Mock: no real connection.)</p>
+    <Dialog title="Connect your store" onClose={() => setShowIntegrations(false)}>
+      <p className="mb-3 text-sm text-muted">One platform per brand. It powers sale verification, automated discount codes and automated gifting. It is not required for Seeding, UGC or Paid Partnership unless you add Links, Discount codes or Commission.</p>
       <Field label="Platform"><Select value={platform.kind} onChange={(k) => setPlatform({ ...platform, kind: k })} options={[{ value: "shopify", label: "Shopify" }, { value: "custom", label: "Custom" }]} /></Field>
       <div className="mt-4 flex gap-2">
         <Button variant="primary" onClick={() => { setPlatform({ ...platform, connected: !platform.connected }); }}>{platform.connected ? "Disconnect" : "Connect"}</Button>
@@ -69,29 +87,54 @@ export function App() {
   );
 
   // ---------- Home ----------
+  const startNew = () => { setDraft(blankCampaign(brand, `c-${campaigns.length + 1}`)); setIsNew(true); setStepId("basics"); setToast(""); setWarning(""); };
   if (!draft) {
+    const shown = campaigns.filter((c) => (tab === "all" || (tab === "live" ? c.launched : !c.launched)) && c.name.toLowerCase().includes(query.toLowerCase()));
+    const liveCount = campaigns.filter((c) => c.launched).length;
     return (
       <div className="flex min-h-screen flex-col">
         {header}
-        <main className="mx-auto w-full max-w-4xl flex-1 space-y-4 p-6">
-          {toast && <div className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{toast}</div>}
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-semibold">Campaigns</h1>
-            <Button variant="primary" onClick={() => { setDraft(blankCampaign(brand, `c-${campaigns.length + 1}`)); setIsNew(true); setStepId("basics"); setAdvanced(false); setToast(""); }}>New campaign</Button>
+        <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 p-6">
+          {toast && <Toast onClose={() => setToast("")}>{toast}</Toast>}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-4xl">Campaigns</h1>
+              <p className="mt-1 text-sm text-muted">Pick a campaign to edit, or start a new one in about five guided steps.</p>
+            </div>
+            <Button variant="primary" onClick={startNew}>New campaign</Button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <KPI label="Campaigns" value={campaigns.length} />
+            <KPI label="Live" value={liveCount} />
+            <KPI label="Drafts" value={campaigns.length - liveCount} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(["all", "live", "draft"] as const).map((t) => (
+              <Button key={t} variant={tab === t ? "primary" : "secondary"} onClick={() => setTab(t)} className="capitalize">{t}</Button>
+            ))}
+            <input className="ml-auto w-56 rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-sm" placeholder="Search campaigns" aria-label="Search campaigns" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="space-y-2">
-            {campaigns.map((c) => (
-              <button key={c.id} className="flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-white p-4 text-left hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900" onClick={() => { setDraft(structuredClone(c)); setIsNew(false); setStepId("basics"); setAdvanced(false); setToast(""); }}>
+            {shown.map((c) => (
+              <button key={c.id} className="flex w-full items-center justify-between rounded-[14px] border border-line bg-surface p-4 text-left transition hover:border-line-strong" onClick={() => { setDraft(structuredClone(c)); setIsNew(false); setStepId("basics"); setToast(""); setWarning(""); }}>
                 <div>
-                  <div className="font-medium">{c.name}</div>
-                  <div className="text-xs text-zinc-500">/{c.slug}</div>
+                  <div className="font-semibold">{c.name}</div>
+                  <div className="text-xs text-muted">/{c.slug}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={c.type === "custom" ? "neutral" : "info"}>{c.type === "custom" ? CUSTOM_COPY.name : CAMPAIGN_TYPE_COPY[c.type].name}</Badge>
-                  <Badge tone="good">Live</Badge>
+                  <Badge tone={c.launched ? "good" : "neutral"}>{c.launched ? "Live" : "Draft"}</Badge>
                 </div>
               </button>
             ))}
+            {shown.length === 0 && (
+              <EmptyState title="No campaigns here yet" action={<Button variant="primary" onClick={startNew}>Create your first campaign</Button>}>
+                {query ? "Nothing matches your search." : "Start with a campaign type and we'll set up sensible defaults."}
+              </EmptyState>
+            )}
+            {shown.length > 0 && (
+              <button onClick={startNew} className="w-full rounded-[14px] border border-dashed border-line-strong p-4 text-sm text-muted transition hover:text-fg">+ Create a new campaign</button>
+            )}
           </div>
         </main>
         {integrations}
@@ -100,13 +143,21 @@ export function App() {
   }
 
   // ---------- Builder ----------
-  const steps = resolveSteps(draft);
+  // The type's own flow, then every feature it doesn't use as an optional step before Review.
+  const flow = resolveSteps(draft);
+  const extras = FEATURE_IDS
+    .filter((f) => !draft.features[f] && !(f === "compliance" && !complianceVisible(draft)))
+    .filter((f) => !flow.some((s) => STEP_FEATURES[s].includes(f)))
+    .map((f) => FEATURE_HOME[f])
+    .filter((s, i, a) => !flow.includes(s) && a.indexOf(s) === i);
+  const steps: StepId[] = [...flow.filter((s) => s !== "review"), ...extras, "review"];
+  const optionalHere = (s: StepId) => isOptionalStep(draft, s) || extras.includes(s) || (STEP_FEATURES[s].length > 0 && !STEP_FEATURES[s].some((f) => draft.features[f]));
   const current: StepId = steps.includes(stepId) ? stepId : "basics";
   const idx = steps.indexOf(current);
   const status = (s: StepId) => stepStatus(draft, s, issues, platform);
 
   const set = (path: string, value: unknown) => setDraft((d) => (d ? updateField(d, path, value) : d));
-  const goto = (id: StepId) => { setStepId(id); setAdvanced(false); };
+  const goto = (id: StepId) => { setStepId(id); setWarning(""); };
 
   function requestType(t: CampaignType) {
     if (!draft || t === draft.type) return;
@@ -114,15 +165,6 @@ export function App() {
     // A pristine, unlaunched form has nothing to lose, so apply directly. Otherwise ask first.
     if ((!hasEdits(draft) && !draft.launched) || diff.length === 0) setDraft(applyPreset(draft, t));
     else setPending(t);
-  }
-
-  function addFeature(f: FeatureId) {
-    if (!draft) return;
-    const next = setFeature(draft, f, true);
-    setDraft(next);
-    const nextSteps = resolveSteps(next);
-    const home = nextSteps.find((s) => STEP_FEATURES[s].includes(f)) ?? FEATURE_HOME[f];
-    goto(home);
   }
 
   function finish() {
@@ -140,21 +182,12 @@ export function App() {
     enableDeps: () => setDraft((d) => (d ? enablePaidOfferDeps(d) : d)),
   };
 
-  const missingFeatures = FEATURE_IDS.filter((f) => !draft.features[f]);
-  const suggested = draft.type === "custom" ? [] : suggestedFeatures(draft.type);
-  const addable = [...missingFeatures.filter((f) => suggested.includes(f)), ...missingFeatures.filter((f) => !suggested.includes(f))];
-
   const basicsBlock = (
     <div className="space-y-6">
       <TypePicker selected={draft.type} onPick={requestType} onCompare={() => setShowCompare(true)} />
-      {draft.type !== "custom" && (
-        <details className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <summary className="cursor-pointer text-sm font-medium text-indigo-700 dark:text-indigo-300">About {CAMPAIGN_TYPE_COPY[draft.type].name}</summary>
-          <div className="mt-3"><TypeDescription type={draft.type} /></div>
-        </details>
-      )}
-      <details className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-        <summary className="cursor-pointer text-sm font-medium text-indigo-700 dark:text-indigo-300">Not sure which to pick?</summary>
+      {draft.type !== "custom" && <TypeDescription type={draft.type} />}
+      <details className="rounded-[14px] border border-line p-4" open={isNew && !hasEdits(draft)}>
+        <summary className="cursor-pointer text-sm font-semibold text-accent">Not sure which to pick?</summary>
         <div className="mt-3"><WhichShouldIPick selected={draft.type} onPick={requestType} /></div>
       </details>
       <BasicsFields p={panelProps} onName={(v) => setDraft((d) => (d ? setName(d, v, takenSlugs) : d))} onSlug={(v) => setDraft((d) => (d ? setSlug(d, v) : d))} />
@@ -170,66 +203,62 @@ export function App() {
     return <div className="space-y-4">{panelsFor(s)}</div>;
   };
 
+  const canGo = canAdvance(draft, current, issues, platform);
+
+  function next() {
+    if (canGo) return goto(steps[idx + 1]);
+    const owners = stepOwners(current);
+    const msgs = issues.filter((i) => i.severity === "hard" && i.owners.some((o) => owners.includes(o))).map((i) => i.message);
+    setWarning(msgs.length ? `Before you continue: ${msgs.join(" · ")}` : "Finish the highlighted items above to continue.");
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       {header}
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-6 p-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="Steps" className="space-y-1 lg:sticky lg:top-4 lg:self-start">
-          
-          {!advanced && steps.map((s, i) => {
-            const st = STATUS[status(s)];
-            return (
-              <button key={s} data-testid={`step-${s}`} onClick={() => goto(s)} className={cx("flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm", s === current ? "bg-indigo-50 font-medium dark:bg-indigo-950" : "hover:bg-zinc-100 dark:hover:bg-zinc-800")}>
-                <span className="w-4 text-xs text-zinc-400">{i + 1}</span>
-                <span className="flex-1">{STEP_TITLES[s]}{isOptionalStep(draft, s) && <span className="text-xs text-zinc-400"> (optional)</span>}</span>
-                <span className={cx("text-xs", st.tone)} title={st.label}>{st.icon} <span className="sr-only">{st.label}</span></span>
-              </button>
-            );
-          })}
-          {addable.length > 0 && (
-            <div className="pt-3">
-              <Field label="+ Add on">
-                <Select
-                  value={"" as never}
-                  onChange={(f: string) => f && addFeature(f as FeatureId)}
-                  options={[{ value: "" as never, label: "Choose…" }, ...addable.map((f) => ({ value: f as never, label: FEATURE_LABELS[f] + (suggested.includes(f) ? " (suggested)" : "") }))]}
-                />
-              </Field>
+      <div className="mx-auto w-full max-w-5xl flex-1 space-y-6 p-6">
+        <div className="space-y-4">
+          <div className="text-xs text-muted">
+            <button className="hover:text-fg" onClick={() => setDraft(null)}>Campaigns</button> / {isNew ? "New campaign" : draft.name}
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
+              <span>Step {idx + 1} of {steps.length}{optionalHere(current) && current !== "review" ? " · optional" : ""}</span>
+              <span>{CAMPAIGN_TYPE_COPY[draft.type as Exclude<CampaignType, "custom">]?.name ?? CUSTOM_COPY.name} flow</span>
             </div>
-          )}
-          <button className="px-3 pt-3 text-xs text-zinc-500 underline" onClick={() => setAdvanced((a) => !a)}>{advanced ? "Back to guided steps" : "Show all features"}</button>
-        </nav>
+            <div className="h-1 rounded-full bg-surface-3"><div className="h-1 rounded-full bg-accent transition-all" style={{ width: `${((idx + 1) / steps.length) * 100}%` }} /></div>
+          </div>
+          <details className="text-xs">
+            <summary className="cursor-pointer text-muted hover:text-fg">All steps</summary>
+            <nav aria-label="Steps" className="mt-2 flex flex-wrap gap-1.5">
+              {steps.map((s, i) => {
+                const st = STATUS[status(s)];
+                return (
+                  <button key={s} data-testid={`step-${s}`} onClick={() => goto(s)} className={cx("flex items-center gap-1.5 rounded-full border px-3 py-1", s === current ? "border-accent bg-accent/10 font-semibold" : "border-line text-muted hover:text-fg")}>
+                    <span className={st.tone} title={st.label}>{st.icon}<span className="sr-only"> {st.label}</span></span>
+                    {i + 1}. {STEP_TITLES[s]}{optionalHere(s) && s !== "review" && <span className="text-muted"> (optional)</span>}
+                  </button>
+                );
+              })}
+            </nav>
+          </details>
+        </div>
 
         <main className="min-w-0 space-y-4">
           <div>
-            <h1 className="text-xl font-semibold">{advanced ? "All features" : STEP_TITLES[current]}{!advanced && isOptionalStep(draft, current) && <span className="ml-2 text-sm font-normal text-zinc-400">(optional)</span>}</h1>
+            <h1 className="text-4xl">{STEP_TITLES[current]}{optionalHere(current) && current !== "review" && <span className="ml-2 text-sm text-muted">(optional)</span>}</h1>
             <TypeReminder type={draft.type} />
           </div>
-          {advanced ? (
-            <div className="space-y-6">
-              {basicsBlock}
-              <PlatformGate p={panelProps} />
-              {FEATURE_IDS.map((f) => <div key={f}>{PANELS[f](panelProps)}</div>)}
-              <Review c={draft} issues={issues} platform={platform} onCreate={finish} isNew={isNew} />
+          {stepBody(current)}
+          {warning && <Toast tone="warn" onClose={() => setWarning("")}>{warning}</Toast>}
+          {current !== "review" ? (
+            <div className="flex justify-between border-t border-line pt-4">
+              <Button disabled={idx === 0} onClick={() => goto(steps[idx - 1])}>Back</Button>
+              <Button variant="primary" onClick={next}>{optionalHere(current) ? "Next (or skip)" : "Next"}</Button>
             </div>
           ) : (
-            <>
-              {stepBody(current)}
-              {current !== "review" && (
-                <div className="flex justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
-                  <Button disabled={idx === 0} onClick={() => goto(steps[idx - 1])}>Back</Button>
-                  <div className="flex items-center gap-2">
-                    {!canAdvance(draft, current, issues, platform) && <span className="text-xs text-red-600">Fix the items above to continue</span>}
-                    <Button variant="primary" disabled={!canAdvance(draft, current, issues, platform)} onClick={() => goto(steps[idx + 1])}>
-                      {isOptionalStep(draft, current) ? "Next (or skip)" : "Next"}
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {current === "review" && <Button onClick={() => goto(steps[idx - 1])}>Back</Button>}
-            </>
+            <Button onClick={() => goto(steps[idx - 1])}>Back</Button>
           )}
-          </main>
+        </main>
       </div>
       {pending && (
         <TypeSwitchDialog
