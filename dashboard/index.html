@@ -104,6 +104,7 @@
 
   function renderBrand(host, def) {
     activate(def);
+    if (def.platform && G5.state.platform !== def.platform) { G5.toast('This dashboard tracks ' + G5.platName(def.platform) + ' — switched'); G5.set({ platform: def.platform }); return; }
     if (lastBrandId !== def.id) { tab = 'overview'; lastBrandId = def.id; }
     var P = G5.state.platform, isYT = P === 'yt', pn = G5.platName(P);
     var b = { views: G5.brandAgg('views'), eng: G5.brandAgg('engagements'), er: G5.brandAgg('er'), reach: G5.brandAgg('reach'), sent: G5.brandAgg('sent') };
@@ -115,7 +116,7 @@
     X.sd = sentimentData(X); X.cr = creatorsData(X); X.biz = bizData(X);
 
     host.innerHTML = '<div class="crumbs"><a href="index.html" style="text-decoration:underline">Brand dashboards</a> › ' + esc(D.brand.name) + '</div>' +
-      '<div class="page-head" style="margin-top:8px"><div><h1>' + greet + ', ' + esc(D.brand.name) + ' team</h1><p>Here’s how your own ' + pn + ' channel is doing — what changed, what needs you, and what to do next.</p><div class="tags" style="margin-top:10px"><span class="tag">' + esc(def.category) + '</span>' + G5.platPill(P) + '<span class="tag">' + esc(P === 'ig' ? def.handle : (def.yt || D.brand.ytHandle)) + '</span></div></div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1>' + greet + ', ' + esc(D.brand.name) + ' team</h1><p>Here’s how your own ' + pn + ' channel is doing — what changed, what needs you, and what to do next.</p><div class="tags" style="margin-top:10px"><span class="tag">' + esc(def.category) + '</span>' + marketTags(def) + G5.platPill(P) + '<span class="tag">' + esc(P === 'ig' ? def.handle : (def.yt || D.brand.ytHandle)) + '</span></div></div>' +
       '<div class="actions"><button class="btn" data-alert="sent_drop">' + G5.ico('bell') + 'Set alert</button><button class="btn primary" data-export="pulse">' + G5.ico('download') + 'Export weekly pulse</button></div></div>' +
       '<div class="tabs">' + TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div><div id="dbody"></div>';
     var go = function (t) { tab = t; renderBrand(host, def); G5.wire(host); window.scrollTo(0, 0); };
@@ -293,16 +294,24 @@
 
   /* ----- Settings ----- */
   function tSettings(body, X) {
-    var def = X.def, custom = !def.builtin, host = X.host;
+    var def = X.def, custom = !def.builtin, host = X.host, goals = goalsOf(def), mk = marketsOf(def);
+    var plat = def.platform ? G5.platName(def.platform) : 'Instagram + YouTube (demo brand)', hdl = def.platform === 'yt' ? def.yt : def.platform === 'ig' ? def.handle : def.handle + ' · ' + def.yt;
+    var dis = function (h) { return custom ? h : h.replace(/<button /g, '<button disabled '); };
     body.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Brand</h3></div>' +
-      [['Brand name', esc(def.name)], ['Category', esc(def.category)], ['Market', 'India'], ['Instagram', esc(def.handle)], ['YouTube', def.yt ? esc(def.yt) : '—'], ['Created', F.dy(def.created)]].map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><span class="muted">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>' +
-      '<div class="card"><div class="card-h"><h3>Tracking</h3></div><div class="field"><label>Primary goal</label><select id="gl"' + (custom ? '' : ' disabled') + '>' + ['Engagement', 'Awareness', 'Follower growth', 'Conversions', 'Community sentiment'].map(function (g) { return '<option' + (g === def.goal ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div>' +
+      [['Brand name', esc(def.name)], ['Category', esc(def.category)], ['Platform', plat], ['Handle', esc(hdl)], ['Created', F.dy(def.created)]].map(function (x) { return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)"><span class="muted">' + x[0] + '</span><b style="text-align:right">' + x[1] + '</b></div>'; }).join('') +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">' + (custom ? 'A dashboard tracks one platform. Create another dashboard for the other platform.' : 'Built-in demo brands can’t be edited.') + '</p></div>' +
+      '<div class="card"><div class="card-h"><h3>Tracking</h3></div>' +
+      '<div class="field"><label>Goals <span class="muted" style="font-weight:500">(up to 3)</span></label>' + dis(chipRow(GOAL_LIST, goals, 'data-g')) + '</div>' +
+      '<div class="field"><label>Markets</label>' + dis(chipRow([ALL_MKT].concat(MARKETS), mk, 'data-mk')) + '</div>' +
       '<div class="field"><label>Tracked hashtags</label><div class="tags">' + (def.tags || []).map(function (t, i) { return '<span class="tag">' + esc(t) + (custom ? '<button data-rm="' + i + '" aria-label="Remove">×</button>' : '') + '</span>'; }).join('') + '</div>' +
-      (custom ? '<div style="display:flex;gap:8px;margin-top:10px"><input id="tg" placeholder="#YourBrandTag"><button class="btn" id="tga">Add</button></div>' : '<div class="hint">Built-in demo brands can’t be edited.</div>') + '</div>' +
-      (custom ? '<button class="btn danger" id="del">Delete this dashboard</button>' : '') + '</div></div>';
+      (custom ? '<div style="display:flex;gap:8px;margin-top:10px"><input id="tg" placeholder="#YourBrandTag"><button class="btn" id="tga">Add</button></div>' : '') + '</div>' +
+      (custom ? '<button class="btn danger" id="del">Delete this dashboard</button>' : '') + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>How your goals shape this dashboard</h3><div class="sub">Goals change what leads and what we recommend. They never change your numbers.</div></div></div>' +
+      goals.map(function (g) { return '<div style="padding:9px 0;border-bottom:1px solid var(--border)"><b>' + esc(g) + '</b><div class="muted" style="font-size:13px;margin-top:2px">' + esc(GOAL_INFO[g]) + '</div></div>'; }).join('') + '</div>';
     if (!custom) return;
     function save(patch) { var all = G5.store.get('brands', []) || []; all.forEach(function (d) { if (d.id === def.id) Object.assign(d, patch); }); G5.store.set('brands', all); Object.assign(def, patch); renderBrand(host, def); G5.wire(host); }
-    body.querySelector('#gl').onchange = function (e) { save({ goal: e.target.value }); G5.toast('Goal updated'); };
+    G5.$$('[data-g]', body).forEach(function (bt) { bt.onclick = function () { var g = togglePick(goals.slice(), bt.dataset.g, 3, 'goal'); save({ goals: g, goal: g[0] }); }; });
+    G5.$$('[data-mk]', body).forEach(function (bt) { bt.onclick = function () { save({ markets: toggleMarket(mk.slice(), bt.dataset.mk) }); }; });
     var add = function () { var v = body.querySelector('#tg').value.trim(); if (!v) return; if (v[0] !== '#') v = '#' + v; if ((def.tags || []).indexOf(v) < 0) save({ tags: (def.tags || []).concat(v) }); };
     body.querySelector('#tga').onclick = add; body.querySelector('#tg').onkeydown = function (e) { if (e.key === 'Enter') add(); };
     G5.$$('[data-rm]', body).forEach(function (bt) { bt.onclick = function () { var t = (def.tags || []).slice(); t.splice(+bt.dataset.rm, 1); save({ tags: t }); }; });
@@ -312,6 +321,34 @@
   /* ---------- goal anchoring: the dashboard's primary goal decides which KPIs lead ---------- */
   var GOALS = { 'Engagement': ['er', 'eng', 'views', 'reach'], 'Awareness': ['reach', 'views', 'followers', 'er'], 'Follower growth': ['followers', 'reach', 'views', 'er'], 'Conversions': ['clicks', 'sessions', 'er', 'views'], 'Community sentiment': ['sent', 'reply', 'er', 'views'] };
   var BASE_ORDER = ['views', 'eng', 'er', 'reach', 'watch', 'avd', 'sent', 'followers', 'avgpost', 'perweek'];
+  var GOAL_LIST = ['Engagement', 'Awareness', 'Follower growth', 'Conversions', 'Community sentiment'];
+  /* what each goal changes on the dashboard (shown in the wizard and in Settings) */
+  var GOAL_INFO = {
+    'Engagement': 'Engagement rate, engagements and views lead the KPIs. The briefing compares your engagement rate with the category median.',
+    'Awareness': 'Reach, views and followers lead the KPIs. The briefing tracks how much of your reach is unique accounts, and the first move is to push reach.',
+    'Follower growth': 'Followers, reach and views lead the KPIs. The briefing reports net followers and growth, and a move asks for a follow call-to-action on top posts.',
+    'Conversions': 'Link clicks and estimated site sessions lead the KPIs. The briefing reports estimated clicks and sessions, and a move starts a tracked-link campaign.',
+    'Community sentiment': 'Net sentiment and reply rate lead the KPIs. The first move is to answer your top complaint, and the briefing sets sentiment against the category median.'
+  };
+  var ALL_MKT = 'All markets';
+  var MARKETS = ['India', 'United States', 'United Kingdom', 'UAE', 'Saudi Arabia', 'Singapore', 'Indonesia', 'Australia', 'Canada', 'Germany', 'South Africa'];
+  function goalsOf(def) { return def.goals && def.goals.length ? def.goals : [def.goal || 'Engagement']; }
+  function marketsOf(def) { return def.markets && def.markets.length ? def.markets : ['India']; }
+  function marketTags(def) { var m = marketsOf(def); return m.slice(0, 3).map(function (x) { return '<span class="tag">' + esc(x) + '</span>'; }).join('') + (m.length > 3 ? '<span class="tag">+' + (m.length - 3) + ' more</span>' : ''); }
+  function togglePick(arr, v, max, what) {
+    var i = arr.indexOf(v);
+    if (i > -1) { if (arr.length === 1) { G5.toast('Keep at least one ' + what); return arr; } arr.splice(i, 1); return arr; }
+    if (max && arr.length >= max) { G5.toast('Pick up to ' + max + ' ' + what + 's'); return arr; }
+    arr.push(v); return arr;
+  }
+  function toggleMarket(arr, v) {
+    if (v === ALL_MKT) return [ALL_MKT];
+    arr = arr.filter(function (x) { return x !== ALL_MKT; });
+    var i = arr.indexOf(v); if (i > -1) { if (arr.length === 1) { G5.toast('Keep at least one market'); return arr; } arr.splice(i, 1); } else arr.push(v);
+    return arr;
+  }
+  function chipRow(list, sel, attr) { return '<div class="tags">' + list.map(function (g) { return '<button type="button" class="tag ' + (sel.indexOf(g) > -1 ? 'on' : '') + '" ' + attr + '="' + esc(g) + '">' + esc(g) + '</button>'; }).join('') + '</div>'; }
+  function goalExplain(goals) { return '<div style="margin-top:10px">' + goals.map(function (g) { return '<div class="hint" style="margin:6px 0"><b style="color:var(--text)">' + esc(g) + ':</b> ' + esc(GOAL_INFO[g]) + '</div>'; }).join('') + '</div>'; }
   function pctChg(v, p) { return p ? (v - p) / Math.abs(p) * 100 : 0; }
 
   /* business outcomes: modelled from the brand's own views and engagement until analytics are connected */
@@ -322,7 +359,7 @@
   }
 
   function kpiSet(X) {
-    var b = X.b, posts = X.posts, P = X.P, yt = X.isYT, bm = G5.bench[P], biz = X.biz, sd = X.sd, goal = X.def.goal || 'Engagement';
+    var b = X.b, posts = X.posts, P = X.P, yt = X.isYT, bm = G5.bench[P], biz = X.biz, sd = X.sd, goals = goalsOf(X.def);
     var perWeek = posts.length / (G5.state.range / 7), growth = X.fg / Math.max(X.base - X.fg, 1) * 100 * (30 / G5.state.range);
     var totV = posts.reduce(function (s, p) { return s + p.views; }, 0);
     var K = {
@@ -342,54 +379,60 @@
       K.watch = G5.kpi({ label: 'Watch time', value: F.n(X.wh.value) + ' hrs', delta: X.wh.delta, spark: X.wh.series });
       K.avd = G5.kpi({ label: 'Avg. view duration', value: Math.floor(X.avd / 60) + 'm ' + String(Math.round(X.avd % 60)).padStart(2, '0') + 's', note: 'per playback' });
     }
-    var lead = (GOALS[goal] || GOALS['Engagement']).filter(function (k) { return K[k]; });
+    var lead = []; goals.forEach(function (g) { (GOALS[g] || []).forEach(function (k) { if (K[k] && lead.indexOf(k) < 0 && lead.length < 6) lead.push(k); }); });
     var order = lead.concat(BASE_ORDER.filter(function (k) { return lead.indexOf(k) < 0 && K[k]; }));
     return order.map(function (k) { return lead.indexOf(k) > -1 ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
   }
 
-  function goalLine(X) {
-    var g = X.def.goal || 'Engagement', b = X.b, bm = G5.bench[X.P], sd = X.sd, biz = X.biz, txt;
+  function goalLine(X) { return goalsOf(X.def).slice(0, 3).map(function (g) { return goalLineOne(X, g); }).join(''); }
+  function goalLineOne(X, g) {
+    var b = X.b, bm = G5.bench[X.P], sd = X.sd, biz = X.biz, txt;
     var growth = X.fg / Math.max(X.base - X.fg, 1) * 100;
     if (g === 'Awareness') txt = 'Reach is <b>' + F.n(b.reach.value) + '</b> (' + F.delta(b.reach.delta) + '); about ' + Math.round(b.reach.value / Math.max(b.views.value, 1) * 100) + '% of your views are unique accounts.';
     else if (g === 'Follower growth') txt = '<b>+' + F.n(X.fg) + '</b> net ' + (X.isYT ? 'subscribers' : 'followers') + ' in ' + G5.state.range + ' days (' + F.pct(growth, 2) + ' growth).';
     else if (g === 'Conversions') txt = 'Social drove an estimated <b>' + F.n(biz.lc) + '</b> link clicks and <b>' + F.n(biz.ss) + '</b> site sessions (' + F.delta(biz.lcd) + ').';
     else if (g === 'Community sentiment') txt = 'Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> vs a category median of ' + bm.sent + '%, and you answer <b>' + sd.response + '%</b> of comments.';
     else txt = 'Engagement rate is <b>' + F.pct(b.er.value, 2) + '</b> vs a category median of ' + F.pct(bm.er, 1) + ', ' + (b.er.value >= bm.er ? 'above' : 'below') + ' typical.';
-    return '<p class="goalline"><b>Your goal: ' + esc(g) + '.</b> ' + txt + '</p>';
+    return '<p class="goalline"><b>Goal · ' + esc(g) + '.</b> ' + txt + '</p>';
   }
 
   /* ---------- “What to do this week”: goal-weighted, each with evidence and a next step ---------- */
   function brandActions(X) {
-    var S = X.S, sd = X.sd, cr = X.cr, goal = X.def.goal || 'Engagement', pn = X.pn, top = S.top, best = S.best, biz = X.biz, n = X.posts.length;
+    var S = X.S, sd = X.sd, cr = X.cr, goals = goalsOf(X.def), pn = X.pn, top = S.top, best = S.best, biz = X.biz, n = X.posts.length;
     var content = top ? { t: 'Make more ' + esc(top.format) + 's' + (best && best.format !== top.format ? ', and test more ' + esc(best.format) + 's' : ''),
       why: esc(top.format) + 's bring <b>' + Math.round(top.share) + '%</b> of your ' + pn + ' views at ' + F.pct(top.er, 1) + ' engagement' + (best && best.format !== top.format ? '. ' + esc(best.format) + 's engage best (' + F.pct(best.er, 1) + ') but are only ' + Math.round(best.posts / Math.max(n, 1) * 100) + '% of posts' : '') + '.',
       btn: { label: 'See what’s working', fn: function () { X.go('content'); } } } : null;
     var w = sd.crit[0], reply = { t: 'Answer the “' + esc(w.theme.toLowerCase()) + '” complaints', why: '<b>' + w.share + '%</b> of negative comments are about ' + esc(w.theme.toLowerCase()) + ', and you reply to <b>' + sd.response + '%</b> of comments.', btn: { label: 'Read the comments', fn: function () { X.go('sentiment'); } } };
     var t3 = cr.slice(0, 3), creators = t3.length ? { t: 'Shortlist the creators already talking about you', why: t3.map(function (c) { return '<b>' + esc(c.name) + '</b>'; }).join(', ') + ' drove <b>' + F.n(t3.reduce(function (s, c) { return s + c.views; }, 0)) + '</b> views between them.', btn: { label: 'Add ' + t3.length + ' to shortlist', fn: function () { G5.shortlist(t3.map(function (c) { return c.c.id; }), 'Brand advocates'); } } } : null;
-    var goalAct = null;
-    if (goal === 'Awareness') goalAct = { t: 'Push reach with ' + (top ? esc(top.format) + 's' : 'your best format'), why: 'Reach is <b>' + F.n(X.b.reach.value) + '</b> (' + F.delta(X.b.reach.delta) + '). Collaborations and trending audio extend reach beyond your followers.', btn: { label: 'Find creators', href: 'creators.html' } };
-    else if (goal === 'Follower growth') goalAct = { t: 'Turn viewers into followers', why: 'You gained <b>+' + F.n(X.fg) + '</b> in ' + G5.state.range + ' days. End your top posts with a clear follow call-to-action.', btn: { label: 'See top posts', fn: function () { X.go('content'); } } };
-    else if (goal === 'Conversions') goalAct = { t: 'Put a tracked link in your next ' + (top ? esc(top.format) : 'post'), why: 'Social drove an estimated <b>' + F.n(biz.lc) + '</b> link clicks (' + F.delta(biz.lcd) + '). Tracked links show which posts sell.', btn: { label: 'Start a campaign', href: G5.campaignUrl(D.brand.name + ' conversion push', D.brand.hashtags) } };
-    var order = goal === 'Community sentiment' ? [reply, content, creators] : goalAct ? [goalAct, content, reply, creators] : [content, reply, creators];
+    function goalAct(g) {
+      if (g === 'Awareness') return { t: 'Push reach with ' + (top ? esc(top.format) + 's' : 'your best format'), why: 'Reach is <b>' + F.n(X.b.reach.value) + '</b> (' + F.delta(X.b.reach.delta) + '). Collaborations and trending audio extend reach beyond your followers.', btn: { label: 'Find creators', href: 'creators.html' } };
+      if (g === 'Follower growth') return { t: 'Turn viewers into followers', why: 'You gained <b>+' + F.n(X.fg) + '</b> in ' + G5.state.range + ' days. End your top posts with a clear follow call-to-action.', btn: { label: 'See top posts', fn: function () { X.go('content'); } } };
+      if (g === 'Conversions') return { t: 'Put a tracked link in your next ' + (top ? esc(top.format) : 'post'), why: 'Social drove an estimated <b>' + F.n(biz.lc) + '</b> link clicks (' + F.delta(biz.lcd) + '). Tracked links show which posts sell.', btn: { label: 'Start a campaign', href: G5.campaignUrl(D.brand.name + ' conversion push', D.brand.hashtags) } };
+      return null;
+    }
+    var gActs = goals.map(goalAct).filter(Boolean);
+    var order = goals[0] === 'Community sentiment' ? [reply].concat(gActs, [content, creators]) : gActs.concat([content, reply, creators]);
     return order.filter(Boolean);
   }
 
   /* ---------- brand dashboards: list + create ---------- */
   D.defaultBrand = D.defaultBrand || D.brand;
-  var DEFAULT = { id: 'br_lumera', name: 'Lumera', handle: '@lumera.beauty', yt: '@LumeraBeauty', category: 'Skincare & Beauty', tags: D.defaultBrand.hashtags, goal: 'Engagement', created: new Date(D.today.getTime() - 120 * 864e5), builtin: true };
-  var SECOND = { id: 'br_kaveri', name: 'Kaveri Naturals', handle: '@kaverinaturals', yt: '@KaveriNaturals', category: 'Wellness', tags: ['#KaveriRituals', '#AyurvedaDaily', '#NaturalGlow'], goal: 'Awareness', created: new Date(D.today.getTime() - 60 * 864e5), builtin: true };
-  function defs() { return [DEFAULT, SECOND].concat((G5.store.get('brands', []) || []).map(function (d) { return Object.assign({ tags: [] }, d, { created: new Date(d.created) }); })); }
+  var DEFAULT = { id: 'br_lumera', name: 'Lumera', handle: '@lumera.beauty', yt: '@LumeraBeauty', platform: null, markets: ['India'], category: 'Skincare & Beauty', tags: D.defaultBrand.hashtags, goals: ['Engagement'], goal: 'Engagement', created: new Date(D.today.getTime() - 120 * 864e5), builtin: true };
+  var SECOND = { id: 'br_kaveri', name: 'Kaveri Naturals', handle: '@kaverinaturals', yt: '@KaveriNaturals', platform: null, markets: ['India'], category: 'Wellness', tags: ['#KaveriRituals', '#AyurvedaDaily', '#NaturalGlow'], goals: ['Awareness'], goal: 'Awareness', created: new Date(D.today.getTime() - 60 * 864e5), builtin: true };
+  function defs() { return [DEFAULT, SECOND].concat((G5.store.get('brands', []) || []).map(function (d) { return Object.assign({ tags: [], platform: null, markets: ['India'] }, d, { goals: d.goals && d.goals.length ? d.goals : [d.goal || 'Engagement'], created: new Date(d.created) }); })); }
   function saveCustom(list) { G5.store.set('brands', list.filter(function (d) { return !d.builtin; })); }
   function activate(def) {
     if (def.id === DEFAULT.id) { D.brand = D.defaultBrand; return; }
     D.brand = D.makeBrand(def.name, { handle: def.handle, yt: def.yt, category: def.category, tags: def.tags });
   }
   var initial = function (s) { return '<div class="av" style="background:' + PAL[(s.charCodeAt(0)) % PAL.length] + '">' + esc(s.charAt(0).toUpperCase()) + '</div>'; };
+  var platCell = function (d) { return d.platform ? G5.platPill(d.platform) : G5.platPill('ig') + ' ' + G5.platPill('yt'); };
+  var handleCell = function (d) { return '<span class="muted">' + esc(d.platform === 'yt' ? d.yt : d.platform === 'ig' ? d.handle : d.handle + ' · ' + d.yt) + '</span>'; };
 
   /* summary row for the list page: computed from each brand's own channel data */
   function metricsFor(def) {
-    var prev = D.brand; activate(def);
-    var m = { v: G5.brandAgg('views'), e: G5.brandAgg('er'), s: G5.brandAgg('sent') };
+    var prev = D.brand; activate(def); var pl = def.platform ? [def.platform] : undefined;
+    var m = { v: G5.brandAgg('views', pl), e: G5.brandAgg('er', pl), s: G5.brandAgg('sent', pl) };
     D.brand = prev; return { def: def, views: m.v.value, vd: m.v.delta, er: m.e.value, sent: m.s.value };
   }
   function summaryCards(list) {
@@ -398,7 +441,7 @@
     var er = ms.reduce(function (x, m) { return x + m.er; }, 0) / n, se = ms.reduce(function (x, m) { return x + m.sent; }, 0) / n;
     var dv = ms.reduce(function (x, m) { return x + m.vd; }, 0) / n;
     var lead = function (k) { return n > 1 ? ' · leader ' + ms.slice().sort(function (a, z) { return z[k] - a[k]; })[0].def.name : ''; };
-    return G5.kpi({ label: 'Brand dashboards', value: n, note: 'on ' + G5.platName(P) + ' · ' + n + ' of 5 slots used' }) +
+    return G5.kpi({ label: 'Brand dashboards', value: n, note: n + ' of 5 slots used' }) +
       G5.kpi({ label: 'Views', value: F.n(tv), note: F.delta(dv) + ' vs previous ' + G5.state.range + ' days' + lead('views') }) +
       G5.kpi({ label: 'Engagement rate', value: F.pct(er, 2), note: 'average across brands' + lead('er') }) +
       G5.kpi({ label: 'Net sentiment', value: F.pct(se, 0), note: 'average across brands' + lead('sent') });
@@ -406,55 +449,63 @@
 
   function renderList(host) {
     var list = defs();
-    host.innerHTML = G5.head({ crumbs: 'Overview · Brand Dashboard', title: 'Brand Dashboard', sub: 'One dashboard per brand: how your own Instagram and YouTube channels are performing, who your audience is and what to do next.', actions: '<span class="pill">Usage ' + list.length + ' / 5</span>' }) +
-      '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Brand Dashboard</h3><p class="muted" style="margin-top:2px">Connect a brand’s Instagram and YouTube handles and the hashtags it uses. We build the dashboard and keep it up to date.</p></div></div>' +
+    host.innerHTML = G5.head({ crumbs: 'Overview · Brand Dashboard', title: 'Brand Dashboard', sub: 'One dashboard per brand and platform: how your own channel is performing, who your audience is and what to do next.', actions: '<span class="pill">Usage ' + list.length + ' / 5</span>' }) +
+      '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Brand Dashboard</h3><p class="muted" style="margin-top:2px">Pick a platform, connect the brand’s handle and choose your goals. We build the dashboard and keep it up to date.</p></div></div>' +
       '<div class="kpis" style="margin-top:18px">' + summaryCards(list) + '</div>' +
       '<div class="card flush" style="margin-top:18px"><div id="tbl"></div></div>';
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
     G5.table('#tbl', [
       { key: 'name', label: 'Brand', val: function (d) { return d.name; }, render: function (d) { return '<div class="who">' + initial(d.name) + '<div><b>' + esc(d.name) + '</b><small>' + esc(d.category) + '</small></div></div>'; } },
-      { key: 'handle', label: 'Instagram', render: function (d) { return G5.platPill('ig') + ' <span class="muted">' + esc(d.handle) + '</span>'; } },
-      { key: 'yt', label: 'YouTube', render: function (d) { return d.yt ? G5.platPill('yt') + ' <span class="muted">' + esc(d.yt) + '</span>' : '<span class="muted">—</span>'; } },
-      { key: 'tags', label: 'Tracked hashtags', sort: false, render: function (d) { return '<div class="tags">' + (d.tags || []).slice(0, 3).map(function (r) { return '<span class="tag">' + esc(r) + '</span>'; }).join('') + ((d.tags || []).length > 3 ? '<span class="muted">+' + (d.tags.length - 3) + '</span>' : '') + '</div>'; } },
-      { key: 'goal', label: 'Primary goal' },
+      { key: 'markets', label: 'Markets', sort: false, val: function (d) { return marketsOf(d).join('; '); }, render: function (d) { return '<div class="tags">' + marketTags(d) + '</div>'; } },
+      { key: 'plat', label: 'Platform', val: function (d) { return d.platform || 'both'; }, render: platCell },
+      { key: 'handle', label: 'Handle', val: function (d) { return d.platform === 'yt' ? d.yt : d.handle; }, render: handleCell },
+      { key: 'tags', label: 'Tracked hashtags', sort: false, val: function (d) { return (d.tags || []).join(' '); }, render: function (d) { return '<div class="tags">' + (d.tags || []).slice(0, 3).map(function (r) { return '<span class="tag">' + esc(r) + '</span>'; }).join('') + ((d.tags || []).length > 3 ? '<span class="muted">+' + (d.tags.length - 3) + '</span>' : '') + '</div>'; } },
+      { key: 'goals', label: 'Goals', sort: false, val: function (d) { return goalsOf(d).join('; '); }, render: function (d) { return '<div class="tags">' + goalsOf(d).map(function (g) { return '<span class="tag">' + esc(g) + '</span>'; }).join('') + '</div>'; } },
       { key: 'created', label: 'Created', val: function (d) { return +d.created; }, render: function (d) { return F.dy(d.created); } },
-      { key: 'a', label: '', sort: false, r: true, render: function (d) { return '<a class="btn sm" href="#b=' + d.id + '">Open</a>' + (d.builtin ? '' : ' <button class="btn sm ghost danger" data-rm="' + d.id + '">Delete</button>'); } }
+      { key: 'a', label: '', sort: false, r: true, val: function () { return ''; }, render: function (d) { return '<a class="btn sm" href="#b=' + d.id + '">Open</a>' + (d.builtin ? '' : ' <button class="btn sm ghost danger" data-rm="' + d.id + '">Delete</button>'); } }
     ], list, { sort: 'created', dir: 1, onRow: function (d) { location.hash = 'b=' + d.id; } });
     G5.$$('[data-rm]', host).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); G5.confirm('Delete this brand dashboard?', function () { saveCustom(defs().filter(function (d) { return d.id !== b.dataset.rm; })); renderList(host); G5.wire(host); }, 'Delete'); }; });
   }
 
   function openWizard() {
-    var st = { step: 1, name: '', category: 'Skincare & Beauty', handle: '', yt: '', tags: [], goal: 'Engagement' };
+    var st = { step: 1, name: '', category: 'Skincare & Beauty', markets: ['India'], platform: G5.state.platform, handle: '', tags: [], goals: ['Engagement'] };
     var cats = ['Skincare & Beauty'].concat(G5.trends.categories.filter(function (c) { return c !== 'Beauty & Personal Care'; }));
     var m = G5.modal({ title: 'Create Brand Dashboard', size: 'wide', body: '<div id="bw"></div>', footer: false });
     var host = m.body.querySelector('#bw');
     function draw() {
-      var s = st.step;
+      var s = st.step, ig = st.platform === 'ig';
       host.innerHTML = '<div class="stepper"><i class="on"></i><i class="' + (s > 1 ? 'on' : '') + '"></i></div>' + (s === 1 ?
-        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">About the brand</h3><div class="field"><label>Brand name *</label><input id="nm" placeholder="e.g. Kaveri Naturals" value="' + esc(st.name) + '"></div><div class="row2"><div class="field"><label>Category *</label><select id="ct">' + cats.map(function (c) { return '<option' + (c === st.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div><div class="field"><label>Market</label><select disabled><option>India</option></select></div></div>' +
-        '<div class="row2"><div class="field"><label>Instagram handle *</label><input id="ig" placeholder="@brandhandle" value="' + esc(st.handle) + '"></div><div class="field"><label>YouTube channel</label><input id="yt" placeholder="@BrandChannel" value="' + esc(st.yt) + '"><div class="hint">Optional — leave empty to track Instagram only.</div></div></div>' :
-        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Hashtags and goal</h3><div class="field"><label>Hashtags you use on your own channels</label><div style="display:flex;gap:8px"><input id="tg" placeholder="#YourBrandTag"><button class="btn" id="tga">Add</button></div><div class="tags" style="margin-top:10px">' + st.tags.map(function (t, i) { return '<span class="tag">' + esc(t) + '<button data-rm="' + i + '" aria-label="Remove">×</button></span>'; }).join('') + '</div><div class="hint">Used to show how your tags perform. You can add more later.</div></div>' +
-        '<div class="field"><label>Primary goal</label><select id="gl">' + ['Engagement', 'Awareness', 'Follower growth', 'Conversions', 'Community sentiment'].map(function (g) { return '<option' + (g === st.goal ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div>') +
+        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">About the brand</h3><div class="field"><label>Brand name *</label><input id="nm" placeholder="e.g. Kaveri Naturals" value="' + esc(st.name) + '"></div>' +
+        '<div class="field"><label>Category *</label><select id="ct">' + cats.map(function (c) { return '<option' + (c === st.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>Markets *</label>' + chipRow([ALL_MKT].concat(MARKETS), st.markets, 'data-mk') + '<div class="hint">Pick every market this brand sells in, or choose All markets.</div></div>' +
+        '<div class="row2"><div class="field"><label>Platform *</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.platform === p[0] ? 'on' : '') + '" data-pl="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">One platform per dashboard. Create another dashboard for the other platform.</div></div>' +
+        '<div class="field"><label>' + (ig ? 'Instagram handle' : 'YouTube channel') + ' *</label><input id="hd" placeholder="' + (ig ? '@brandhandle' : '@BrandChannel') + '" value="' + esc(st.handle) + '"></div></div>' :
+        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Hashtags and goals</h3><div class="field"><label>Hashtags you use on your own channel</label><div style="display:flex;gap:8px"><input id="tg" placeholder="#YourBrandTag"><button class="btn" id="tga">Add</button></div><div class="tags" style="margin-top:10px">' + st.tags.map(function (t, i) { return '<span class="tag">' + esc(t) + '<button data-rm="' + i + '" aria-label="Remove">×</button></span>'; }).join('') + '</div><div class="hint">Used to show how your tags perform. You can add more later.</div></div>' +
+        '<div class="field"><label>Goals * <span class="muted" style="font-weight:500">(pick up to 3)</span></label>' + chipRow(GOAL_LIST, st.goals, 'data-g') + goalExplain(st.goals) + '</div>') +
         '<div class="modal-f" style="padding:14px 0 0;border:0">' + (s > 1 ? '<button class="btn" id="bk">Back</button>' : '<button class="btn" id="cn">Cancel</button>') + '<button class="btn primary" id="nx">' + (s === 2 ? 'Create dashboard' : 'Continue') + '</button></div>';
       var $ = function (x) { return host.querySelector(x); };
-      if (s === 1) { $('#nm').oninput = function (e) { st.name = e.target.value; }; $('#ct').onchange = function (e) { st.category = e.target.value; }; $('#ig').oninput = function (e) { st.handle = e.target.value; }; $('#yt').oninput = function (e) { st.yt = e.target.value; }; $('#cn').onclick = m.close; }
-      else {
+      if (s === 1) {
+        $('#nm').oninput = function (e) { st.name = e.target.value; }; $('#ct').onchange = function (e) { st.category = e.target.value; }; $('#hd').oninput = function (e) { st.handle = e.target.value; }; $('#cn').onclick = m.close;
+        host.querySelectorAll('[data-mk]').forEach(function (b) { b.onclick = function () { st.markets = toggleMarket(st.markets, b.dataset.mk); draw(); }; });
+        host.querySelectorAll('[data-pl]').forEach(function (b) { b.onclick = function () { st.platform = b.dataset.pl; draw(); }; });
+      } else {
         var add = function () { var v = $('#tg').value.trim(); if (!v) return; if (v[0] !== '#') v = '#' + v; if (st.tags.indexOf(v) < 0) st.tags.push(v); draw(); };
         $('#tga').onclick = add; $('#tg').onkeydown = function (e) { if (e.key === 'Enter') add(); };
         host.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { st.tags.splice(+b.dataset.rm, 1); draw(); }; });
-        $('#gl').onchange = function (e) { st.goal = e.target.value; }; $('#bk').onclick = function () { st.step = 1; draw(); };
+        host.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { st.goals = togglePick(st.goals, b.dataset.g, 3, 'goal'); draw(); }; });
+        $('#bk').onclick = function () { st.step = 1; draw(); };
       }
       $('#nx').onclick = function () {
         if (s === 1) {
           if (!st.name.trim()) { G5.toast('Enter the brand name'); return; }
-          if (!st.handle.trim()) { G5.toast('Enter the Instagram handle'); return; }
+          if (!st.handle.trim()) { G5.toast('Enter the ' + (ig ? 'Instagram handle' : 'YouTube channel')); return; }
           st.step = 2; draw(); return;
         }
-        var h = st.handle.trim(); if (h[0] !== '@') h = '@' + h; var y = st.yt.trim(); if (y && y[0] !== '@') y = '@' + y;
-        var d = { id: 'br_' + Date.now().toString(36), name: st.name.trim(), handle: h, yt: y, category: st.category, tags: st.tags.slice(), goal: st.goal, created: new Date() };
+        var h = st.handle.trim(); if (h[0] !== '@') h = '@' + h;
+        var d = { id: 'br_' + Date.now().toString(36), name: st.name.trim(), handle: ig ? h : '', yt: ig ? '' : h, platform: st.platform, markets: st.markets.slice(), category: st.category, tags: st.tags.slice(), goals: st.goals.slice(), goal: st.goals[0], created: new Date() };
         var all = G5.store.get('brands', []) || []; all.push(d); G5.store.set('brands', all);
-        m.close(); G5.toast('Brand dashboard created'); location.hash = 'b=' + d.id;
+        m.close(); G5.toast('Brand dashboard created'); G5.set({ platform: st.platform }); location.hash = 'b=' + d.id;
       };
     }
     draw();

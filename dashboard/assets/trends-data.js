@@ -110,6 +110,24 @@
     };
   };
 
+  /* a dashboard may cover up to 3 categories: build each one and merge the trends, creators and brand presence */
+  var buildOne = T.build;
+  T.build = function (dash) {
+    var cats = dash.cats; if (!cats || cats.length < 2) return buildOne(dash);
+    var parts = cats.map(function (c, i) { return buildOne(Object.assign({}, dash, { category: c, cats: null, id: dash.id + '#' + i })); });
+    var base = parts[0], all = [], present = [], agg = {};
+    parts.forEach(function (p, i) {
+      p.trends.forEach(function (t) { t.id = 'c' + i + '_' + t.id; all.push(t); });
+      present = present.concat(p.brand.present);
+      p.creators.top.forEach(function (c) { var o = agg[c.id] = agg[c.id] || { id: c.id, trends: 0, posts: 0 }; o.trends += c.trends; o.posts += c.posts; });
+    });
+    base.dash = dash; base.trends = all;
+    base.missing = all.filter(function (t) { return (t.stage === 'Emerging' || t.stage === 'Accelerating' || t.stage === 'Peak') && !t.mentions; }).sort(function (a, z) { return z.score - a.score; });
+    base.brand = Object.assign({}, base.brand, { mentions: all.reduce(function (s, t) { return s + t.mentions; }, 0), trendsPresent: present.length, present: present.sort(function (a, z) { return z.mentions - a.mentions; }) });
+    base.creators = Object.assign({}, base.creators, { top: Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, z) { return z.posts - a.posts; }).slice(0, 36) });
+    return base;
+  };
+
   /* ---------- AI text (category-level; deterministic with a variant switch) ---------- */
   T.ai = function (d, variant) {
     variant = variant || 0;

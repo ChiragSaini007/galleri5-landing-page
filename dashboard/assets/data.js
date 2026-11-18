@@ -170,10 +170,15 @@
       });
       if (n) cr.push({ id: c.id, posts: n, views: v, eng: e, er: +(e / v * 100).toFixed(2), cost: Math.round(c.cost * n * .8 / 1000) * 1000, ig: ig, yt: yt });
     });
+    if (o.goalViews) { /* the brand set a target: demo delivery is scaled to it so pacing stays meaningful */
+      var tv0 = posts.reduce(function (s, p) { return s + p.views; }, 0) || 1, kk = o.goalViews * (o.pacing || 1.02) / tv0;
+      posts.forEach(function (p) { p.views = Math.round(p.views * kk); p.likes = Math.round(p.likes * kk); p.comments = Math.round(p.comments * kk); p.shares = Math.round(p.shares * kk); });
+      cr.forEach(function (x) { x.views = Math.round(x.views * kk); x.eng = Math.round(x.eng * kk); x.ig = Math.round(x.ig * kk); x.yt = Math.round(x.yt * kk); });
+    }
     cr.forEach(function (x) { x.cpv = +(x.cost / x.views).toFixed(2); x.roi = +(x.views * 0.22 / x.cost).toFixed(1); });
     posts.sort(function (a, b) { return b.views - a.views; });
     var totalViews = posts.reduce(function (s, p) { return s + p.views; }, 0);
-    var goal = Math.round(totalViews / ((o.pacing || 1.05) * rnd2(r, .97, 1.03)) / 10000) * 10000;
+    var goal = o.goalViews || Math.round(totalViews / ((o.pacing || 1.05) * rnd2(r, .97, 1.03)) / 10000) * 10000;
     var elapsed = Math.min(1, (today - start) / (end - start));
     var daily = []; var k = 0; var wts = [];
     for (var i = 0; i <= len; i++) { wts.push(Math.exp(-i / 9) * rnd2(r, .7, 1.3) + .15); }

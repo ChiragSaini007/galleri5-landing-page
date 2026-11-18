@@ -38,9 +38,9 @@
       '<div class="kpis">' + G5.kpi({ label: 'Topics tracked', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Fastest growing topic', value: esc(all[0].t.name), note: F.delta(all[0].v.d) + ' volume' }) + G5.kpi({ label: 'Hottest theme', value: esc(risers[0].h.name), note: '+' + risers[0].h.growth + '% in ' + esc(risers[0].t.name), alert: 'theme_rise' }) + G5.kpi({ label: 'Most active city', value: mine[0] ? esc(mine[0].geo[0].city) : '—', note: 'largest share of conversation' }) + '</div>' +
       '<div class="card flush" style="margin-top:20px"><div id="tbl"></div></div>';
     G5.$('#new').onclick = openWizard;
-    G5.quickStart(G5.$('#tbl').parentNode, { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on Instagram and YouTube and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
+    G5.quickStart(G5.$('#tbl').parentNode, { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
       var id = 'top_u' + Date.now().toString(36), nm = 'Vitamin C serum';
-      var tp = D.buildTopic(nm, { id: id, hashtags: ['#vitamincserum', '#vitaminc', '#skincare'], keywords: ['vitamin c', 'vitamin c serum'], platforms: ['ig', 'yt'], themes: ['Vitamin C', 'Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes'], ai: nm + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
+      var tp = D.buildTopic(nm, { id: id, hashtags: ['#vitamincserum', '#vitaminc', '#skincare'], keywords: ['vitamin c', 'vitamin c serum'], platforms: [G5.state.platform], themes: ['Vitamin C', 'Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes'], ai: nm + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
       tp.custom = true; tp.created = new Date(); D.topics.unshift(tp); persist(); G5.toast('Listening started'); location.hash = 't=' + id; } });
     G5.table('#tbl', [
       { key: 'name', label: 'Topic', val: function (t) { return t.name; }, render: function (t) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('ear').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(t.name) + '</b><small>' + t.hashtags.slice(0, 3).join(' ') + '</small></div></div>'; } },
@@ -54,14 +54,14 @@
   }
 
   function openWizard() {
-    var st = { name: '', tags: [], kw: [], plats: ['ig', 'yt'] };
+    var st = { name: '', tags: [], kw: [], plats: [G5.state.platform] };
     var m = G5.modal({ title: 'New topic listening', size: 'wide', body: '<div id="tw"></div>', footer: false });
     var host = m.body.querySelector('#tw');
     function draw() {
       host.innerHTML = '<div class="field"><label>Topic name *</label><input id="n" placeholder="e.g. Vitamin C serum" value="' + esc(st.name) + '"></div>' +
         '<div class="row2"><div class="field"><label>Keywords</label><div style="display:flex;gap:8px"><input id="k" placeholder="e.g. vitamin c"><button class="btn" id="ka">Add</button></div><div class="tags" style="margin-top:8px">' + st.kw.map(function (x, i) { return '<span class="tag">' + esc(x) + '<button data-k="' + i + '">×</button></span>'; }).join('') + '</div></div>' +
         '<div class="field"><label>Hashtags *</label><div style="display:flex;gap:8px"><input id="h" placeholder="#vitaminc"><button class="btn" id="ha">Add</button></div><div class="tags" style="margin-top:8px">' + st.tags.map(function (x, i) { return '<span class="tag">' + esc(x) + '<button data-h="' + i + '">×</button></span>'; }).join('') + '</div></div></div>' +
-        '<div class="field"><label>Platforms</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats.indexOf(p[0]) > -1 ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">MIRO AI will suggest related hashtags once the topic is created.</div></div>' +
+        '<div class="field"><label>Platform *</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats[0] === p[0] ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">One platform per topic. MIRO AI will suggest related hashtags once the topic is created.</div></div>' +
         '<div class="modal-f" style="padding:14px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="ok">Start listening</button></div>';
       var $ = function (s) { return host.querySelector(s); };
       $('#n').oninput = function (e) { st.name = e.target.value; };
@@ -70,7 +70,7 @@
       $('#k').onkeydown = function (e) { if (e.key === 'Enter') add('#k', st.kw); }; $('#h').onkeydown = function (e) { if (e.key === 'Enter') add('#h', st.tags, '#'); };
       host.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { st.kw.splice(+b.dataset.k, 1); draw(); }; });
       host.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { st.tags.splice(+b.dataset.h, 1); draw(); }; });
-      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { var p = b.dataset.p, i = st.plats.indexOf(p); if (i > -1) st.plats.splice(i, 1); else st.plats.push(p); draw(); }; });
+      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { st.plats = [b.dataset.p]; draw(); }; });
       $('#c').onclick = m.close;
       $('#ok').onclick = function () {
         if (!st.name.trim() || !st.tags.length) { G5.toast('Add a topic name and at least one hashtag'); return; }

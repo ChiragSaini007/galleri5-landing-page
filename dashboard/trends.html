@@ -98,7 +98,7 @@
   }
 
   function openWizard() {
-    var st = { step: 1, name: '', brand: '', plat: G5.state.platform, cat: '', start: '', end: '', live: true, insights: true };
+    var st = { step: 1, name: '', brand: '', plat: G5.state.platform, cats: [], start: '', end: '', live: true, insights: true };
     var iso = function (d) { return new Date(d).toISOString().slice(0, 10); };
     st.start = iso(new Date(D.today.getTime() - 35 * 864e5)); st.end = iso(D.today);
     var m = G5.modal({ title: 'Create new Trends dashboard', size: 'wide', body: '<div id="tw"></div>', footer: false });
@@ -112,7 +112,7 @@
       } else {
         host.innerHTML = '<div class="field"><label>Dashboard name *</label><input id="nm" placeholder="e.g. Lumera | Beauty & Personal Care" value="' + esc(st.name) + '"></div>' +
           '<div class="row2"><div class="field"><label>Select / search brand *</label><input id="br" placeholder="Search or type a new brand" value="' + esc(st.brand) + '"></div><div class="field"><label>Select platform *</label><select id="pl"><option value="ig"' + (st.plat === 'ig' ? ' selected' : '') + '>Instagram</option><option value="yt"' + (st.plat === 'yt' ? ' selected' : '') + '>YouTube</option></select></div></div>' +
-          '<div class="field"><label>Category *</label><div class="hint">Choose one category. A dashboard covers a single category.</div><div class="cats">' + T.categories.map(function (c) { return '<button type="button" class="cat ' + (st.cat === c ? 'on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
+          '<div class="field"><label>Categories *</label><div class="hint">Choose up to 3 categories. Trends from all of them appear together.</div><div class="cats">' + T.categories.map(function (c) { return '<button type="button" class="cat ' + (st.cats.indexOf(c) > -1 ? 'on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
           '<div class="row2"><div class="field"><label>Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label>End date *</label><input type="date" id="ed" value="' + st.end + '"' + (st.live ? ' disabled' : '') + '></div></div>' +
           '<div class="li" style="border:0;padding:6px 0"><div class="b"><div class="t">Always up to date</div><div class="s">The end date follows the latest data.</div></div><label class="switch"><input type="checkbox" id="lv"' + (st.live ? ' checked' : '') + '><span></span></label></div>' +
           '<div class="li" style="border:0;padding:6px 0"><div class="b"><div class="t">Track insights</div><div class="s">Generate AI insights for this category and date range: opportunities, watch-outs and content angles.</div></div><label class="switch"><input type="checkbox" id="in"' + (st.insights ? ' checked' : '') + '><span></span></label></div>' +
@@ -120,15 +120,15 @@
         var $ = function (s) { return host.querySelector(s); };
         $('#nm').oninput = function (e) { st.name = e.target.value; }; $('#br').oninput = function (e) { st.brand = e.target.value; };
         $('#pl').onchange = function (e) { st.plat = e.target.value; };
-        host.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { st.cat = b.dataset.c; draw(); }; });
+        host.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { var c = b.dataset.c, i = st.cats.indexOf(c); if (i > -1) st.cats.splice(i, 1); else if (st.cats.length >= 3) { G5.toast('Pick up to 3 categories'); return; } else st.cats.push(c); draw(); }; });
         $('#sd').onchange = function (e) { st.start = e.target.value; }; $('#ed').onchange = function (e) { st.end = e.target.value; };
         $('#lv').onchange = function (e) { st.live = e.target.checked; draw(); }; $('#in').onchange = function (e) { st.insights = e.target.checked; };
         $('#c').onclick = m.close;
         $('#ok').onclick = function () {
           var brand = st.brand.trim() || 'Lumera';
-          if (!st.cat) { G5.toast('Choose a category'); return; }
+          if (!st.cats.length) { G5.toast('Choose at least one category'); return; }
           if (!st.start || (!st.live && (!st.end || st.end < st.start))) { G5.toast('Check your dates'); return; }
-          var d = { id: 'tr_u' + Date.now().toString(36), name: st.name.trim() || (brand + ' | ' + st.cat), brand: brand, handle: '@' + brand.toLowerCase().replace(/[^a-z]/g, ''), platform: st.plat, category: st.cat, start: new Date(st.start), end: st.live ? new Date(D.today.getTime() - 17 * 864e5) : new Date(st.end), upToDate: st.live, insights: st.insights, status: 'active', custom: true };
+          var d = { id: 'tr_u' + Date.now().toString(36), name: st.name.trim() || (brand + ' | ' + st.cats.join(' + ')), brand: brand, handle: '@' + brand.toLowerCase().replace(/[^a-z]/g, ''), platform: st.plat, category: st.cats.join(' + '), cats: st.cats.slice(), start: new Date(st.start), end: st.live ? new Date(D.today.getTime() - 17 * 864e5) : new Date(st.end), upToDate: st.live, insights: st.insights, status: 'active', custom: true };
           T.dashboards.unshift(d); T.persist(); m.close(); G5.toast('Trends dashboard created');
           if (st.plat !== G5.state.platform) G5.set({ platform: st.plat });
           location.hash = 'd=' + d.id;

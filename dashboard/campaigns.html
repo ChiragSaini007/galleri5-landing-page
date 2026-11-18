@@ -22,12 +22,12 @@
   var custom = G5.store.get('camps', []);
   custom.forEach(function (d) {
     if (D.campaigns.some(function (c) { return c.id === d.id; })) return;
-    var c = D.buildCampaign(d.name, { id: d.id, hashtags: d.hashtags, handles: d.handles, platforms: d.platforms, startAgo: d.startAgo, len: d.len, creators: 7, status: d.status });
+    var c = D.buildCampaign(d.name, { id: d.id, hashtags: d.hashtags, handles: d.handles, platforms: d.platforms, goalViews: d.goalViews, startAgo: d.startAgo, len: d.len, creators: 7, status: d.status });
     c.created = new Date(d.created); c.custom = true; c.log = (d.log || []).map(function (l) { return { t: new Date(l.t), text: l.text, who: l.who }; }).concat(c.log);
     D.campaigns.unshift(c);
   });
   function persist() {
-    G5.store.set('camps', D.campaigns.filter(function (c) { return c.custom; }).map(function (c) { return { id: c.id, name: c.name, hashtags: c.hashtags, handles: c.handles, platforms: c.platforms, startAgo: Math.round((D.today - c.start) / 864e5), len: Math.round((c.end - c.start) / 864e5), status: c.status, created: c.created, log: c.log.slice(0, 5).map(function (l) { return { t: l.t, text: l.text, who: l.who }; }) }; }));
+    G5.store.set('camps', D.campaigns.filter(function (c) { return c.custom; }).map(function (c) { return { id: c.id, name: c.name, hashtags: c.hashtags, handles: c.handles, platforms: c.platforms, goalViews: c.goalViews, startAgo: Math.round((D.today - c.start) / 864e5), len: Math.round((c.end - c.start) / 864e5), status: c.status, created: c.created, log: c.log.slice(0, 5).map(function (l) { return { t: l.t, text: l.text, who: l.who }; }) }; }));
   }
 
   /* metrics filtered by current platform */
@@ -75,7 +75,7 @@
 
   /* ---------- wizard ---------- */
   function openWizard(pre) {
-    var st = { step: 1, name: '', handles: ['@lumera.beauty'], tags: [], plats: ['ig', 'yt'], start: '', end: '' };
+    var st = { step: 1, name: '', handles: ['@lumera.beauty'], tags: [], plats: [G5.state.platform], target: '', start: '', end: '' };
     if (pre) { st.name = pre.name || ''; st.tags = pre.tags || []; }
     var t0 = new Date(D.today); var iso = function (d) { return d.toISOString().slice(0, 10); };
     st.start = iso(t0); var t1 = new Date(t0); t1.setDate(t1.getDate() + 21); st.end = iso(t1);
@@ -87,14 +87,16 @@
       host.innerHTML = '<div class="stepper"><i class="on"></i><i class="' + (s > 1 ? 'on' : '') + '"></i><i class="' + (s > 2 ? 'on' : '') + '"></i></div>' +
         (s === 1 ? '<h3 class="serif" style="font-size:22px;margin-bottom:6px">About the campaign</h3><p class="muted" style="margin-bottom:16px">A campaign dashboard tracks creator content in real time using the handles that post and the hashtags they use. You need two things: the handles and the hashtags.</p><div class="field"><label>Campaign name *</label><input id="nm" placeholder="e.g. Winter Glow Launch" value="' + esc(st.name) + '"></div><div class="grid g2"><div class="card" style="background:var(--surface-2)"><b>1 · Handles</b><p class="muted" style="margin-top:4px">Creators and brand accounts whose posts you want to track.</p></div><div class="card" style="background:var(--surface-2)"><b>2 · Hashtags</b><p class="muted" style="margin-top:4px">Tags or YouTube titles/descriptions they will use in their content.</p></div></div>' :
         s === 2 ? '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Handles and hashtags</h3><div class="field"><label>Handles *</label><div style="display:flex;gap:8px"><input id="hd" placeholder="@handle (Instagram) or YouTube channel"><button class="btn" id="hda">Add</button></div>' + chips(st.handles, 'h') + '</div><div class="field"><label>Hashtags *</label><div style="display:flex;gap:8px"><input id="tg" placeholder="#hashtag"><button class="btn" id="tga">Add</button></div>' + chips(st.tags, 't') + '<div class="hint">Tip: add 1–3 campaign-specific tags — avoid generic ones like #skincare.</div></div>' :
-        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Platforms and dates</h3><div class="field"><label>Platforms *</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats.indexOf(p[0]) > -1 ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div><div class="row2"><div class="field"><label>Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label>End date *</label><input type="date" id="ed" value="' + st.end + '"></div></div><div class="card" style="background:var(--surface-2)"><b>' + esc(st.name || 'Untitled') + '</b><div class="muted" style="margin-top:4px">' + st.handles.length + ' handle(s) · ' + st.tags.length + ' hashtag(s) · ' + st.plats.map(G5.platName).join(' + ') + '</div></div>') +
+        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Platforms and dates</h3><div class="field"><label>Platform *</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats[0] === p[0] ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">One platform per campaign. Run a second campaign for the other platform.</div></div><div class="field"><label>Campaign target *</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tv" type="number" min="1000" step="1000" placeholder="e.g. 5000000" value="' + (st.target || '') + '" style="max-width:200px">' + [['500K', 500000], ['1M', 1000000], ['5M', 5000000], ['10M', 10000000]].map(function (x) { return '<button type="button" class="tag ' + (+st.target === x[1] ? 'on' : '') + '" data-tv="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div><div class="hint">Total views you want this campaign to deliver. We track delivery, pace and cost per view against it.</div></div><div class="row2"><div class="field"><label>Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label>End date *</label><input type="date" id="ed" value="' + st.end + '"></div></div><div class="card" style="background:var(--surface-2)"><b>' + esc(st.name || 'Untitled') + '</b><div class="muted" style="margin-top:4px">' + st.handles.length + ' handle(s) · ' + st.tags.length + ' hashtag(s) · ' + st.plats.map(G5.platName).join(' + ') + '</div></div>') +
         '<div class="modal-f" style="padding:18px 0 0;border:0;margin-top:8px">' + (s > 1 ? '<button class="btn" id="bk">Back</button>' : '') + '<button class="btn primary" id="nx">' + (s === 3 ? 'Create campaign' : 'Continue') + '</button></div>';
       var $ = function (x) { return host.querySelector(x); };
       if ($('#nm')) $('#nm').oninput = function (e) { st.name = e.target.value; };
       var add = function (inp, arr, pre) { var v = $(inp).value.trim(); if (!v) return; if (pre && v[0] !== pre) v = pre + v.replace(/^[@#]/, ''); arr.push(v); draw(); };
       if ($('#hda')) { $('#hda').onclick = function () { add('#hd', st.handles, '@'); }; $('#hd').onkeydown = function (e) { if (e.key === 'Enter') add('#hd', st.handles, '@'); }; $('#tga').onclick = function () { add('#tg', st.tags, '#'); }; $('#tg').onkeydown = function (e) { if (e.key === 'Enter') add('#tg', st.tags, '#'); }; }
       host.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var kv = b.dataset.rm.split(':'); (kv[0] === 'h' ? st.handles : st.tags).splice(+kv[1], 1); draw(); }; });
-      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { var p = b.dataset.p, i = st.plats.indexOf(p); if (i > -1) st.plats.splice(i, 1); else st.plats.push(p); draw(); }; });
+      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { st.plats = [b.dataset.p]; draw(); }; });
+      host.querySelectorAll('[data-tv]').forEach(function (b) { b.onclick = function () { st.target = b.dataset.tv; draw(); }; });
+      if ($('#tv')) $('#tv').oninput = function (e) { st.target = e.target.value; };
       if ($('#sd')) { $('#sd').onchange = function (e) { st.start = e.target.value; }; $('#ed').onchange = function (e) { st.end = e.target.value; }; }
       if ($('#bk')) $('#bk').onclick = function () { st.step--; draw(); };
       $('#nx').onclick = function () {
@@ -102,9 +104,10 @@
         if (s === 2 && (!st.handles.length || !st.tags.length)) { G5.toast('Add at least one handle and one hashtag'); return; }
         if (s === 3) {
           if (!st.plats.length) { G5.toast('Select a platform'); return; }
+          if (!(+st.target >= 1000)) { G5.toast('Set a target: the total views you want to deliver (at least 1,000)'); return; }
           if (!st.start || !st.end || st.end < st.start) { G5.toast('Check your dates'); return; }
           var id = 'cmp_u' + Date.now().toString(36), sd = new Date(st.start), ed = new Date(st.end);
-          var c = D.buildCampaign(st.name.trim(), { id: id, hashtags: st.tags, handles: st.handles, platforms: st.plats, startAgo: Math.max(0, Math.round((D.today - sd) / 864e5)), len: Math.max(3, Math.round((ed - sd) / 864e5)), creators: 7, status: 'active' });
+          var c = D.buildCampaign(st.name.trim(), { id: id, hashtags: st.tags, handles: st.handles, platforms: st.plats, goalViews: Math.round(+st.target), startAgo: Math.max(0, Math.round((D.today - sd) / 864e5)), len: Math.max(3, Math.round((ed - sd) / 864e5)), creators: 7, status: 'active' });
           c.custom = true; c.created = new Date(); c.log = [{ t: new Date(), text: 'Campaign created', who: 'You' }];
           D.campaigns.unshift(c); persist(); m.close(); G5.toast('Campaign created — tracking started'); location.hash = 'c=' + id; return;
         }

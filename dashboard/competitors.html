@@ -58,8 +58,8 @@
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
     var names = D.rivals.map(function (r) { return r.name; });
-    G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on Instagram and YouTube. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
-      var id = 'cmpt_u' + Date.now().toString(36), c = D.buildCompetitor(D.brand.name + ' vs ' + names.join(', '), { id: id, platforms: ['ig', 'yt'], rivals: D.rivals, groups: [{ name: 'Core', tags: ['#serum', '#skincareindia'] }] });
+    G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on ' + G5.platName(G5.state.platform) + '. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
+      var id = 'cmpt_u' + Date.now().toString(36), c = D.buildCompetitor(D.brand.name + ' vs ' + names.join(', '), { id: id, platforms: [G5.state.platform], rivals: D.rivals, groups: [{ name: 'Core', tags: ['#serum', '#skincareindia'] }] });
       c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); G5.toast('Competitor dashboard created'); location.hash = 'd=' + id; } });
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.table('#tbl', [
@@ -85,12 +85,12 @@
   }
 
   function openWizard() {
-    var st = { name: '', rivals: ['Auréa', 'Nuvo Skin'], plat: 'both', groups: [{ name: 'Core', tags: ['#serum'] }] };
+    var st = { name: '', rivals: ['Auréa', 'Nuvo Skin'], plat: G5.state.platform, groups: [{ name: 'Core', tags: ['#serum'] }] };
     var m = G5.modal({ title: 'Create new competitor dashboard', size: 'wide', body: '<div id="cw"></div>', footer: false });
     var host = m.body.querySelector('#cw');
     function draw() {
       host.innerHTML = '<div class="field"><label>Dashboard name *</label><input id="n" placeholder="e.g. Lumera vs the serum set" value="' + esc(st.name) + '"></div>' +
-        '<div class="row2"><div class="field"><label>Your brand *</label><select><option>Lumera</option></select></div><div class="field"><label>Platform *</label><select id="p"><option value="both"' + (st.plat === 'both' ? ' selected' : '') + '>Instagram + YouTube</option><option value="ig"' + (st.plat === 'ig' ? ' selected' : '') + '>Instagram</option><option value="yt"' + (st.plat === 'yt' ? ' selected' : '') + '>YouTube</option></select></div></div>' +
+        '<div class="row2"><div class="field"><label>Your brand *</label><select><option>Lumera</option></select></div><div class="field"><label>Platform *</label><select id="p"><option value="ig"' + (st.plat === 'ig' ? ' selected' : '') + '>Instagram</option><option value="yt"' + (st.plat === 'yt' ? ' selected' : '') + '>YouTube</option></select></div></div>' +
         '<div class="field"><label>Competitors to track *</label><div class="tags">' + D.rivals.map(function (r) { return '<button type="button" class="tag ' + (st.rivals.indexOf(r.name) > -1 ? 'on' : '') + '" data-r="' + esc(r.name) + '">' + esc(r.name) + '</button>'; }).join('') + '</div></div>' +
         '<div class="field"><label>Groups — hashtags or handles *</label>' + st.groups.map(function (g, i) { return '<div class="card" style="background:var(--surface-2);margin-bottom:8px"><div class="row2"><input data-gn="' + i + '" value="' + esc(g.name) + '" placeholder="Group name"><div style="display:flex;gap:8px"><input data-gi="' + i + '" placeholder="#hashtag or @handle"><button class="btn" data-ga="' + i + '">Add</button></div></div><div class="tags" style="margin-top:8px">' + g.tags.map(function (t, j) { return '<span class="tag">' + esc(t) + '<button data-gr="' + i + ':' + j + '">×</button></span>'; }).join('') + '</div></div>'; }).join('') + '<button class="btn sm" id="ng">' + G5.ico('plus') + 'New group</button></div>' +
         '<div class="modal-f" style="padding:14px 0 0;border:0"><button class="btn" id="c">Cancel</button><button class="btn primary" id="ok">Create dashboard</button></div>';
