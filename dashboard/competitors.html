@@ -57,6 +57,10 @@
       '<p class="muted" style="margin-top:12px;font-size:12.5px">Share of voice is calculated on ' + G5.platName(P) + ' only.' + (other ? ' ' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.' : '') + '</p>';
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
+    var names = D.rivals.map(function (r) { return r.name; });
+    G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on Instagram and YouTube. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
+      var id = 'cmpt_u' + Date.now().toString(36), c = D.buildCompetitor(D.brand.name + ' vs ' + names.join(', '), { id: id, platforms: ['ig', 'yt'], rivals: D.rivals, groups: [{ name: 'Core', tags: ['#serum', '#skincareindia'] }] });
+      c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); G5.toast('Competitor dashboard created'); location.hash = 'd=' + id; } });
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.table('#tbl', [
       { key: 'name', label: 'Name', val: function (c) { return c.name; }, render: function (c) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('chart').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(c.name) + '</b><small>' + c.groups.length + ' groups · ' + c.groups.reduce(function (s, g) { return s + g.tags.length; }, 0) + ' handles/hashtags</small></div></div>'; } },
@@ -226,6 +230,27 @@
       G5.$('#ng', gr).onclick = function () { c.groups.push({ name: 'Group ' + (c.groups.length + 1), tags: [] }); redo(); };
     }
   }
+
+
+  /* ---------- What to do this week ---------- */
+  var _ovComp = tOverview;
+  tOverview = function (b, c) {
+    _ovComp.apply(this, arguments);
+    try {
+      var host = b.parentNode, go = function (t) { dtab = t; renderDetail(host, c.id); G5.wire(host); };
+      var S = stats(c), you = S[0], rv = S.slice(1), rank = S.slice().sort(function (a, z) { return z.sov - a.sov; }), lead = rank[0];
+      var avgER = G5.avg(rv.map(function (x) { return x.er; })), avgPW = G5.avg(rv.map(function (x) { return x.perWeek; })), items = [];
+      items.push(lead !== you ? { t: 'Close the gap on ' + esc(lead.b.name), why: '<b>' + esc(lead.b.name) + '</b> holds ' + F.pct(lead.sov) + ' share of voice against your ' + F.pct(you.sov) + '. See what they publish and who they work with.', btn: { label: 'See their content', fn: function () { go('content'); } } }
+        : { t: 'Defend your lead', why: 'You hold <b>' + F.pct(you.sov) + '</b> of voice, ahead of ' + esc(rank[1].b.name) + ' (' + F.pct(rank[1].sov) + ').', btn: { label: 'See rival creators', fn: function () { go('creators'); } } });
+      var seen = {}, tops = []; rv.forEach(function (x) { (x.b.top || []).forEach(function (t) { if (!seen[t.id] && D.cById[t.id]) { seen[t.id] = 1; tops.push(t); } }); });
+      tops.sort(function (a, z) { return z.views - a.views; }); var t3 = tops.slice(0, 3);
+      if (t3.length) items.push({ t: 'Shortlist the creators your rivals rely on', why: t3.map(function (t) { return '<b>' + esc(D.cById[t.id].name) + '</b>'; }).join(', ') + ' lead rival creator content with ' + F.n(t3.reduce(function (s, t) { return s + t.views; }, 0)) + ' views between them.', btn: { label: 'Add ' + t3.length + ' to shortlist', fn: function () { G5.shortlist(t3.map(function (t) { return t.id; }), 'Rival creators'); } } });
+      items.push(you.er < avgER ? { t: 'Lift your engagement rate', why: 'Yours is <b>' + F.pct(you.er, 2) + '</b> against a rival average of ' + F.pct(avgER, 2) + '. Study the rival posts that out-engage yours.', btn: { label: 'See top rival posts', fn: function () { go('content'); } } }
+        : you.perWeek < avgPW ? { t: 'Post more often', why: 'Rivals publish <b>' + avgPW.toFixed(1) + '</b> times a week against your ' + you.perWeek.toFixed(1) + '. Your engagement rate is already higher, so more volume should pay off.', btn: { label: 'Open Brand Dashboard', href: 'index.html' } }
+        : { t: 'Keep your edge', why: 'Your engagement (' + F.pct(you.er, 2) + ') and cadence both match or beat rivals. Watch for new rival launches.', btn: { label: 'See campaign teardowns', fn: function () { go('campaigns'); } } });
+      G5.actionStrip(b, items);
+    } catch (e) { if (window.console) console.warn('actions', e); }
+  };
 
   function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
   G5.mount({ page: 'competitors', title: 'Competitor Insights', exportTemplate: 'competitor', render: render });

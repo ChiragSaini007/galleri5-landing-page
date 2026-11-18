@@ -38,6 +38,10 @@
       '<div class="kpis">' + G5.kpi({ label: 'Topics tracked', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Fastest growing topic', value: esc(all[0].t.name), note: F.delta(all[0].v.d) + ' volume' }) + G5.kpi({ label: 'Hottest theme', value: esc(risers[0].h.name), note: '+' + risers[0].h.growth + '% in ' + esc(risers[0].t.name), alert: 'theme_rise' }) + G5.kpi({ label: 'Most active city', value: mine[0] ? esc(mine[0].geo[0].city) : '—', note: 'largest share of conversation' }) + '</div>' +
       '<div class="card flush" style="margin-top:20px"><div id="tbl"></div></div>';
     G5.$('#new').onclick = openWizard;
+    G5.quickStart(G5.$('#tbl').parentNode, { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on Instagram and YouTube and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
+      var id = 'top_u' + Date.now().toString(36), nm = 'Vitamin C serum';
+      var tp = D.buildTopic(nm, { id: id, hashtags: ['#vitamincserum', '#vitaminc', '#skincare'], keywords: ['vitamin c', 'vitamin c serum'], platforms: ['ig', 'yt'], themes: ['Vitamin C', 'Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes'], ai: nm + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
+      tp.custom = true; tp.created = new Date(); D.topics.unshift(tp); persist(); G5.toast('Listening started'); location.hash = 't=' + id; } });
     G5.table('#tbl', [
       { key: 'name', label: 'Topic', val: function (t) { return t.name; }, render: function (t) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('ear').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(t.name) + '</b><small>' + t.hashtags.slice(0, 3).join(' ') + '</small></div></div>'; } },
       { key: 'pl', label: 'Tracked on', sort: false, render: function (t) { return t.platforms.map(function (p) { return G5.platPill(p); }).join(' '); } },
@@ -159,6 +163,22 @@
     G5.$('#sv').onclick = function () { t.name = G5.$('#n').value || t.name; persist(); G5.toast('Saved'); };
     G5.$('#dl').onclick = function () { G5.confirm('Delete this topic?', function () { D.topics.splice(D.topics.indexOf(t), 1); persist(); location.hash = ''; }, 'Delete'); };
   }
+
+
+  /* ---------- What to do this week ---------- */
+  var _ovTop = tOverview;
+  tOverview = function (b, t) {
+    _ovTop.apply(this, arguments);
+    try {
+      var host = b.parentNode, go = function (tb) { dtab = tb; renderDetail(host, t.id); G5.wire(host); }, items = [];
+      var rising = t.themes.slice().sort(function (a, z) { return z.growth - a.growth; })[0], rows = handleRows(t).filter(function (h) { return D.cById[h.id]; }), low = t.themes.slice().sort(function (a, z) { return a.sentiment - z.sentiment; })[0];
+      if (rising) items.push({ t: 'Create content on “' + esc(rising.name) + '”', why: 'Fastest-growing theme in <b>' + esc(t.name) + '</b>: <b>' + (rising.growth >= 0 ? '+' : '') + rising.growth + '%</b> and ' + rising.share + '% of the conversation.', btn: { label: 'Start a campaign', href: G5.campaignUrl(D.brand.name + ' × ' + rising.name, t.hashtags) } });
+      var top = rows.slice(0, 3).map(function (h) { return h.id; });
+      if (top.length) items.push({ t: 'Partner with the loudest voices', why: top.map(function (i) { return '<b>' + esc(D.cById[i].name) + '</b>'; }).join(', ') + ' own the most engagement on this topic.', btn: { label: 'Add ' + top.length + ' to shortlist', fn: function () { G5.shortlist(top, t.name + ' voices'); } } });
+      if (low) items.push({ t: 'Be ready for “' + esc(low.name) + '” questions', why: 'This theme has the weakest sentiment (<b>' + low.sentiment + '%</b> positive). Prepare an answer before it grows.', btn: { label: 'See sentiment', fn: function () { go('audience'); } } });
+      G5.actionStrip(b, items);
+    } catch (e) { if (window.console) console.warn('actions', e); }
+  };
 
   function render(host) { var id = G5.qs().t; if (id) renderDetail(host, id); else renderList(host); }
   G5.mount({ page: 'topics', title: 'Topic Insights', exportTemplate: 'topic', render: render });

@@ -326,3 +326,17 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:16px 0}
 .cta-card:hover{border-color:var(--accent)}
 .cta-card .plus{width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
 .cta-card .plus svg{width:24px;height:24px}
+
+/* decision strip, benchmarks, goal tag, quick start */
+.acts{margin:0 0 18px}.acts-h{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.acts-h h3{font-size:16px}.acts-h .muted{font-size:12.5px}
+.acts-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.act{display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.act .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:13px;display:grid;place-items:center}
+.act .t{font-weight:600;font-size:14px;line-height:1.35}.act .w{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:4px}.act .w b{color:var(--text)}.act .a{margin-top:10px}
+.kpi .bm{font-size:11.5px;color:var(--muted);margin-top:3px}.kpi .bm .pos{color:var(--pos)}.kpi .bm .neg{color:var(--neg)}
+.kpi .gtag{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:10px;padding:1px 7px;margin-right:auto;margin-left:6px}
+.kpi.goal{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.goalline{margin:0 0 10px;font-size:14px;color:var(--muted)}.goalline b{color:var(--text)}
+.quick{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-top:12px}
+.quick .qt{font-weight:600}.quick .qs{color:var(--muted);font-size:13px;margin-top:2px}
+@media (max-width:1180px){.acts-g{grid-template-columns:1fr}}

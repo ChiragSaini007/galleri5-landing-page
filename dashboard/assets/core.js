@@ -191,10 +191,48 @@
 
   G.kpi = function (o) {
     var d = o.delta, dc = d == null ? '' : (o.invert ? (d <= 0 ? 'pos' : 'neg') : (d >= 0 ? 'pos' : 'neg'));
-    return '<div class="kpi"><div class="l"><span>' + o.label + '</span>' + (o.alert ? '<button class="bell" title="Set alert" data-alert="' + o.alert + '">' + G.ico('bell') + '</button>' : '') + '</div><div class="v">' + o.value + '</div>' +
+    return '<div class="kpi' + (o.tag ? ' goal' : '') + '"><div class="l"><span>' + o.label + '</span>' + (o.tag ? '<span class="gtag">' + o.tag + '</span>' : '') + (o.alert ? '<button class="bell" title="Set alert" data-alert="' + o.alert + '">' + G.ico('bell') + '</button>' : '') + '</div><div class="v">' + o.value + '</div>' +
       '<div class="d ' + dc + '">' + (d == null ? '<span class="muted">' + (o.note || '') + '</span>' : F.delta(d) + ' <span class="muted" style="font-weight:500">vs prev ' + G.state.range + 'd</span>') + '</div>' +
+      (o.bench ? '<div class="bm" title="Category median: the typical value for brands in your category on this platform (a Galleri5 estimate).">' + o.bench + '</div>' : '') +
       (o.spark ? '<div class="sp">' + G.chart.spark(o.spark, G.color(G.state.platform)) + '</div>' : '') + '</div>';
   };
+
+  /* ---------- category medians (estimates) + “vs median” helper ---------- */
+  G.bench = { ig: { er: 3.4, sent: 52, perWeek: 4.2, growth: .9, views: 38000 }, yt: { er: 2.8, sent: 47, perWeek: 1.6, growth: .6, views: 24000 } };
+  G.vsMedian = function (v, med, fmt, invert) {
+    var up = v >= med, good = invert ? !up : up;
+    return '<span class="' + (good ? 'pos' : 'neg') + '">' + (up ? '▲' : '▼') + '</span> vs category median ' + fmt(med);
+  };
+
+  /* ---------- creator shortlist handoff (shares the Creator Discovery “lists” store) ---------- */
+  G.shortlist = function (ids, name) {
+    var ls = G.store.get('lists', {}) || {}, l = ls[name] = ls[name] || { ids: [], t: Date.now() }, added = 0;
+    ids.forEach(function (i) { if (l.ids.indexOf(i) < 0) { l.ids.push(i); added++; } });
+    G.store.set('lists', ls);
+    G.toast(added ? 'Added ' + added + ' creator' + (added > 1 ? 's' : '') + ' to “' + name + '” — find it under Creator Discovery › Creator lists' : 'Those creators are already on “' + name + '”');
+    return l;
+  };
+
+  /* ---------- “What to do this week”: top 3 moves, each with its evidence and a next step ---------- */
+  G.actionStrip = function (root, items) {
+    items = (items || []).filter(Boolean).slice(0, 3); if (!root || !items.length) return;
+    var prev = root.querySelector('.acts'); if (prev) prev.parentNode.removeChild(prev);
+    var html = '<div class="acts"><div class="acts-h"><h3>What to do this week</h3><span class="muted">Your top ' + items.length + ' moves, with the evidence behind each</span></div><div class="acts-g">' +
+      items.map(function (it, i) {
+        var b = it.btn ? (it.btn.href ? '<a class="btn sm primary" href="' + it.btn.href + '">' + it.btn.label + '</a>' : '<button class="btn sm primary" data-act="' + i + '">' + it.btn.label + '</button>') : '';
+        return '<div class="act"><div class="n">' + (i + 1) + '</div><div class="b"><div class="t">' + it.t + '</div><div class="w">' + it.why + '</div>' + (b ? '<div class="a">' + b + '</div>' : '') + '</div></div>';
+      }).join('') + '</div></div>';
+    var ai = root.querySelector('.ai'); if (ai) ai.insertAdjacentHTML('afterend', html); else root.insertAdjacentHTML('afterbegin', html);
+    G.$$('.acts [data-act]', root).forEach(function (b) { b.onclick = function () { items[+b.dataset.act].btn.fn(); }; });
+  };
+  /* URL that pre-fills the Campaign Insights wizard */
+  /* one-click “quick start” card: smart defaults so a first dashboard shows value before any configuration */
+  G.quickStart = function (before, o) {
+    if (!before) return;
+    before.insertAdjacentHTML('beforebegin', '<div class="quick"><div><div class="qt">' + o.t + '</div><div class="qs">' + o.s + '</div></div><button class="btn primary" id="qk">' + o.label + '</button></div>');
+    G.$('#qk').onclick = o.fn;
+  };
+  G.campaignUrl = function (name, tags) { return 'campaigns.html#new=1&name=' + encodeURIComponent(name) + '&tags=' + encodeURIComponent((tags || []).join(',')); };
   G.avatar = function (c, cls) { return '<div class="av ' + (cls || '') + '" style="background:' + c.tone + '">' + F.initials(c.name) + '</div>'; };
 
   /* wire any [data-alert] / [data-export] / [data-merlin] in a root */

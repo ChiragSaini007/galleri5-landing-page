@@ -81,6 +81,9 @@
       '<div class="card flush"><div id="tbl"></div></div>' + (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '');
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
+    G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' | Beauty & Personal Care', s: 'One click. We build a live trends analysis for your category on ' + G5.platName(G5.state.platform) + ' with insights on. Change the category or dates anytime.', label: 'Create with suggested setup', fn: function () {
+      var brand = D.brand.name, d = { id: 'tr_u' + Date.now().toString(36), name: brand + ' | Beauty & Personal Care', brand: brand, handle: '@' + brand.toLowerCase().replace(/[^a-z]/g, ''), platform: G5.state.platform, category: 'Beauty & Personal Care', start: new Date(D.today.getTime() - 35 * 864e5), end: new Date(D.today.getTime() - 17 * 864e5), upToDate: true, insights: true, status: 'active', custom: true };
+      T.dashboards.unshift(d); T.persist(); G5.toast('Trends dashboard created'); location.hash = 'd=' + d.id; } });
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.table('#tbl', [
       { key: 'name', label: 'Name', val: function (d) { return d.name; }, render: function (d) { return '<div class="who">' + initial(d.brand) + '<div><b>' + esc(d.name) + '</b><small>' + esc(d.handle) + '</small></div></div>'; } },
@@ -308,6 +311,24 @@
       '<div class="card"><div class="card-h"><h3>Content angles</h3></div><ul style="margin-left:18px">' + ai.angles.map(function (a) { return '<li style="margin:7px 0">' + esc(a) + '</li>'; }).join('') + '</ul></div></div>';
     G5.$('#regen', b).onclick = function () { aiVar++; renderDetail(G5.$('#content'), cur.dash.id); G5.wire(G5.$('#content')); G5.toast('Regenerated angles'); };
   }
+
+
+  /* ---------- What to do this week ---------- */
+  var _ovTr = tOverview;
+  tOverview = function (b, ai) {
+    _ovTr.apply(this, arguments);
+    try {
+      var v = view(), opp = v.filter(function (t) { return t.stage !== 'Dormant' && t.stage !== 'Decelerating'; }).sort(function (a, z) { return z.score - a.score; }), items = [];
+      var tagOf = function (n) { return '#' + n.replace(/[^A-Za-z0-9]/g, ''); };
+      if (opp[0]) { var t0 = opp[0]; items.push({ t: 'Join “' + esc(t0.name) + '”', why: '<b>' + esc(t0.stage) + '</b> trend with an opportunity score of <b>' + t0.score + '</b>' + (t0.wow != null ? ', posts ' + (t0.wow >= 0 ? '+' : '') + t0.wow + '% week on week' : '') + '. Early joiners get the most reach.', btn: { label: 'Start a campaign on it', href: G5.campaignUrl(D.brand.name + ' × ' + t0.name, [tagOf(t0.name)]) } });
+        var ids = (t0.topCreators || []).filter(function (i) { return D.cById[i]; }).slice(0, 5);
+        if (ids.length) items.push({ t: 'Brief the creators already driving it', why: ids.slice(0, 3).map(function (i) { return '<b>' + esc(D.cById[i].name) + '</b>'; }).join(', ') + ' are leading “' + esc(t0.name) + '” right now.', btn: { label: 'Add ' + ids.length + ' to shortlist', fn: function () { G5.shortlist(ids, 'Trend creators'); } } }); }
+      var cool = v.filter(function (t) { return t.stage === 'Decelerating' || t.stage === 'Dormant'; });
+      if (cool.length) items.push({ t: 'Stop chasing ' + cool.length + ' cooling trend' + (cool.length > 1 ? 's' : ''), why: cool.slice(0, 3).map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + ' are losing momentum. Move that effort to rising trends.' });
+      else if (opp[1]) items.push({ t: 'Ride “' + esc(opp[1].name) + '” next', why: 'Opportunity score <b>' + opp[1].score + '</b>, ' + esc(opp[1].stage).toLowerCase() + '.', btn: { label: 'Start a campaign on it', href: G5.campaignUrl(D.brand.name + ' × ' + opp[1].name, [tagOf(opp[1].name)]) } });
+      G5.actionStrip(b, items);
+    } catch (e) { if (window.console) console.warn('actions', e); }
+  };
 
   function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
   G5.mount({ page: 'trends', title: 'Trend Insights', exportTemplate: 'trends', hideRange: true, render: render });

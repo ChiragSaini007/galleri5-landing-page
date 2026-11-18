@@ -23,8 +23,9 @@
 <div id="app"></div>
 <script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
-/* Brand Dashboard — uses ONLY the brand's own channel data (D.brand). It never reads campaigns, competitors,
-   topics, trends or creator data. Other dashboards are cross-sold by link only. */
+/* Brand Dashboard — built on the brand's own channel data (D.brand). The Top creators and Competitors tabs add a
+   light, brand-scoped view (creators posting about the brand); competitors, campaigns, topics and
+   trends are cross-sold by link only. */
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc, metric = 'views';
   var MET = { views: 'Views', engagements: 'Engagements', reach: 'Reach' };
@@ -59,111 +60,318 @@
     return { text: text, recs: recs, perWeek: perWeek, last: last, best: best, top: top };
   }
 
-  /* ---------- brand dashboard ---------- */
+  /* ---------- brand dashboard (tabbed, same shell as the other reports) ---------- */
+  var tab = 'overview', postMetric = 'views', lastBrandId = null;
+  var TABS = [['overview', 'Overview', 'home'], ['content', 'Content', 'eye'], ['audience', 'Audience', 'users'], ['sentiment', 'Sentiment', 'spark'], ['creators', 'Top creators', 'trophy'], ['settings', 'Settings', 'settings']];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function seeded(k) { return D.mulberry(D.hash(k)); }
+  function clamp(v, a, z) { return Math.max(a, Math.min(z, v)); }
+  function csvBtn(id) { return '<button class="btn sm" data-csv="' + id + '">' + G5.ico('download') + 'CSV</button>'; }
+  function wireCsv(root) { G5.$$('[data-csv]', root).forEach(function (b) { b.onclick = function () { var h = root.querySelector('#' + b.dataset.csv); if (h && h._rows) G5.csv(b.dataset.csv + '-' + D.brand.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), h._cols, h._rows); }; }); }
+  function aiBox(label, html) { return '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + label + '</div><p>' + html + '</p></div>'; }
+
+  /* ----- own-channel sentiment (seeded from the brand's own pos/neg series) ----- */
+  function sentimentData(X) {
+    var r = seeded('sent:' + D.brand.name + X.P), j = function () { return .85 + r() * .3; };
+    var pos = G5.avg(G5.ser(D.brand.daily, 'pos').data), neg = G5.avg(G5.ser(D.brand.daily, 'neg').data), neu = Math.max(0, 100 - pos - neg);
+    var emo = [['Joy', pos * .42 * j(), 'pos'], ['Trust', pos * .30 * j(), 'pos'], ['Excitement', pos * .28 * j(), 'pos'], ['Disappointment', neg * .42 * j(), 'neg'], ['Frustration', neg * .35 * j(), 'neg'], ['Concern', neg * .23 * j(), 'neg'], ['Neutral / curious', neu, '']];
+    var tot = emo.reduce(function (s, e) { return s + e[1]; }, 0) || 1; emo = emo.map(function (e) { return { label: e[0], value: +(e[1] / tot * 100).toFixed(1), cls: e[2] }; });
+    var comments = X.posts.reduce(function (s, p) { return s + p.comments; }, 0);
+    function themes(pool, kind, lo, hi) {
+      return D.shuffle(pool, r).slice(0, 4).map(function (t) { var sh = Math.round(lo + r() * (hi - lo)); return { theme: t, kind: kind, share: sh, mentions: Math.round(Math.max(60, comments) * sh / 100 * (.6 + r() * .6)), delta: +((r() - .45) * 8).toFixed(1) }; }).sort(function (a, z) { return z.share - a.share; });
+    }
+    var loved = themes(['Texture / feel', 'Visible results', 'Packaging', 'Fragrance', 'Value for money', 'Customer care'], 'Loved', 55, 86);
+    var crit = themes(['Price', 'Sensitive skin', 'Availability', 'Delivery delays', 'Breakouts', 'Size / quantity'], 'Criticised', 18, 62);
+    var avgER = G5.avg(X.fm.map(function (f) { return f.er; })) || 0;
+    var byFmt = X.fm.map(function (f) { var s = Math.round(clamp(X.b.sent.value + (f.er - avgER) * 4 + (r() - .5) * 6, 20, 95)); return { format: f.format, posts: f.posts, er: f.er, sent: s }; });
+    var prods = ['Hero serum', 'Sunscreen SPF 50', 'Moisturiser', 'Cleanser', 'Lip balm'].map(function (p) { return { product: p, mentions: Math.round(Math.max(80, comments) * (.04 + r() * .16)), sent: Math.round(35 + r() * 53), delta: +((r() - .4) * 9).toFixed(1) }; }).sort(function (a, z) { return z.mentions - a.mentions; });
+    var users = ['skin.diaries', 'priya_m', 'glow.with.rhea', 'the_minimalist_kid', 'aarav.k', 'neha.reviews', 'dailydew', 'sana.beauty'];
+    var T = { pos: ['The {t} is unreal — {b} is my holy grail now', 'Switched to {b} three months ago and my skin has never looked better', 'Packaging is gorgeous and it actually works', 'Honestly the best launch from {b} this year'], neg: ['Love it but the price keeps going up', 'Broke me out within a week, careful if you have sensitive skin', 'Out of stock again? Please fix availability', 'Delivery took 12 days, not okay'] };
+    function mk(kind) { return D.shuffle(T[kind], r).slice(0, 4).map(function (t, i) { var p = X.posts.length ? X.posts[Math.floor(r() * X.posts.length)] : null; return { text: t.replace('{b}', D.brand.name).replace('{t}', 'texture'), user: '@' + users[Math.floor(r() * users.length)], likes: Math.round(40 + r() * 1800), on: p ? p.title : 'Recent post' }; }).sort(function (a, z) { return z.likes - a.likes; }); }
+    return { pos: pos, neg: neg, neu: neu, emo: emo, comments: comments, loved: loved, crit: crit, themes: loved.concat(crit), byFmt: byFmt, prods: prods, cPos: mk('pos'), cNeg: mk('neg'), response: Math.round(52 + r() * 40) };
+  }
+
+  /* ----- creators who talk about the brand (drawn from the Creator Discovery pool, seeded per brand) ----- */
+  function creatorsData(X) {
+    var P = X.P, r = seeded('cr:' + D.brand.name + P), f = G5.state.range / 30;
+    var pool = D.creators.filter(function (c) { return P === 'ig' ? c.ig : c.yt_; });
+    return D.shuffle(pool, r).slice(0, 12).map(function (c) {
+      var pl = P === 'ig' ? c.ig : c.yt_, fol = P === 'ig' ? pl.followers : pl.subs, posts = Math.max(1, Math.round((1 + Math.floor(r() * 7)) * f));
+      var views = Math.round(pl.avgViews * posts * (.7 + r() * .7)), er = +(pl.er * (.8 + r() * .4)).toFixed(2);
+      return { c: c, name: c.name, handle: P === 'ig' ? c.handle : c.yt, followers: fol, posts: posts, views: views, er: er, sent: Math.round(60 + r() * 32), paid: c.paidShare, value: Math.round(views * .22 / 1000) * 1000, genre: c.genres[0] };
+    }).sort(function (a, z) { return z.views - a.views; });
+  }
+
   function renderBrand(host, def) {
     activate(def);
+    if (lastBrandId !== def.id) { tab = 'overview'; lastBrandId = def.id; }
     var P = G5.state.platform, isYT = P === 'yt', pn = G5.platName(P);
     var b = { views: G5.brandAgg('views'), eng: G5.brandAgg('engagements'), er: G5.brandAgg('er'), reach: G5.brandAgg('reach'), sent: G5.brandAgg('sent') };
     var posts = ownPosts(), fm = fmtAgg(posts), tags = tagAgg(posts), S = insights(b, posts, fm), H = health(b);
     var fg = G5.sum(G5.ser(D.brand.daily, 'followers').data);
     var wh = isYT ? G5.agg(D.brand.daily, 'watch', ['yt']) : null, avd = isYT ? (wh.value * 3600 / Math.max(b.views.value, 1)) : 0;
     var hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    var audience = D.brand.audience[P];
-    var base = isYT ? D.brand.followers.yt : D.brand.followers.ig;
+    var X = { def: def, P: P, isYT: isYT, pn: pn, b: b, posts: posts, fm: fm, tags: tags, S: S, H: H, fg: fg, wh: wh, avd: avd, base: isYT ? D.brand.followers.yt : D.brand.followers.ig, audience: D.brand.audience[P], host: host, def2: def };
+    X.sd = sentimentData(X); X.cr = creatorsData(X); X.biz = bizData(X);
 
+    host.innerHTML = '<div class="crumbs"><a href="index.html" style="text-decoration:underline">Brand dashboards</a> › ' + esc(D.brand.name) + '</div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1>' + greet + ', ' + esc(D.brand.name) + ' team</h1><p>Here’s how your own ' + pn + ' channel is doing — what changed, what needs you, and what to do next.</p><div class="tags" style="margin-top:10px"><span class="tag">' + esc(def.category) + '</span>' + G5.platPill(P) + '<span class="tag">' + esc(P === 'ig' ? def.handle : (def.yt || D.brand.ytHandle)) + '</span></div></div>' +
+      '<div class="actions"><button class="btn" data-alert="sent_drop">' + G5.ico('bell') + 'Set alert</button><button class="btn primary" data-export="pulse">' + G5.ico('download') + 'Export weekly pulse</button></div></div>' +
+      '<div class="tabs">' + TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div><div id="dbody"></div>';
+    var go = function (t) { tab = t; renderBrand(host, def); G5.wire(host); window.scrollTo(0, 0); };
+    X.go = go;
+    G5.$$('.tabs [data-t]', host).forEach(function (bt) { bt.onclick = function () { go(bt.dataset.t); }; });
+    var body = host.querySelector('#dbody');
+    ({ overview: tOverview, content: tContent, audience: tAudience, sentiment: tSentiment, creators: tCreators, settings: tSettings })[tab](body, X);
+    wireCsv(body);
+    G5.$$('[data-goto]', body).forEach(function (el) { el.onclick = function () { go(el.dataset.goto); }; });
+  }
+
+  /* ----- Overview ----- */
+  function tOverview(body, X) {
+    var b = X.b, S = X.S, P = X.P, pn = X.pn, posts = X.posts, fm = X.fm, host = X.host, def = X.def, sd = X.sd;
     var attention = [];
-    if (S.last != null && S.last >= 4) attention.push({ ic: 'warning', t: 'No ' + pn + ' post in ' + S.last + ' days', s: 'Your usual cadence is ' + S.perWeek.toFixed(1) + ' posts a week. A gap this long usually dents reach.', href: null });
+    if (S.last != null && S.last >= 4) attention.push({ ic: 'warning', t: 'No ' + pn + ' post in ' + S.last + ' days', s: 'Your usual cadence is ' + S.perWeek.toFixed(1) + ' posts a week. A gap this long usually dents reach.' });
     if (b.er.diff < -.05) attention.push({ ic: 'warning', t: 'Engagement rate down ' + Math.abs(b.er.diff).toFixed(2) + ' pts', s: 'Compared with the previous ' + G5.state.range + ' days.' });
     if (b.sent.diff < -1.5) attention.push({ ic: 'critical', t: 'Net sentiment down ' + Math.abs(b.sent.diff).toFixed(1) + ' pts', s: 'Read the latest comments and reply to the top concerns.' });
     if (S.best && S.top && S.best.format !== S.top.format) attention.push({ ic: 'info', t: S.best.format + 's out-engage ' + S.top.format + 's', s: 'Only ' + Math.round(S.best.posts / Math.max(posts.length, 1) * 100) + '% of your posts are ' + S.best.format + 's.' });
     attention.push({ ic: 'info', t: 'Post inside your best window', s: 'Sat–Sun 8–10 PM IST earns about 1.3× the average views.' });
+    var topC = X.cr[0];
+    var worstTheme = sd.crit[0];
 
-    host.innerHTML = G5.head({ crumbs: '<a href="index.html" style="text-decoration:underline">Brand dashboards</a> › ' + esc(D.brand.name), title: greet + ', ' + esc(D.brand.name) + ' team', sub: 'Here’s how your own ' + pn + ' channel is doing — what changed, what needs you, and what to do next.',
-      actions: '<button class="btn" data-alert="sent_drop">' + G5.ico('bell') + 'Set alert</button><button class="btn primary" data-export="pulse">' + G5.ico('download') + 'Export weekly pulse</button>' }) +
-
-      '<div class="ai"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Merlin briefing · ' + pn + ' · last ' + G5.state.range + ' days</div>' +
-      '<div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + (H * 10) + '"><b class="num">' + H.toFixed(1) + '</b></div><small class="muted" style="font-weight:600" data-metric="health">Brand health /10</small></div>' +
-      '<div style="flex:1;min-width:280px"><p>' + S.text + '</p><ul>' + S.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ul>' +
+    body.innerHTML = '<div class="ai"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Merlin briefing · ' + pn + ' · last ' + G5.state.range + ' days</div>' +
+      '<div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + (X.H * 10) + '"><b class="num">' + X.H.toFixed(1) + '</b></div><small class="muted" style="font-weight:600" data-metric="health">Brand health /10</small></div>' +
+      '<div style="flex:1;min-width:280px">' + goalLine(X) + '<p>' + S.text + '</p><ul>' + S.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ul>' +
       '<div class="next"><button class="btn sm primary" data-merlin="What changed this week?">Ask Merlin to go deeper</button></div></div></div></div>' +
+      '<div class="kpis" style="margin-top:18px">' + kpiSet(X) + '</div>' +
+      '<div class="sect" style="margin-top:22px"><div class="sect-h"><h2>Business impact <span class="pill">Estimated</span></h2><p>What your social activity likely drove beyond the platform. Connect your analytics to replace these estimates with actual traffic and sales.</p></div><div class="kpis">' +
+      G5.kpi({ label: 'Profile visits', value: F.n(X.biz.pv), delta: X.biz.pvd }) + G5.kpi({ label: 'Link clicks', value: F.n(X.biz.lc), delta: X.biz.lcd }) + G5.kpi({ label: 'Est. site sessions', value: F.n(X.biz.ss), delta: X.biz.ssd }) +
+      G5.kpi({ label: 'Branded search lift', value: (X.biz.lift >= 0 ? '+' : '') + X.biz.lift.toFixed(1) + '%', note: 'vs previous ' + G5.state.range + ' days' }) + '</div></div>' +
 
-      '<div class="kpis" style="margin-top:18px">' + kpis(b, fg, wh, avd, posts, base, isYT) + '</div>' +
-
-      '<div class="grid g-21 sect" style="margin-top:22px"><div class="card"><div class="card-h"><div><h3>Performance trend</h3><div class="sub">Daily ' + MET[metric].toLowerCase() + ' · ' + pn + ' vs previous ' + G5.state.range + ' days</div></div><div class="card-tools"><div class="seg" id="mseg">' + Object.keys(MET).map(function (k) { return '<button data-m="' + k + '" class="' + (k === metric ? 'on' : '') + '">' + MET[k] + '</button>'; }).join('') + '</div><button class="btn sm ghost" data-merlin="Why did performance change?">' + G5.ico('spark') + 'Explain</button></div></div><div id="trend"></div></div>' +
-      '<div class="card"><div class="card-h"><div><h3>Content format mix</h3><div class="sub">Share of your views</div></div></div><div id="mix"></div></div></div>' +
-
-      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3><div class="sub">What is working on your ' + pn + ' channel</div></div></div><div id="cmp"></div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px">' +
+      '<div class="card"><div class="card-h"><h3>Sentiment snapshot</h3><button class="btn sm ghost" data-goto="sentiment">Open</button></div><div class="v" style="font-size:26px;font-weight:700">' + F.pct(b.sent.value, 0) + ' <span class="muted" style="font-size:13px;font-weight:500">net · ' + Math.round(sd.pos) + '% positive</span></div><p class="muted" style="margin-top:6px;font-size:13px">Most criticised: <b style="color:var(--text)">' + esc(worstTheme.theme) + '</b> (' + worstTheme.share + '% of negative talk)</p></div>' +
+      '<div class="card"><div class="card-h"><h3>Top creator</h3><button class="btn sm ghost" data-goto="creators">Open</button></div>' + (topC ? '<div class="who">' + G5.avatar(topC.c) + '<div><b>' + esc(topC.name) + '</b><small>' + F.n(topC.views) + ' views from ' + topC.posts + ' post' + (topC.posts > 1 ? 's' : '') + '</small></div></div><p class="muted" style="margin-top:8px;font-size:13px">' + X.cr.length + ' creators posted about ' + esc(D.brand.name) + '</p>' : '<p class="muted">No creators found.</p>') + '</div>' +
+      '</div>' +
+      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3><div class="sub">What is working on your ' + pn + ' channel</div></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
       '<div class="card"><div class="card-h"><div><h3>Needs your attention</h3><div class="sub">From your own channel data</div></div></div><div class="list">' + attention.slice(0, 4).map(function (a) { return '<div class="li"><div class="ic ' + a.ic + '">' + G5.ico(a.ic === 'critical' ? 'shield' : a.ic === 'warning' ? 'bolt' : 'flag') + '</div><div class="b"><div class="t">' + esc(a.t) + '</div><div class="s">' + esc(a.s) + '</div></div></div>'; }).join('') + '</div></div></div>' +
-
-      '<div class="grid g2 sect" style="margin-top:28px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top posts</h3><div class="sub">From your ' + pn + ' handle</div></div></div><div id="tp"></div></div>' +
-      '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Hashtags you use</h3><div class="sub">Performance of the tags on your own posts</div></div></div><div id="tg"></div></div></div>' +
-
-      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Sentiment over time</h3><div class="sub">Positive vs negative share of reactions to your content</div></div></div><div id="sent"></div></div>' +
-      '<div class="card"><div class="card-h"><h3>What people are saying</h3></div><div class="lbl" style="margin-bottom:6px">Loved</div>' + G5.chart.hbars([{ label: 'Texture / feel', value: 82, cls: 'pos' }, { label: 'Visible results', value: 74, cls: 'pos' }, { label: 'Packaging', value: 68, cls: 'pos' }], { fmt: function (v) { return v + '%'; } }) + '<div class="lbl" style="margin:12px 0 6px">Criticised</div>' + G5.chart.hbars([{ label: 'Price', value: 62, cls: 'neg' }, { label: 'Sensitive skin', value: 41, cls: 'neg' }, { label: 'Availability', value: 27, cls: 'neg' }], { fmt: function (v) { return v + '%'; } }) + '</div></div>' +
-
-      '<div class="grid g2 sect" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Your audience</h3></div><div id="aud"></div></div><div class="card"><div class="card-h"><div><h3>Best time to post</h3><div class="sub">Engagement by day and hour</div></div></div><div id="heat"></div></div></div>' +
-
       '<div class="sect"><div class="sect-h"><h2>Go deeper</h2><p>Each of these is its own dashboard with its own data</p></div><div class="xs">' +
       [['target', 'Campaign Insights', 'Track creator campaigns: delivery vs goal, cost per view and return.', 'campaigns.html'], ['chart', 'Competitor Insights', 'Benchmark your brand against rivals and see who they work with.', 'competitors.html'], ['ear', 'Topic Insights', 'Listen to topics and hashtags in your category.', 'topics.html'], ['bolt', 'Trend Insights', 'See which trends to join, ride or leave.', 'trends.html'], ['search', 'Creator Discovery', 'Find, score and shortlist creators for your next campaign.', 'creators.html'], ['spark', 'LLM Insights', 'How AI assistants describe your brand.', 'llm.html']].map(function (x) { return '<a href="' + x[3] + '"><b>' + G5.ico(x[0]) + x[1] + (x[1] === 'LLM Insights' ? '<span class="soon">Soon</span>' : '') + '</b><span class="muted" style="font-size:13px">' + x[2] + '</span></a>'; }).join('') + '</div></div>';
 
-    /* charts & tables */
     var labels = G5.rangeLabels(), full = G5.rangeLabelsFull();
     var cur = G5.ser(D.brand.daily, metric).data, prv = G5.ser(D.brand.daily, metric, null, G5.state.range).data;
     G5.chart.line('#trend', { series: [{ name: pn, color: G5.color(P), data: cur }, { name: 'Previous period', color: 'var(--dim)', data: prv, fill: false, dash: '5 4' }], labels: labels, labelsFull: full, h: 270, label: 'Performance trend' });
     G5.$$('#mseg button').forEach(function (bt) { bt.onclick = function () { metric = bt.dataset.m; renderBrand(host, def); G5.wire(host); }; });
-
     var cols = P === 'ig' ? ['#C77DFF', '#A25BE0', '#8546C4', '#6B38A0'] : ['#FF5A4D', '#E0443A', '#BA352D', '#8f2a24'];
     G5.chart.donut('#mix', { items: fm.map(function (x, i) { return { label: x.format, value: x.views, color: cols[i % cols.length] }; }), center: { v: F.n(fm.reduce(function (a, c) { return a + c.views; }, 0)), l: 'views' } });
-
-    G5.table('#cmp', [
+    G5.table('#cmp', formatCols(P), fm, { sort: 'views' });
+    G5.actionStrip(body, brandActions(X));
+  }
+  function formatCols(P) {
+    return [
       { key: 'format', label: 'Format', render: function (r) { return '<b>' + esc(r.format) + '</b>'; } },
       { key: 'posts', label: 'Posts', r: true },
       { key: 'views', label: 'Views', r: true, render: function (r) { return F.n(r.views); } },
-      { key: 'share', label: 'Share of views', r: true, render: function (r) { return '<div style="min-width:110px"><div class="bar"><i style="width:' + r.share + '%;background:' + G5.color(P) + '"></i></div><small class="muted">' + Math.round(r.share) + '%</small></div>'; } },
+      { key: 'share', label: 'Share of views', r: true, val: function (r) { return Math.round(r.share) + '%'; }, render: function (r) { return '<div style="min-width:110px"><div class="bar"><i style="width:' + r.share + '%;background:' + G5.color(P) + '"></i></div><small class="muted">' + Math.round(r.share) + '%</small></div>'; } },
       { key: 'er', label: 'Eng. rate', r: true, render: function (r) { return F.pct(r.er, 2); } }
-    ], fm, { sort: 'views' });
+    ];
+  }
 
-    G5.table('#tp', [
-      { key: 'title', label: 'Post', sort: false, render: function (p) { return '<div><b>' + esc(p.title) + '</b><div class="muted" style="font-size:12px">' + F.dy(p.date) + ' · ' + p.tags.join(' ') + '</div></div>'; } },
-      { key: 'format', label: 'Format', render: function (p) { return G5.platPill(p.platform) + ' <span class="muted">' + p.format + '</span>'; } },
+  /* ----- Content ----- */
+  function tContent(body, X) {
+    var P = X.P, posts = X.posts, pn = X.pn, fm = X.fm, tot = posts.reduce(function (s, p) { return s + p.views; }, 0), avgV = posts.length ? tot / posts.length : 0;
+    var sh = posts.reduce(function (s, p) { return s + p.shares; }, 0), shRate = tot ? sh / tot * 1000 : 0;
+    var wd = DOW.map(function (d, i) { var ps = posts.filter(function (p) { return p.date.getDay() === i; }); return { d: d, n: ps.length, v: ps.length ? ps.reduce(function (s, p) { return s + p.views; }, 0) / ps.length : 0 }; });
+    var bestD = wd.slice().sort(function (a, z) { return z.v - a.v; })[0], mx = Math.max.apply(null, wd.map(function (w) { return w.v; })) || 1;
+    var PM = { views: 'Views', er: 'Eng. rate', shares: 'Shares' };
+    body.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Posts', value: posts.length, note: (posts.length / (G5.state.range / 7)).toFixed(1) + ' per week' }) + G5.kpi({ label: 'Avg. views / post', value: F.n(avgV), note: 'on ' + pn }) +
+      G5.kpi({ label: 'Avg. engagement rate', value: F.pct(G5.avg(posts.map(function (p) { return p.er; })), 2), note: 'per post' }) + G5.kpi({ label: 'Shares per 1k views', value: shRate.toFixed(1), note: 'virality signal' }) +
+      G5.kpi({ label: 'Best day to post', value: bestD.v ? bestD.d : '—', note: bestD.v ? F.n(bestD.v) + ' avg. views' : '' }) + '</div>' +
+      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top posts</h3><div class="sub">From your ' + pn + ' handle</div></div><div class="seg" id="pm">' + Object.keys(PM).map(function (k) { return '<button data-p="' + k + '" class="' + (k === postMetric ? 'on' : '') + '">' + PM[k] + '</button>'; }).join('') + '</div></div><div id="tp"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Avg. views by weekday</h3><div class="sub">When your posts perform</div></div></div>' + G5.chart.hbars(wd.map(function (w) { return { label: w.d + ' · ' + w.n + ' post' + (w.n === 1 ? '' : 's'), value: Math.round(w.v), color: w.d === bestD.d ? 'var(--accent)' : 'var(--surface-3)' }; }), { max: mx, fmt: function (v) { return F.n(v); } }) + '</div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
+      '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Hashtags you use</h3><div class="sub">Performance of the tags on your own posts</div></div>' + csvBtn('tg') + '</div><div id="tg"></div></div></div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>All posts</h3><div class="sub">' + posts.length + ' posts in the last ' + G5.state.range + ' days</div></div>' + csvBtn('allp') + '</div><div id="allp"></div></div>';
+    var cols = function (n) { return [
+      { key: 'title', label: 'Post', sort: false, val: function (p) { return p.title; }, render: function (p) { return '<div><b>' + esc(p.title) + '</b><div class="muted" style="font-size:12px">' + F.dy(p.date) + ' · ' + p.tags.join(' ') + '</div></div>'; } },
+      { key: 'format', label: 'Format', render: function (p) { return G5.platPill(p.platform) + ' <span class="muted">' + p.format + '</span>'; }, val: function (p) { return p.format; } },
       { key: 'views', label: 'Views', r: true, render: function (p) { return F.n(p.views); } },
-      { key: 'er', label: 'ER', r: true, render: function (p) { return F.pct(p.er, 1); } }
-    ], posts.slice().sort(function (a, z) { return z.views - a.views; }).slice(0, 5), { sort: 'views', empty: 'No posts from your handle in this range.' });
-
+      { key: 'shares', label: 'Shares', r: true, render: function (p) { return F.n(p.shares); } },
+      { key: 'er', label: 'Eng. rate', r: true, render: function (p) { return F.pct(p.er, 1); } }
+    ]; };
+    G5.table('#tp', cols(), posts.slice(), { sort: postMetric, limit: 6, empty: 'No posts from your handle in this range.' });
+    G5.$$('#pm button').forEach(function (bt) { bt.onclick = function () { postMetric = bt.dataset.p; tContent(body, X); wireCsv(body); }; });
+    G5.table('#cmp', formatCols(P), fm, { sort: 'views' });
     G5.table('#tg', [
-      { key: 'tag', label: 'Hashtag', render: function (r) { return '<b>' + esc(r.tag) + '</b>'; } },
-      { key: 'posts', label: 'Posts', r: true },
-      { key: 'avg', label: 'Avg. views', r: true, render: function (r) { return F.n(r.avg); } },
-      { key: 'er', label: 'Eng. rate', r: true, render: function (r) { return F.pct(r.er, 2); } }
-    ], tags, { sort: 'avg', empty: 'No hashtags used in this range.' });
+      { key: 'tag', label: 'Hashtag', render: function (r) { return '<b>' + esc(r.tag) + '</b>'; } }, { key: 'posts', label: 'Posts', r: true },
+      { key: 'avg', label: 'Avg. views', r: true, render: function (r) { return F.n(r.avg); } }, { key: 'er', label: 'Eng. rate', r: true, render: function (r) { return F.pct(r.er, 2); } }
+    ], X.tags, { sort: 'avg', empty: 'No hashtags used in this range.' });
+    G5.table('#allp', cols(), posts.slice(), { sort: 'views', limit: 25, foot: true, empty: 'No posts in this range.' });
+    G5.$('#allp')._rows = posts; G5.$('#allp')._cols = cols().concat([]);
+  }
 
-    var pos = G5.ser(D.brand.daily, 'pos').data, neg = G5.ser(D.brand.daily, 'neg').data;
-    G5.chart.line('#sent', { series: [{ name: 'Positive %', color: 'var(--pos)', data: pos }, { name: 'Negative %', color: 'var(--neg)', data: neg }], labels: labels, labelsFull: full, h: 210, fmt: function (v) { return v.toFixed(0) + '%'; }, tipFmt: function (v) { return v.toFixed(1) + '%'; } });
-
-    var rr = D.mulberry(D.hash('heat:' + D.brand.name + P)), mat = []; for (var d = 0; d < 7; d++) { var row = []; for (var h = 0; h < 12; h++) { var pk = Math.exp(-Math.pow(h * 2 - 20, 2) / 30) + .5 * Math.exp(-Math.pow(h * 2 - 13, 2) / 18); row.push(Math.round((pk * (d > 4 ? 1.15 : 1) + rr() * .25) * 100)); } mat.push(row); }
+  /* ----- Audience ----- */
+  function tAudience(body, X) {
+    var P = X.P, a = X.audience, r = seeded('aud:' + D.brand.name + P), ages = Object.keys(a.age), topAge = ages.sort(function (x, y) { return a.age[y] - a.age[x]; })[0];
+    var fol = G5.ser(D.brand.daily, 'followers').data, cum = [], run = 0; fol.forEach(function (v) { run += v; cum.push(run); });
+    var ints = D.shuffle(D.interests, r).slice(0, 5).map(function (n, i) { return { label: n, value: Math.round(46 - i * 7 + r() * 5), color: 'var(--accent)' }; });
+    var langs = [['Hinglish', 41], ['English', 34], ['Hindi', 17], ['Regional', 8]].map(function (l) { return { label: l[0], value: Math.round(l[1] + (r() - .5) * 4), color: 'var(--accent)' }; });
+    var rr = seeded('heat:' + D.brand.name + P), mat = []; for (var d = 0; d < 7; d++) { var row = []; for (var h = 0; h < 12; h++) { var pk = Math.exp(-Math.pow(h * 2 - 20, 2) / 30) + .5 * Math.exp(-Math.pow(h * 2 - 13, 2) / 18); row.push(Math.round((pk * (d > 4 ? 1.15 : 1) + rr() * .25) * 100)); } mat.push(row); }
+    body.innerHTML = '<div class="kpis">' + G5.kpi({ label: X.isYT ? 'Subscribers' : 'Followers', value: F.n(X.base), note: 'total on ' + X.pn }) + G5.kpi({ label: X.isYT ? 'Subscribers gained' : 'Followers gained', value: '+' + F.n(X.fg), note: 'net, last ' + G5.state.range + ' days' }) +
+      G5.kpi({ label: 'Growth rate', value: F.pct(X.fg / Math.max(X.base - X.fg, 1) * 100, 2), note: 'over the period' }) + G5.kpi({ label: 'Female audience', value: a.female + '%', note: 'of ' + X.pn + ' audience' }) + G5.kpi({ label: 'Biggest age group', value: topAge, note: a.age[topAge] + '% of audience' }) + G5.kpi({ label: 'Top city', value: a.cities[0].city, note: a.cities[0].pct + '% of audience' }) + '</div>' +
+      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Audience growth</h3><div class="sub">Cumulative net ' + (X.isYT ? 'subscribers' : 'followers') + ' gained</div></div></div><div id="fg"></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Your audience</h3></div><div id="aud"></div></div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Best time to post</h3><div class="sub">Engagement by day and hour</div></div></div><div id="heat"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Interests &amp; language</h3><div class="sub">What your audience also engages with</div></div></div><div class="lbl" style="margin-bottom:6px">Top interests</div>' + G5.chart.hbars(ints, { max: 60, fmt: function (v) { return v + '%'; } }) + '<div class="lbl" style="margin:12px 0 6px">Comment language</div>' + G5.chart.hbars(langs, { max: 60, fmt: function (v) { return v + '%'; } }) + '</div></div>';
+    G5.chart.line('#fg', { series: [{ name: X.isYT ? 'Subscribers gained' : 'Followers gained', color: G5.color(P), data: cum }], labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 230, fmt: function (v) { return F.n(v); }, tipFmt: function (v) { return '+' + F.n(v); } });
     G5.chart.heat('#heat', mat, { fmt: function (v) { return v + ' idx'; } });
-    host.querySelector('#heat').insertAdjacentHTML('afterend', '<p class="muted" style="font-size:12.5px;margin-top:10px">Best window: <b style="color:var(--text)">Sat–Sun 8–10 PM IST</b>.</p>');
-
-    var a = audience;
-    host.querySelector('#aud').innerHTML = '<div class="lbl" style="margin-bottom:6px">Gender</div>' + G5.chart.hbars([{ label: 'Female', value: a.female, color: 'var(--accent)' }, { label: 'Male', value: 100 - a.female, color: 'var(--surface-3)' }], { max: 100, fmt: function (v) { return v + '%'; } }) +
+    body.querySelector('#heat').insertAdjacentHTML('afterend', '<p class="muted" style="font-size:12.5px;margin-top:10px">Best window: <b style="color:var(--text)">Sat–Sun 8–10 PM IST</b>.</p>');
+    body.querySelector('#aud').innerHTML = '<div class="lbl" style="margin-bottom:6px">Gender</div>' + G5.chart.hbars([{ label: 'Female', value: a.female, color: 'var(--accent)' }, { label: 'Male', value: 100 - a.female, color: 'var(--surface-3)' }], { max: 100, fmt: function (v) { return v + '%'; } }) +
       '<div class="lbl" style="margin:10px 0 6px">Age</div>' + G5.chart.hbars(Object.keys(a.age).map(function (k) { return { label: k, value: a.age[k], color: 'var(--accent)' }; }), { max: 50, fmt: function (v) { return v + '%'; } }) +
       '<div class="lbl" style="margin:10px 0 6px">Top cities</div><div class="tags">' + a.cities.map(function (c) { return '<span class="tag">' + c.city + ' · ' + c.pct + '%</span>'; }).join('') + '</div>';
   }
 
-  function kpis(b, fg, wh, avd, posts, base, yt) {
-    var k = [
-      G5.kpi({ label: 'Views', value: F.n(b.views.value), delta: b.views.delta, spark: b.views.series }),
-      G5.kpi({ label: 'Engagements', value: F.n(b.eng.value), delta: b.eng.delta, spark: b.eng.series }),
-      G5.kpi({ label: 'Engagement rate', value: F.pct(b.er.value, 2), delta: b.er.delta, spark: b.er.series }),
-      G5.kpi({ label: 'Reach', value: F.n(b.reach.value), delta: b.reach.delta, spark: b.reach.series })
-    ];
+  /* ----- Sentiment ----- */
+  function tSentiment(body, X) {
+    var sd = X.sd, b = X.b, pn = X.pn, topL = sd.loved[0], topC = sd.crit[0];
+    var cmt = function (c, ic) { return '<div class="li"><div class="ic ' + ic + '">' + G5.ico(ic === 'critical' ? 'shield' : 'flag') + '</div><div class="b"><div class="t">“' + esc(c.text) + '”</div><div class="s">' + esc(c.user) + ' · ' + F.n(c.likes) + ' likes · on “' + esc(c.on) + '”</div></div></div>'; };
+    body.innerHTML = aiBox('Sentiment read-out · ' + pn, 'Net sentiment on ' + pn + ' is <b>' + F.pct(b.sent.value, 0) + '</b> (' + F.delta(b.sent.delta) + '). <b>' + Math.round(sd.pos) + '%</b> of reactions are positive and <b>' + Math.round(sd.neg) + '%</b> negative. People love <b>' + esc(topL.theme.toLowerCase()) + '</b> most; the loudest complaint is <b>' + esc(topC.theme.toLowerCase()) + '</b>.') +
+      '<div class="kpis">' + G5.kpi({ label: 'Net sentiment', value: F.pct(b.sent.value, 0), delta: b.sent.delta, spark: b.sent.series }) + G5.kpi({ label: 'Positive', value: Math.round(sd.pos) + '%', note: 'of reactions' }) + G5.kpi({ label: 'Negative', value: Math.round(sd.neg) + '%', note: 'of reactions' }) + G5.kpi({ label: 'Neutral', value: Math.round(sd.neu) + '%', note: 'of reactions' }) + G5.kpi({ label: 'Comments analysed', value: F.n(sd.comments), note: 'on your own posts' }) + G5.kpi({ label: 'Reply rate', value: sd.response + '%', note: 'of comments answered' }) + '</div>' +
+      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Sentiment over time</h3><div class="sub">Positive vs negative share of reactions to your content</div></div></div><div id="sent"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Emotions</h3><div class="sub">What the reactions feel like</div></div></div>' + G5.chart.hbars(sd.emo.map(function (e) { return { label: e.label, value: e.value, cls: e.cls }; }), { max: 50, fmt: function (v) { return v.toFixed(0) + '%'; } }) + '</div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>What people are saying</h3><div class="sub">Themes in comments</div></div>' + csvBtn('th') + '</div><div id="th"></div></div>' +
+      '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Sentiment by format</h3><div class="sub">Net sentiment of reactions</div></div></div><div id="sf"></div></div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Top positive comments</h3></div></div><div class="list">' + sd.cPos.map(function (c) { return cmt(c, 'info'); }).join('') + '</div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Top critical comments</h3><div class="sub">Worth a reply</div></div></div><div class="list">' + sd.cNeg.map(function (c) { return cmt(c, 'critical'); }).join('') + '</div></div></div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Product mentions</h3><div class="sub">Which products people talk about and how they feel</div></div>' + csvBtn('pm') + '</div><div id="pm"></div></div>';
+    var labels = G5.rangeLabels(), full = G5.rangeLabelsFull(), pos = G5.ser(D.brand.daily, 'pos').data, neg = G5.ser(D.brand.daily, 'neg').data;
+    G5.chart.line('#sent', { series: [{ name: 'Positive %', color: 'var(--pos)', data: pos }, { name: 'Negative %', color: 'var(--neg)', data: neg }], labels: labels, labelsFull: full, h: 230, fmt: function (v) { return v.toFixed(0) + '%'; }, tipFmt: function (v) { return v.toFixed(1) + '%'; } });
+    var dl = function (v) { return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">' + (v >= 0 ? '+' : '') + v.toFixed(1) + ' pts</span>'; };
+    G5.table('#th', [
+      { key: 'theme', label: 'Theme', render: function (r) { return '<b>' + esc(r.theme) + '</b>'; } },
+      { key: 'kind', label: '', render: function (r) { return '<span class="pill ' + (r.kind === 'Loved' ? 'pos' : 'neg') + '">' + r.kind + '</span>'; } },
+      { key: 'mentions', label: 'Mentions', r: true, render: function (r) { return F.n(r.mentions); } },
+      { key: 'share', label: 'Share', r: true, render: function (r) { return r.share + '%'; } },
+      { key: 'delta', label: 'Trend', r: true, val: function (r) { return r.delta; }, render: function (r) { return dl(r.delta); } }
+    ], sd.themes, { sort: 'mentions' });
+    G5.table('#sf', [
+      { key: 'format', label: 'Format', render: function (r) { return '<b>' + esc(r.format) + '</b>'; } }, { key: 'posts', label: 'Posts', r: true },
+      { key: 'er', label: 'Eng. rate', r: true, render: function (r) { return F.pct(r.er, 2); } },
+      { key: 'sent', label: 'Net sentiment', r: true, render: function (r) { return '<b class="' + (r.sent >= 50 ? 'pos' : 'neg') + '">' + r.sent + '%</b>'; } }
+    ], sd.byFmt, { sort: 'sent' });
+    G5.table('#pm', [
+      { key: 'product', label: 'Product', render: function (r) { return '<b>' + esc(r.product) + '</b>'; } },
+      { key: 'mentions', label: 'Mentions', r: true, render: function (r) { return F.n(r.mentions); } },
+      { key: 'sent', label: 'Net sentiment', r: true, render: function (r) { return '<b class="' + (r.sent >= 50 ? 'pos' : 'neg') + '">' + r.sent + '%</b>'; } },
+      { key: 'delta', label: 'Trend', r: true, val: function (r) { return r.delta; }, render: function (r) { return dl(r.delta); } }
+    ], sd.prods, { sort: 'mentions' });
+  }
+
+  /* ----- Top creators ----- */
+  function tCreators(body, X) {
+    var cr = X.cr, pn = X.pn, tv = cr.reduce(function (s, c) { return s + c.views; }, 0), val = cr.reduce(function (s, c) { return s + c.value; }, 0), top = cr[0];
+    var paid = G5.avg(cr.map(function (c) { return c.paid; }));
+    body.innerHTML = aiBox('Creator read-out · ' + pn, cr.length + ' creators posted about <b>' + esc(D.brand.name) + '</b> and drove <b>' + F.n(tv) + '</b> views in the last ' + G5.state.range + ' days. ' + (top ? '<b>' + esc(top.name) + '</b> led with ' + F.n(top.views) + ' views at ' + F.pct(top.er, 1) + ' engagement.' : '') + ' About <b>' + Math.round(paid) + '%</b> of their content is paid, the rest is organic love.') +
+      '<div class="kpis">' + G5.kpi({ label: 'Creators mentioning you', value: cr.length, note: 'on ' + pn }) + G5.kpi({ label: 'Views driven', value: F.n(tv), note: 'by creator content' }) + G5.kpi({ label: 'Avg. engagement rate', value: F.pct(G5.avg(cr.map(function (c) { return c.er; })), 2), note: 'across creators' }) + G5.kpi({ label: 'Avg. sentiment', value: Math.round(G5.avg(cr.map(function (c) { return c.sent; }))) + '%', note: 'positive tone' }) + G5.kpi({ label: 'Est. media value', value: '₹' + F.n(val), note: 'equivalent paid reach' }) + '</div>' +
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top creators</h3><div class="sub">Ranked by views on content that mentions ' + esc(D.brand.name) + '</div></div><div class="card-tools"><button class="btn sm" id="sl5">' + G5.ico('plus') + 'Add top 5 to shortlist</button><a class="btn sm primary" href="' + G5.campaignUrl(D.brand.name + ' creator push', D.brand.hashtags) + '">Start a campaign</a>' + csvBtn('crt') + '</div></div><div id="crt"></div></div>' +
+      '<div class="grid g2 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Views by creator</h3><div class="sub">Top 5</div></div></div>' + G5.chart.hbars(cr.slice(0, 5).map(function (c) { return { label: c.name, value: c.views, color: 'var(--accent)' }; }), { fmt: function (v) { return F.n(v); } }) + '</div><div class="card"><div class="card-h"><h3>Paid vs organic</h3></div><div id="po"></div></div></div>' +
+      '<div class="sect"><div class="xs"><a href="creators.html"><b>' + G5.ico('search') + 'Find more creators</b><span class="muted" style="font-size:13px">Open Creator Discovery to score and shortlist creators for your next campaign.</span></a></div></div>';
+    G5.table('#crt', [
+      { key: 'name', label: 'Creator', val: function (c) { return c.name; }, render: function (c) { return '<div class="who">' + G5.avatar(c.c) + '<div><b>' + esc(c.name) + '</b><small>@' + esc(c.handle) + ' · ' + esc(c.genre) + '</small></div></div>'; } },
+      { key: 'followers', label: X.isYT ? 'Subscribers' : 'Followers', r: true, render: function (c) { return F.n(c.followers); } },
+      { key: 'posts', label: 'Posts', r: true },
+      { key: 'views', label: 'Views', r: true, render: function (c) { return F.n(c.views); } },
+      { key: 'er', label: 'Eng. rate', r: true, render: function (c) { return F.pct(c.er, 2); } },
+      { key: 'sent', label: 'Sentiment', r: true, render: function (c) { return '<b class="' + (c.sent >= 70 ? 'pos' : '') + '">' + c.sent + '%</b>'; } },
+      { key: 'paid', label: 'Paid', r: true, render: function (c) { return c.paid + '%'; } },
+      { key: 'value', label: 'Est. value', r: true, render: function (c) { return '₹' + F.n(c.value); } },
+      { key: 'sl', label: '', sort: false, r: true, val: function () { return ''; }, render: function (c) { return '<button class="btn sm ghost" data-sl="' + c.c.id + '">+ Shortlist</button>'; } }
+    ], cr, { sort: 'views' });
+    G5.$$('[data-sl]', body).forEach(function (bt) { bt.onclick = function () { G5.shortlist([bt.dataset.sl], 'Brand advocates'); }; });
+    G5.$('#sl5').onclick = function () { G5.shortlist(cr.slice(0, 5).map(function (c) { return c.c.id; }), 'Brand advocates'); };
+    G5.chart.donut('#po', { items: [{ label: 'Paid', value: Math.round(paid), color: 'var(--accent)' }, { label: 'Organic', value: 100 - Math.round(paid), color: 'var(--surface-3)' }], center: { v: Math.round(paid) + '%', l: 'paid' } });
+  }
+
+  /* ----- Settings ----- */
+  function tSettings(body, X) {
+    var def = X.def, custom = !def.builtin, host = X.host;
+    body.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Brand</h3></div>' +
+      [['Brand name', esc(def.name)], ['Category', esc(def.category)], ['Market', 'India'], ['Instagram', esc(def.handle)], ['YouTube', def.yt ? esc(def.yt) : '—'], ['Created', F.dy(def.created)]].map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><span class="muted">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Tracking</h3></div><div class="field"><label>Primary goal</label><select id="gl"' + (custom ? '' : ' disabled') + '>' + ['Engagement', 'Awareness', 'Follower growth', 'Conversions', 'Community sentiment'].map(function (g) { return '<option' + (g === def.goal ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Tracked hashtags</label><div class="tags">' + (def.tags || []).map(function (t, i) { return '<span class="tag">' + esc(t) + (custom ? '<button data-rm="' + i + '" aria-label="Remove">×</button>' : '') + '</span>'; }).join('') + '</div>' +
+      (custom ? '<div style="display:flex;gap:8px;margin-top:10px"><input id="tg" placeholder="#YourBrandTag"><button class="btn" id="tga">Add</button></div>' : '<div class="hint">Built-in demo brands can’t be edited.</div>') + '</div>' +
+      (custom ? '<button class="btn danger" id="del">Delete this dashboard</button>' : '') + '</div></div>';
+    if (!custom) return;
+    function save(patch) { var all = G5.store.get('brands', []) || []; all.forEach(function (d) { if (d.id === def.id) Object.assign(d, patch); }); G5.store.set('brands', all); Object.assign(def, patch); renderBrand(host, def); G5.wire(host); }
+    body.querySelector('#gl').onchange = function (e) { save({ goal: e.target.value }); G5.toast('Goal updated'); };
+    var add = function () { var v = body.querySelector('#tg').value.trim(); if (!v) return; if (v[0] !== '#') v = '#' + v; if ((def.tags || []).indexOf(v) < 0) save({ tags: (def.tags || []).concat(v) }); };
+    body.querySelector('#tga').onclick = add; body.querySelector('#tg').onkeydown = function (e) { if (e.key === 'Enter') add(); };
+    G5.$$('[data-rm]', body).forEach(function (bt) { bt.onclick = function () { var t = (def.tags || []).slice(); t.splice(+bt.dataset.rm, 1); save({ tags: t }); }; });
+    body.querySelector('#del').onclick = function () { G5.confirm('Delete this brand dashboard?', function () { saveCustom(defs().filter(function (d) { return d.id !== def.id; })); location.hash = ''; }, 'Delete'); };
+  }
+
+  /* ---------- goal anchoring: the dashboard's primary goal decides which KPIs lead ---------- */
+  var GOALS = { 'Engagement': ['er', 'eng', 'views', 'reach'], 'Awareness': ['reach', 'views', 'followers', 'er'], 'Follower growth': ['followers', 'reach', 'views', 'er'], 'Conversions': ['clicks', 'sessions', 'er', 'views'], 'Community sentiment': ['sent', 'reply', 'er', 'views'] };
+  var BASE_ORDER = ['views', 'eng', 'er', 'reach', 'watch', 'avd', 'sent', 'followers', 'avgpost', 'perweek'];
+  function pctChg(v, p) { return p ? (v - p) / Math.abs(p) * 100 : 0; }
+
+  /* business outcomes: modelled from the brand's own views and engagement until analytics are connected */
+  function bizData(X) {
+    var r = seeded('biz:' + D.brand.name + X.P), b = X.b, j = function () { return .9 + r() * .2; };
+    var pv = b.views.value * .011 * j(), pvp = b.views.prev * .011 * j(), lc = pv * .18 * j(), lcp = pvp * .18 * j();
+    return { pv: pv, pvd: pctChg(pv, pvp), lc: lc, lcd: pctChg(lc, lcp), ss: lc * .74, ssd: pctChg(lc * .74, lcp * .74), lift: clamp(b.views.delta * .35 + r() * 4 - 1, -5, 22) };
+  }
+
+  function kpiSet(X) {
+    var b = X.b, posts = X.posts, P = X.P, yt = X.isYT, bm = G5.bench[P], biz = X.biz, sd = X.sd, goal = X.def.goal || 'Engagement';
+    var perWeek = posts.length / (G5.state.range / 7), growth = X.fg / Math.max(X.base - X.fg, 1) * 100 * (30 / G5.state.range);
+    var totV = posts.reduce(function (s, p) { return s + p.views; }, 0);
+    var K = {
+      views: G5.kpi({ label: 'Views', value: F.n(b.views.value), delta: b.views.delta, spark: b.views.series }),
+      eng: G5.kpi({ label: 'Engagements', value: F.n(b.eng.value), delta: b.eng.delta, spark: b.eng.series }),
+      er: G5.kpi({ label: 'Engagement rate', value: F.pct(b.er.value, 2), delta: b.er.delta, spark: b.er.series, bench: G5.vsMedian(b.er.value, bm.er, function (v) { return F.pct(v, 1); }) }),
+      reach: G5.kpi({ label: 'Reach', value: F.n(b.reach.value), delta: b.reach.delta, spark: b.reach.series }),
+      sent: G5.kpi({ label: 'Net sentiment', value: F.pct(b.sent.value, 0), delta: b.sent.delta, spark: b.sent.series, bench: G5.vsMedian(b.sent.value, bm.sent, function (v) { return F.pct(v, 0); }) }),
+      followers: G5.kpi({ label: yt ? 'Subscribers' : 'Followers', value: F.n(X.base), note: '+' + F.n(X.fg) + ' net, last ' + G5.state.range + ' days', bench: G5.vsMedian(growth, bm.growth, function (v) { return F.pct(v, 1) + ' / 30d'; }) }),
+      avgpost: G5.kpi({ label: 'Avg. views / post', value: F.n(posts.length ? totV / posts.length : 0), note: posts.length + ' posts', bench: G5.vsMedian(posts.length ? totV / posts.length : 0, bm.views, function (v) { return F.n(v); }) }),
+      perweek: G5.kpi({ label: 'Posts / week', value: perWeek.toFixed(1), note: 'your cadence', bench: G5.vsMedian(perWeek, bm.perWeek, function (v) { return v.toFixed(1); }) }),
+      clicks: G5.kpi({ label: 'Link clicks', value: F.n(biz.lc), delta: biz.lcd, note: 'estimated' }),
+      sessions: G5.kpi({ label: 'Est. site sessions', value: F.n(biz.ss), delta: biz.ssd, note: 'estimated' }),
+      reply: G5.kpi({ label: 'Reply rate', value: sd.response + '%', note: 'of comments answered' })
+    };
     if (yt) {
-      k.push(G5.kpi({ label: 'Watch time', value: F.n(wh.value) + ' hrs', delta: wh.delta, spark: wh.series }));
-      k.push(G5.kpi({ label: 'Avg. view duration', value: Math.floor(avd / 60) + 'm ' + String(Math.round(avd % 60)).padStart(2, '0') + 's', note: 'watch time ÷ views' }));
+      K.watch = G5.kpi({ label: 'Watch time', value: F.n(X.wh.value) + ' hrs', delta: X.wh.delta, spark: X.wh.series });
+      K.avd = G5.kpi({ label: 'Avg. view duration', value: Math.floor(X.avd / 60) + 'm ' + String(Math.round(X.avd % 60)).padStart(2, '0') + 's', note: 'per playback' });
     }
-    k.push(G5.kpi({ label: 'Net sentiment', value: F.pct(b.sent.value, 0), delta: b.sent.delta, spark: b.sent.series }));
-    k.push(G5.kpi({ label: yt ? 'Subscribers gained' : 'Followers gained', value: '+' + F.n(fg), note: 'net, last ' + G5.state.range + ' days' }));
-    k.push(G5.kpi({ label: 'Posts', value: posts.length, note: (posts.length / (G5.state.range / 7)).toFixed(1) + ' per week' }));
-    return k.join('');
+    var lead = (GOALS[goal] || GOALS['Engagement']).filter(function (k) { return K[k]; });
+    var order = lead.concat(BASE_ORDER.filter(function (k) { return lead.indexOf(k) < 0 && K[k]; }));
+    return order.map(function (k) { return lead.indexOf(k) > -1 ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
+  }
+
+  function goalLine(X) {
+    var g = X.def.goal || 'Engagement', b = X.b, bm = G5.bench[X.P], sd = X.sd, biz = X.biz, txt;
+    var growth = X.fg / Math.max(X.base - X.fg, 1) * 100;
+    if (g === 'Awareness') txt = 'Reach is <b>' + F.n(b.reach.value) + '</b> (' + F.delta(b.reach.delta) + '); about ' + Math.round(b.reach.value / Math.max(b.views.value, 1) * 100) + '% of your views are unique accounts.';
+    else if (g === 'Follower growth') txt = '<b>+' + F.n(X.fg) + '</b> net ' + (X.isYT ? 'subscribers' : 'followers') + ' in ' + G5.state.range + ' days (' + F.pct(growth, 2) + ' growth).';
+    else if (g === 'Conversions') txt = 'Social drove an estimated <b>' + F.n(biz.lc) + '</b> link clicks and <b>' + F.n(biz.ss) + '</b> site sessions (' + F.delta(biz.lcd) + ').';
+    else if (g === 'Community sentiment') txt = 'Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> vs a category median of ' + bm.sent + '%, and you answer <b>' + sd.response + '%</b> of comments.';
+    else txt = 'Engagement rate is <b>' + F.pct(b.er.value, 2) + '</b> vs a category median of ' + F.pct(bm.er, 1) + ', ' + (b.er.value >= bm.er ? 'above' : 'below') + ' typical.';
+    return '<p class="goalline"><b>Your goal: ' + esc(g) + '.</b> ' + txt + '</p>';
+  }
+
+  /* ---------- “What to do this week”: goal-weighted, each with evidence and a next step ---------- */
+  function brandActions(X) {
+    var S = X.S, sd = X.sd, cr = X.cr, goal = X.def.goal || 'Engagement', pn = X.pn, top = S.top, best = S.best, biz = X.biz, n = X.posts.length;
+    var content = top ? { t: 'Make more ' + esc(top.format) + 's' + (best && best.format !== top.format ? ', and test more ' + esc(best.format) + 's' : ''),
+      why: esc(top.format) + 's bring <b>' + Math.round(top.share) + '%</b> of your ' + pn + ' views at ' + F.pct(top.er, 1) + ' engagement' + (best && best.format !== top.format ? '. ' + esc(best.format) + 's engage best (' + F.pct(best.er, 1) + ') but are only ' + Math.round(best.posts / Math.max(n, 1) * 100) + '% of posts' : '') + '.',
+      btn: { label: 'See what’s working', fn: function () { X.go('content'); } } } : null;
+    var w = sd.crit[0], reply = { t: 'Answer the “' + esc(w.theme.toLowerCase()) + '” complaints', why: '<b>' + w.share + '%</b> of negative comments are about ' + esc(w.theme.toLowerCase()) + ', and you reply to <b>' + sd.response + '%</b> of comments.', btn: { label: 'Read the comments', fn: function () { X.go('sentiment'); } } };
+    var t3 = cr.slice(0, 3), creators = t3.length ? { t: 'Shortlist the creators already talking about you', why: t3.map(function (c) { return '<b>' + esc(c.name) + '</b>'; }).join(', ') + ' drove <b>' + F.n(t3.reduce(function (s, c) { return s + c.views; }, 0)) + '</b> views between them.', btn: { label: 'Add ' + t3.length + ' to shortlist', fn: function () { G5.shortlist(t3.map(function (c) { return c.c.id; }), 'Brand advocates'); } } } : null;
+    var goalAct = null;
+    if (goal === 'Awareness') goalAct = { t: 'Push reach with ' + (top ? esc(top.format) + 's' : 'your best format'), why: 'Reach is <b>' + F.n(X.b.reach.value) + '</b> (' + F.delta(X.b.reach.delta) + '). Collaborations and trending audio extend reach beyond your followers.', btn: { label: 'Find creators', href: 'creators.html' } };
+    else if (goal === 'Follower growth') goalAct = { t: 'Turn viewers into followers', why: 'You gained <b>+' + F.n(X.fg) + '</b> in ' + G5.state.range + ' days. End your top posts with a clear follow call-to-action.', btn: { label: 'See top posts', fn: function () { X.go('content'); } } };
+    else if (goal === 'Conversions') goalAct = { t: 'Put a tracked link in your next ' + (top ? esc(top.format) : 'post'), why: 'Social drove an estimated <b>' + F.n(biz.lc) + '</b> link clicks (' + F.delta(biz.lcd) + '). Tracked links show which posts sell.', btn: { label: 'Start a campaign', href: G5.campaignUrl(D.brand.name + ' conversion push', D.brand.hashtags) } };
+    var order = goal === 'Community sentiment' ? [reply, content, creators] : goalAct ? [goalAct, content, reply, creators] : [content, reply, creators];
+    return order.filter(Boolean);
   }
 
   /* ---------- brand dashboards: list + create ---------- */

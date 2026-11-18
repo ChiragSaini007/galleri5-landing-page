@@ -74,8 +74,9 @@
   }
 
   /* ---------- wizard ---------- */
-  function openWizard() {
+  function openWizard(pre) {
     var st = { step: 1, name: '', handles: ['@lumera.beauty'], tags: [], plats: ['ig', 'yt'], start: '', end: '' };
+    if (pre) { st.name = pre.name || ''; st.tags = pre.tags || []; }
     var t0 = new Date(D.today); var iso = function (d) { return d.toISOString().slice(0, 10); };
     st.start = iso(t0); var t1 = new Date(t0); t1.setDate(t1.getDate() + 21); st.end = iso(t1);
     var m = G5.modal({ title: 'Create a tracking campaign', size: 'wide', body: '<div id="wz"></div>', footer: false });
@@ -224,9 +225,30 @@
     b.innerHTML = '<div class="card"><div class="list">' + c.log.slice().sort(function (a, z) { return z.t - a.t; }).map(function (l) { return '<div class="li"><div class="ic">' + G5.ico('clock') + '</div><div class="b"><div class="t">' + esc(l.text) + '</div><div class="s">' + F.dy(l.t) + ' · ' + esc(l.who) + '</div></div></div>'; }).join('') + '</div></div>';
   }
 
+
+  /* ---------- What to do this week ---------- */
+  var _ovCamp = tOverview;
+  tOverview = function (b, c, M) {
+    _ovCamp.apply(this, arguments);
+    try {
+      var host = b.parentNode, go = function (t) { dtab = t; renderDetail(host, c.id); G5.wire(host); }, items = [], cr = M.cr.filter(function (x) { return D.cById[x.id]; });
+      var behind = M.pacing < .85, pc = Math.round(M.pacing * 100);
+      items.push(behind ? { t: 'Get back on pace', why: 'Delivery is at <b>' + pc + '%</b> of plan. Add creators or boost your top posts to reach the goal.', btn: { label: 'Find creators', href: 'creators.html' } }
+        : { t: 'Hold your pace', why: 'Delivery is <b>' + pc + '%</b> of plan. Keep the posting schedule and review creators weekly.', btn: { label: 'See creators', fn: function () { go('creators'); } } });
+      var byRoi = cr.slice().sort(function (a, z) { return z.roi - a.roi; });
+      if (byRoi.length) { var bst = byRoi[0]; items.push({ t: 'Rebook your best performer', why: '<b>' + esc(D.cById[bst.id].name) + '</b> returned <b>' + bst.roi.toFixed(1) + '×</b> on spend at ₹' + bst.cpv.toFixed(2) + ' per view.', btn: { label: 'Add to shortlist', fn: function () { G5.shortlist([bst.id], 'Campaign top performers'); } } }); }
+      if (byRoi.length > 2) { var wst = byRoi[byRoi.length - 1]; items.push({ t: 'Review your weakest creator', why: '<b>' + esc(D.cById[wst.id].name) + '</b> returned only <b>' + wst.roi.toFixed(1) + '×</b> at ₹' + wst.cpv.toFixed(2) + ' per view, against a campaign average of ₹' + M.cpv.toFixed(2) + '.', btn: { label: 'See all creators', fn: function () { go('creators'); } } }); }
+      G5.actionStrip(b, items);
+    } catch (e) { if (window.console) console.warn('actions', e); }
+  };
+
   function render(host) {
-    var id = G5.qs().c;
-    if (id) renderDetail(host, id); else renderList(host);
+    var q = G5.qs(), id = q.c;
+    if (id) renderDetail(host, id);
+    else {
+      renderList(host);
+      if (q.new) { var pre = { name: q.name || '', tags: (q.tags || '').split(',').filter(Boolean) }; history.replaceState(null, '', location.pathname); openWizard(pre); }
+    }
   }
   G5.mount({ page: 'campaigns', title: 'Campaign Insights', exportTemplate: 'campaign', render: render });
 })();
