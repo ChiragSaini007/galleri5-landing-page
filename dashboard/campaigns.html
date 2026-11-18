@@ -18,16 +18,95 @@
   var listTab = 'active', dtab = 'overview', q = '';
   var MAXQ = 10;
 
+  /* ---------- setup model: goals, validation, shared fields ---------- */
+  var GOALS = {
+    views: { label: 'Views', unit: 'views', min: 1000, chips: [['500K', 5e5], ['1M', 1e6], ['5M', 5e6], ['10M', 1e7]], info: 'Reach. Leads with views delivered and cost per view. Pace is measured on views.' },
+    eng: { label: 'Engagements', unit: 'engagements', min: 100, chips: [['25K', 25e3], ['50K', 5e4], ['250K', 25e4], ['500K', 5e5]], info: 'Interaction. Leads with engagements and engagement rate. Pace is measured on likes + comments + shares.' },
+    orders: { label: 'Orders', unit: 'orders', min: 10, chips: [['500', 500], ['1K', 1000], ['5K', 5000], ['10K', 10000]], info: 'Sales. Leads with link clicks, orders and cost per order. Pace is measured on tracked orders.' }
+  };
+  var gOf = function (c) { return GOALS[c.goalType] || GOALS.views; };
+  var GENERIC = ['#skincare', '#beauty', '#makeup', '#fashion', '#love', '#instagood', '#viral', '#fyp', '#reels', '#ootd', '#haircare'];
+  var TAG_RE = /^#[A-Za-z0-9_]{2,}$/, HANDLE_RE = /^@[A-Za-z0-9._]{2,}$/;
+  var isoD = function (d) { d = new Date(d); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  var parseD = function (s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); };
+  var elShare = function (c) { return Math.max(0, Math.min(1, (D.today - c.start) / Math.max(1, c.end - c.start))); };
+  var waiting = function (c) { return c.honest && !c.posts.length; };
+
+  function validateSetup(st) {
+    var e = {}, g = GOALS[st.goal];
+    if (!st.name.trim()) e.name = 'Give the campaign a name';
+    if (!st.handles.length) e.handles = 'Add at least one handle';
+    if (!st.tags.length) e.tags = 'Add at least one hashtag';
+    if (!st.plats.length) e.plat = 'Select a platform';
+    if (!g) e.goal = 'Choose a goal';
+    else if (!(+st.target >= g.min)) e.target = 'Set a target of at least ' + F.full(g.min) + ' ' + g.unit;
+    if (st.budget !== '' && st.budget != null && !(+st.budget >= 0)) e.budget = 'Enter a budget of zero or more, or leave it empty';
+    if (!st.start || !st.end) e.dates = 'Set a start and end date';
+    else if (st.end < st.start) e.dates = 'The end date must not be before the start date';
+    return e;
+  }
+  function defOf(st, id, status) {
+    var sd = parseD(st.start), ed = parseD(st.end);
+    return { id: id, name: st.name.trim(), hashtags: st.tags.slice(), handles: st.handles.slice(), platforms: st.plats.slice(), goalViews: Math.round(+st.target), goal: st.goal, budget: st.budget === '' ? 0 : Math.round(+st.budget), honest: true,
+      startAgo: Math.round((D.today - sd) / 864e5), len: Math.max(3, Math.round((ed - sd) / 864e5)), status: status || 'active' };
+  }
+  function mk(d) { /* rebuild a campaign from its stored definition */
+    var o = { id: d.id, hashtags: d.hashtags, handles: d.handles, platforms: d.platforms, goalViews: d.goalViews, startAgo: d.startAgo, len: d.len, creators: 7, status: d.status };
+    if (d.honest) { o.honest = true; o.goal = d.goal; o.budget = d.budget || 0; }
+    var c = D.buildCampaign(d.name, o); c.budgetIn = d.budget || 0; return c;
+  }
+
   /* user-created campaigns are persisted as definitions and rebuilt */
   var custom = G5.store.get('camps', []);
   custom.forEach(function (d) {
     if (D.campaigns.some(function (c) { return c.id === d.id; })) return;
-    var c = D.buildCampaign(d.name, { id: d.id, hashtags: d.hashtags, handles: d.handles, platforms: d.platforms, goalViews: d.goalViews, startAgo: d.startAgo, len: d.len, creators: 7, status: d.status });
+    var c = mk(d);
     c.created = new Date(d.created); c.custom = true; c.log = (d.log || []).map(function (l) { return { t: new Date(l.t), text: l.text, who: l.who }; }).concat(c.log);
     D.campaigns.unshift(c);
   });
   function persist() {
-    G5.store.set('camps', D.campaigns.filter(function (c) { return c.custom; }).map(function (c) { return { id: c.id, name: c.name, hashtags: c.hashtags, handles: c.handles, platforms: c.platforms, goalViews: c.goalViews, startAgo: Math.round((D.today - c.start) / 864e5), len: Math.round((c.end - c.start) / 864e5), status: c.status, created: c.created, log: c.log.slice(0, 5).map(function (l) { return { t: l.t, text: l.text, who: l.who }; }) }; }));
+    G5.store.set('camps', D.campaigns.filter(function (c) { return c.custom; }).map(function (c) { return { id: c.id, name: c.name, hashtags: c.hashtags, handles: c.handles, platforms: c.platforms, goalViews: c.goalViews, goal: c.goalType, budget: c.budgetIn || 0, honest: c.honest, startAgo: Math.round((D.today - c.start) / 864e5), len: Math.round((c.end - c.start) / 864e5), status: c.status, created: c.created, log: c.log.slice(0, 8).map(function (l) { return { t: l.t, text: l.text, who: l.who }; }) }; }));
+  }
+
+  /* shared setup fields: used by the wizard and by Settings */
+  function eh(st, k) { return st.err && st.err[k] ? '<div class="hint neg" role="alert">' + esc(st.err[k]) + '</div>' : ''; }
+  function toks(arr, key) { return '<div class="tags" style="margin-top:8px">' + arr.map(function (t, i) { return '<span class="tag">' + esc(t) + '<button type="button" data-rm="' + key + ':' + i + '" aria-label="Remove ' + esc(t) + '">×</button></span>'; }).join('') + '</div>'; }
+  var fld = {
+    name: function (st) { return '<div class="field"><label for="nm">Campaign name *</label><input id="nm" placeholder="e.g. Winter Glow Launch" value="' + esc(st.name) + '">' + eh(st, 'name') + '</div>'; },
+    handles: function (st) { return '<div class="field"><label for="hd">Handles *</label><div style="display:flex;gap:8px"><input id="hd" placeholder="@handle (Instagram) or YouTube channel"><button class="btn" type="button" id="hda">Add</button></div>' + toks(st.handles, 'h') + eh(st, 'hd') + eh(st, 'handles') + '<div class="hint">These are the creators whose posts count. Posts from other accounts are ignored.</div></div>'; },
+    tags: function (st) {
+      var gen = st.tags.filter(function (t) { return GENERIC.indexOf(t.toLowerCase()) > -1; });
+      return '<div class="field"><label for="tg">Hashtags *</label><div style="display:flex;gap:8px"><input id="tg" placeholder="#hashtag"><button class="btn" type="button" id="tga">Add</button></div>' + toks(st.tags, 't') + eh(st, 'tg') + eh(st, 'tags') +
+        (gen.length ? '<div class="hint" style="color:var(--warning,#b7791f)">' + esc(gen.join(', ')) + ' is very broad and will pull in posts that are not part of this campaign. Prefer a campaign-specific tag.</div>' : '<div class="hint">Tip: add 1–3 campaign-specific tags. Avoid generic ones like #skincare.</div>') + '</div>';
+    },
+    goal: function (st) {
+      var g = GOALS[st.goal];
+      return '<div class="field"><label>Goal *</label><div class="tags" role="group" aria-label="Goal">' + Object.keys(GOALS).map(function (k) { return '<button type="button" class="tag ' + (st.goal === k ? 'on' : '') + '" data-goal="' + k + '" aria-pressed="' + (st.goal === k) + '">' + GOALS[k].label + '</button>'; }).join('') + '</div><div class="hint">' + esc(g.info) + '</div>' + eh(st, 'goal') + '</div>' +
+        '<div class="field"><label for="tv">Target (' + g.unit + ') *</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tv" type="number" min="' + g.min + '" step="' + g.min + '" placeholder="e.g. ' + g.chips[2][1] + '" value="' + (st.target || '') + '" style="max-width:200px">' + g.chips.map(function (x) { return '<button type="button" class="tag ' + (+st.target === x[1] ? 'on' : '') + '" data-tv="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div>' + eh(st, 'target') + '<div class="hint">Total ' + g.unit + ' you want this campaign to deliver. Pace is judged against the share of the campaign that has passed.</div></div>';
+    },
+    budget: function (st) { return '<div class="field"><label for="bd">Creator budget (₹), optional</label><input id="bd" type="number" min="0" step="1000" placeholder="e.g. 250000" value="' + (st.budget === '' || st.budget == null ? '' : st.budget) + '" style="max-width:200px">' + eh(st, 'budget') + '<div class="hint">Needed for spend, cost per view and return. Without it those show “–” instead of estimates.</div></div>'; },
+    plat: function (st) { return '<div class="field"><label>Platform *</label><div class="tags" role="group" aria-label="Platform">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats[0] === p[0] ? 'on' : '') + '" data-p="' + p[0] + '" aria-pressed="' + (st.plats[0] === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>' + eh(st, 'plat') + '<div class="hint">One platform per campaign. Run a second campaign for the other platform.</div></div>'; },
+    dates: function (st) { return '<div class="row2"><div class="field"><label for="sd">Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label for="ed">End date *</label><input type="date" id="ed" value="' + st.end + '"></div></div>' + eh(st, 'dates') + '<div class="hint" style="margin-top:-6px">Only posts that use your hashtags and fall inside these dates are counted. Start in the past to include posts already live; data for a campaign starting today appears after its first day.</div>'; }
+  };
+  function wireFields(host, st, redraw) {
+    var $ = function (x) { return host.querySelector(x); };
+    if ($('#nm')) $('#nm').oninput = function (e) { st.name = e.target.value; };
+    var add = function (inp, arr, pre, re, ek, msg) {
+      var el = $(inp); if (!el) return; var v = el.value.trim(); if (!v) return;
+      v = pre + v.replace(/^[@#]+/, '');
+      if (!re.test(v)) { st.err[ek] = msg; redraw(); return; }
+      if (arr.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) { st.err[ek] = v + ' is already added'; redraw(); return; }
+      st.err[ek] = ''; st.err[ek === 'hd' ? 'handles' : 'tags'] = ''; arr.push(v); redraw();
+    };
+    if ($('#hda')) { $('#hda').onclick = function () { add('#hd', st.handles, '@', HANDLE_RE, 'hd', 'Handles use letters, numbers, dots and underscores'); }; $('#hd').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add('#hd', st.handles, '@', HANDLE_RE, 'hd', 'Handles use letters, numbers, dots and underscores'); } }; }
+    if ($('#tga')) { $('#tga').onclick = function () { add('#tg', st.tags, '#', TAG_RE, 'tg', 'Hashtags use letters, numbers and underscores, with no spaces'); }; $('#tg').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add('#tg', st.tags, '#', TAG_RE, 'tg', 'Hashtags use letters, numbers and underscores, with no spaces'); } }; }
+    host.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var kv = b.dataset.rm.split(':'); (kv[0] === 'h' ? st.handles : st.tags).splice(+kv[1], 1); redraw(); }; });
+    host.querySelectorAll('[data-goal]').forEach(function (b) { b.onclick = function () { if (st.goal !== b.dataset.goal) { st.goal = b.dataset.goal; st.target = ''; st.err.target = ''; } redraw(); }; });
+    host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { st.plats = [b.dataset.p]; redraw(); }; });
+    host.querySelectorAll('[data-tv]').forEach(function (b) { b.onclick = function () { st.target = b.dataset.tv; st.err.target = ''; redraw(); }; });
+    if ($('#tv')) $('#tv').oninput = function (e) { st.target = e.target.value; };
+    if ($('#bd')) $('#bd').oninput = function (e) { st.budget = e.target.value; };
+    if ($('#sd')) { $('#sd').onchange = function (e) { st.start = e.target.value; }; $('#ed').onchange = function (e) { st.end = e.target.value; }; }
   }
 
   /* metrics filtered by current platform */
@@ -38,10 +117,15 @@
     var eng = likes + com + sh;
     var byC = {}; posts.forEach(function (p) { var o = byC[p.creator] = byC[p.creator] || { id: p.creator, posts: 0, views: 0, eng: 0, ig: 0, yt: 0 }; o.posts++; o.views += p.views; o.eng += p.likes + p.comments + p.shares; o[p.platform] += p.views; });
     var base = {}; c.creators.forEach(function (x) { base[x.id] = x; });
-    var cr = Object.keys(byC).map(function (k) { var o = byC[k]; var b = base[k] || { cost: 0 }; o.cost = b.cost * (o.posts / Math.max(b.posts, 1)); o.er = o.views ? o.eng / o.views * 100 : 0; o.cpv = o.cost / Math.max(o.views, 1); o.roi = o.views * 0.22 / Math.max(o.cost, 1); return o; });
+    var cr = Object.keys(byC).map(function (k) { var o = byC[k]; var b = base[k] || { cost: 0 }; o.cost = b.cost * (o.posts / Math.max(b.posts, 1)); o.er = o.views ? o.eng / o.views * 100 : 0; o.cpv = o.cost / Math.max(o.views, 1); o.roi = o.cost ? o.views * 0.22 / o.cost : 0; return o; });
     var spend = cr.reduce(function (s, x) { return s + x.cost; }, 0);
-    var tot = c.posts.reduce(function (s, p) { return s + p.views; }, 0) || 1;
-    return { posts: posts, views: views, eng: eng, likes: likes, comments: com, shares: sh, er: views ? eng / views * 100 : 0, cr: cr, spend: spend, cpv: spend / Math.max(views, 1), pacing: tot / c.goalViews, share: views / tot, pl: pl, goal: c.goalViews * (views / tot) };
+    var tot0 = c.posts.reduce(function (s, p) { return s + p.views; }, 0), tot = tot0 || 1;
+    var allEng = c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0);
+    var gt = c.goalType || 'views', gtot = gt === 'eng' ? allEng : gt === 'orders' ? c.links.orders : tot0;
+    var pacing = gtot / c.goalViews, es = elShare(c);
+    var pace = c.honest ? (es > 0 && c.posts.length ? pacing / es : null) : pacing; /* delivered vs the share of time passed */
+    var share = c.posts.length ? views / tot : 1;
+    return { gval: gtot * share, gratio: tot0 ? gtot / tot0 : 1, pace: pace, behind: pace != null && pace < .85, posts: posts, views: views, eng: eng, likes: likes, comments: com, shares: sh, er: views ? eng / views * 100 : 0, cr: cr, spend: spend, cpv: spend / Math.max(views, 1), pacing: pacing, share: share, pl: pl, goal: c.goalViews * share };
   }
   var daysLeft = function (c) { return Math.round((c.end - D.today) / 864e5); };
   var statusPill = function (c) { return c.status === 'completed' ? '<span class="pill">Completed</span>' : '<span class="pill pos">Active</span>'; };
@@ -53,10 +137,11 @@
     var P = G5.state.platform, mine = D.campaigns.filter(function (c) { return c.platforms.indexOf(P) > -1; });
     var rows = mine.filter(function (c) { return c.status === listTab && (!q || c.name.toLowerCase().indexOf(q.toLowerCase()) > -1); });
     var tot = mine.reduce(function (s, c) { return s + cm(c).views; }, 0), other = D.campaigns.length - mine.length;
+    var bc = mine.filter(function (c) { return c.hasBudget; }), bv = bc.reduce(function (s, c) { return s + cm(c).views; }, 0), bs = bc.reduce(function (s, c) { return s + cm(c).spend; }, 0);
     host.innerHTML = G5.head({ crumbs: 'Listen & track · Campaign Insights', title: 'Campaign Insights', sub: 'Track every creator campaign in real time on the handles and hashtags you choose — delivery vs goal, cost vs return, and what to do next.',
       actions: '<span class="pill" title="Active tracking slots">Usage ' + used + ' / ' + MAXQ + '</span><button class="btn primary" id="new">' + G5.ico('plus') + 'New campaign</button>' }) +
       '<div class="kpis">' + G5.kpi({ label: 'Active campaigns', value: mine.filter(function (c) { return c.status === 'active'; }).length, note: 'on ' + G5.platName(P) + ' · ' + used + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Views delivered', value: F.n(tot), note: G5.platName(P) + ' · all campaigns' }) +
-      G5.kpi({ label: 'Avg. cost per view', value: '₹' + (mine.reduce(function (s, c) { return s + cm(c).spend; }, 0) / Math.max(tot, 1)).toFixed(2), note: G5.platName(P) }) + G5.kpi({ label: 'Behind plan', value: mine.filter(function (c) { return c.status === 'active' && cm(c).pacing < .85; }).length, note: 'need attention' }) + '</div>' +
+      G5.kpi({ label: 'Avg. cost per view', value: bv ? '₹' + (bs / bv).toFixed(2) : '–', note: bv ? G5.platName(P) + ' · campaigns with a budget' : 'add a budget to a campaign to see this' }) + G5.kpi({ label: 'Behind plan', value: mine.filter(function (c) { return c.status === 'active' && cm(c).behind; }).length, note: 'need attention' }) + '</div>' +
       '<div class="tabs" style="margin-top:22px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed</button><span style="flex:1"></span><div style="width:260px;padding:4px 0"><input id="q" placeholder="Search campaigns…" value="' + esc(q) + '" aria-label="Search campaigns"></div></div>' +
       (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' campaign' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '') + '<div class="card flush"><div id="tbl"></div></div>';
     G5.$('#new').onclick = openWizard;
@@ -68,50 +153,42 @@
       { key: 'end', label: 'End', val: function (c) { return +c.end; }, render: function (c) { return F.dy(c.end) + (c.status === 'active' && daysLeft(c) >= 0 ? ' <span class="muted">· ' + daysLeft(c) + 'd left</span>' : ''); } },
       { key: 'pl', label: 'Platforms', sort: false, render: function (c) { return c.platforms.map(function (p) { return G5.platPill(p); }).join(' '); } },
       { key: 'views', label: 'Views', r: true, val: function (c) { return cm(c).views; }, render: function (c) { return F.n(cm(c).views); } },
-      { key: 'pace', label: 'Delivery vs goal', val: function (c) { return cm(c).pacing; }, render: function (c) { var p = cm(c).pacing; return '<div style="min-width:130px"><div class="bar ' + (p < .85 ? 'neg' : 'pos') + '"><i style="width:' + Math.min(100, p * 100) + '%"></i></div><small class="' + (p < .85 ? 'neg' : 'muted') + '">' + Math.round(p * 100) + '% of goal</small></div>'; } },
+      { key: 'pace', label: 'Delivery vs goal', val: function (c) { return cm(c).pacing; }, render: function (c) { var m = cm(c), p = m.pacing; if (c.honest && D.today < c.start) return '<small class="muted">Tracking starts ' + F.dy(c.start) + '</small>'; if (waiting(c)) return '<small class="muted">Waiting for first data</small>'; return '<div style="min-width:130px"><div class="bar ' + (m.behind ? 'neg' : 'pos') + '"><i style="width:' + Math.min(100, p * 100) + '%"></i></div><small class="' + (m.behind ? 'neg' : 'muted') + '">' + Math.round(p * 100) + '% of ' + gOf(c).unit + ' goal</small></div>'; } },
       { key: 'act', label: '', sort: false, r: true, render: function (c) { return '<a class="btn sm" href="#c=' + c.id + '">Open</a>'; } }
     ], rows, { sort: 'start', onRow: function (c) { location.hash = 'c=' + c.id; }, empty: listTab === 'active' ? 'Create a campaign to start tracking.' : 'No completed campaigns yet.' });
   }
 
   /* ---------- wizard ---------- */
   function openWizard(pre) {
-    var st = { step: 1, name: '', handles: ['@lumera.beauty'], tags: [], plats: [G5.state.platform], target: '', start: '', end: '' };
+    var st = { step: 1, name: '', handles: [], tags: [], plats: [G5.state.platform], goal: 'views', target: '', budget: '', start: isoD(D.today), end: '', err: {} };
     if (pre) { st.name = pre.name || ''; st.tags = pre.tags || []; }
-    var t0 = new Date(D.today); var iso = function (d) { return d.toISOString().slice(0, 10); };
-    st.start = iso(t0); var t1 = new Date(t0); t1.setDate(t1.getDate() + 21); st.end = iso(t1);
+    var t1 = new Date(D.today); t1.setDate(t1.getDate() + 21); st.end = isoD(t1);
+    var STEPS = [['name'], ['hd', 'handles', 'tg', 'tags'], ['goal', 'target', 'budget'], ['plat', 'dates']], N = STEPS.length;
     var m = G5.modal({ title: 'Create a tracking campaign', size: 'wide', body: '<div id="wz"></div>', footer: false });
     var host = m.body.querySelector('#wz');
-    function chips(arr, key) { return '<div class="tags" style="margin-top:8px">' + arr.map(function (t, i) { return '<span class="tag">' + esc(t) + '<button data-rm="' + key + ':' + i + '" aria-label="Remove">×</button></span>'; }).join('') + '</div>'; }
     function draw() {
-      var s = st.step;
-      host.innerHTML = '<div class="stepper"><i class="on"></i><i class="' + (s > 1 ? 'on' : '') + '"></i><i class="' + (s > 2 ? 'on' : '') + '"></i></div>' +
-        (s === 1 ? '<h3 class="serif" style="font-size:22px;margin-bottom:6px">About the campaign</h3><p class="muted" style="margin-bottom:16px">A campaign dashboard tracks creator content in real time using the handles that post and the hashtags they use. You need two things: the handles and the hashtags.</p><div class="field"><label>Campaign name *</label><input id="nm" placeholder="e.g. Winter Glow Launch" value="' + esc(st.name) + '"></div><div class="grid g2"><div class="card" style="background:var(--surface-2)"><b>1 · Handles</b><p class="muted" style="margin-top:4px">Creators and brand accounts whose posts you want to track.</p></div><div class="card" style="background:var(--surface-2)"><b>2 · Hashtags</b><p class="muted" style="margin-top:4px">Tags or YouTube titles/descriptions they will use in their content.</p></div></div>' :
-        s === 2 ? '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Handles and hashtags</h3><div class="field"><label>Handles *</label><div style="display:flex;gap:8px"><input id="hd" placeholder="@handle (Instagram) or YouTube channel"><button class="btn" id="hda">Add</button></div>' + chips(st.handles, 'h') + '</div><div class="field"><label>Hashtags *</label><div style="display:flex;gap:8px"><input id="tg" placeholder="#hashtag"><button class="btn" id="tga">Add</button></div>' + chips(st.tags, 't') + '<div class="hint">Tip: add 1–3 campaign-specific tags — avoid generic ones like #skincare.</div></div>' :
-        '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Platforms and dates</h3><div class="field"><label>Platform *</label><div class="tags">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats[0] === p[0] ? 'on' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div><div class="hint">One platform per campaign. Run a second campaign for the other platform.</div></div><div class="field"><label>Campaign target *</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tv" type="number" min="1000" step="1000" placeholder="e.g. 5000000" value="' + (st.target || '') + '" style="max-width:200px">' + [['500K', 500000], ['1M', 1000000], ['5M', 5000000], ['10M', 10000000]].map(function (x) { return '<button type="button" class="tag ' + (+st.target === x[1] ? 'on' : '') + '" data-tv="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div><div class="hint">Total views you want this campaign to deliver. We track delivery, pace and cost per view against it.</div></div><div class="row2"><div class="field"><label>Start date *</label><input type="date" id="sd" value="' + st.start + '"></div><div class="field"><label>End date *</label><input type="date" id="ed" value="' + st.end + '"></div></div><div class="card" style="background:var(--surface-2)"><b>' + esc(st.name || 'Untitled') + '</b><div class="muted" style="margin-top:4px">' + st.handles.length + ' handle(s) · ' + st.tags.length + ' hashtag(s) · ' + st.plats.map(G5.platName).join(' + ') + '</div></div>') +
-        '<div class="modal-f" style="padding:18px 0 0;border:0;margin-top:8px">' + (s > 1 ? '<button class="btn" id="bk">Back</button>' : '') + '<button class="btn primary" id="nx">' + (s === 3 ? 'Create campaign' : 'Continue') + '</button></div>';
-      var $ = function (x) { return host.querySelector(x); };
-      if ($('#nm')) $('#nm').oninput = function (e) { st.name = e.target.value; };
-      var add = function (inp, arr, pre) { var v = $(inp).value.trim(); if (!v) return; if (pre && v[0] !== pre) v = pre + v.replace(/^[@#]/, ''); arr.push(v); draw(); };
-      if ($('#hda')) { $('#hda').onclick = function () { add('#hd', st.handles, '@'); }; $('#hd').onkeydown = function (e) { if (e.key === 'Enter') add('#hd', st.handles, '@'); }; $('#tga').onclick = function () { add('#tg', st.tags, '#'); }; $('#tg').onkeydown = function (e) { if (e.key === 'Enter') add('#tg', st.tags, '#'); }; }
-      host.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var kv = b.dataset.rm.split(':'); (kv[0] === 'h' ? st.handles : st.tags).splice(+kv[1], 1); draw(); }; });
-      host.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { st.plats = [b.dataset.p]; draw(); }; });
-      host.querySelectorAll('[data-tv]').forEach(function (b) { b.onclick = function () { st.target = b.dataset.tv; draw(); }; });
-      if ($('#tv')) $('#tv').oninput = function (e) { st.target = e.target.value; };
-      if ($('#sd')) { $('#sd').onchange = function (e) { st.start = e.target.value; }; $('#ed').onchange = function (e) { st.end = e.target.value; }; }
-      if ($('#bk')) $('#bk').onclick = function () { st.step--; draw(); };
-      $('#nx').onclick = function () {
-        if (s === 1 && !st.name.trim()) { G5.toast('Give the campaign a name'); return; }
-        if (s === 2 && (!st.handles.length || !st.tags.length)) { G5.toast('Add at least one handle and one hashtag'); return; }
-        if (s === 3) {
-          if (!st.plats.length) { G5.toast('Select a platform'); return; }
-          if (!(+st.target >= 1000)) { G5.toast('Set a target: the total views you want to deliver (at least 1,000)'); return; }
-          if (!st.start || !st.end || st.end < st.start) { G5.toast('Check your dates'); return; }
-          var id = 'cmp_u' + Date.now().toString(36), sd = new Date(st.start), ed = new Date(st.end);
-          var c = D.buildCampaign(st.name.trim(), { id: id, hashtags: st.tags, handles: st.handles, platforms: st.plats, goalViews: Math.round(+st.target), startAgo: Math.max(0, Math.round((D.today - sd) / 864e5)), len: Math.max(3, Math.round((ed - sd) / 864e5)), creators: 7, status: 'active' });
-          c.custom = true; c.created = new Date(); c.log = [{ t: new Date(), text: 'Campaign created', who: 'You' }];
-          D.campaigns.unshift(c); persist(); m.close(); G5.toast('Campaign created — tracking started'); location.hash = 'c=' + id; return;
-        }
-        st.step++; draw();
+      var s = st.step, body;
+      if (s === 1) body = '<h3 class="serif" style="font-size:22px;margin-bottom:6px">About the campaign</h3><p class="muted" style="margin-bottom:16px">A campaign dashboard tracks creator content using the handles that post and the hashtags they use, and measures it against a goal you set.</p>' + fld.name(st) +
+        '<div class="grid g2"><div class="card" style="background:var(--surface-2)"><b>1 · Handles and hashtags</b><p class="muted" style="margin-top:4px">Whose posts to track and which tags they use.</p></div><div class="card" style="background:var(--surface-2)"><b>2 · Goal and budget</b><p class="muted" style="margin-top:4px">What success looks like, so the dashboard leads with the right numbers.</p></div></div>';
+      else if (s === 2) body = '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Handles and hashtags</h3>' + fld.handles(st) + fld.tags(st);
+      else if (s === 3) body = '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Goal and budget</h3>' + fld.goal(st) + fld.budget(st);
+      else body = '<h3 class="serif" style="font-size:22px;margin-bottom:12px">Platform and dates</h3>' + fld.plat(st) + fld.dates(st) + '<div class="card" style="background:var(--surface-2)"><b>' + esc(st.name || 'Untitled') + '</b><div class="muted" style="margin-top:4px">' + st.handles.length + ' handle(s) · ' + st.tags.length + ' hashtag(s) · ' + st.plats.map(G5.platName).join(' + ') + ' · goal ' + (+st.target ? F.n(+st.target) + ' ' + GOALS[st.goal].unit : 'not set') + (st.budget ? ' · budget ' + F.inr(+st.budget) : ' · no budget') + '</div></div>';
+      host.innerHTML = '<div class="stepper">' + STEPS.map(function (x, i) { return '<i class="' + (s > i ? 'on' : '') + '"></i>'; }).join('') + '</div>' + body +
+        '<div class="modal-f" style="padding:18px 0 0;border:0;margin-top:8px">' + (s > 1 ? '<button class="btn" type="button" id="bk">Back</button>' : '') + '<button class="btn primary" type="button" id="nx">' + (s === N ? 'Create campaign' : 'Continue') + '</button></div>';
+      wireFields(host, st, draw);
+      if (host.querySelector('#bk')) host.querySelector('#bk').onclick = function () { st.step--; draw(); };
+      host.querySelector('#nx').onclick = function () {
+        if (s === 2) { var hh = host.querySelector('#hd'), tt = host.querySelector('#tg'); if (hh && hh.value.trim()) { host.querySelector('#hda').click(); return; } if (tt && tt.value.trim()) { host.querySelector('#tga').click(); return; } }
+        var all = validateSetup(st), mine = {}, any = false;
+        STEPS[s - 1].forEach(function (k) { if (all[k]) { mine[k] = all[k]; any = true; } });
+        if (any) { st.err = mine; draw(); return; }
+        st.err = {};
+        if (s < N) { st.step++; draw(); return; }
+        if (Object.keys(all).length) { st.err = all; for (var i = 0; i < N; i++) if (STEPS[i].some(function (k) { return all[k]; })) { st.step = i + 1; break; } draw(); return; }
+        var id = 'cmp_u' + Date.now().toString(36), c = mk(defOf(st, id));
+        c.custom = true; c.created = new Date(); c.log = [{ t: new Date(), text: 'Campaign created', who: 'You' }];
+        D.campaigns.unshift(c); persist(); m.close();
+        G5.toast(D.today < c.start ? 'Campaign created. Tracking starts ' + F.dy(c.start) : 'Campaign created. Tracking started'); location.hash = 'c=' + id;
       };
     }
     draw();
@@ -136,10 +213,30 @@
     ({ overview: tOverview, creators: tCreators, content: tContent, audience: tAudience, links: tLinks, table: tTable, settings: tSettings, log: tLog })[dtab](body, c, M);
   }
 
+  function waitCard(c) {
+    var notYet = D.today < c.start;
+    return '<div class="card" style="text-align:center;padding:36px 24px"><h3 class="serif" style="font-size:22px">' + (notYet ? 'Tracking starts ' + F.dy(c.start) : 'Waiting for first data') + '</h3><p class="muted" style="max-width:520px;margin:10px auto 0">' + (notYet ? 'We will start counting posts that use ' + esc(c.hashtags.join(', ')) + ' from that day.' : 'Tracking is live. First data usually appears within 1–3 days of the first post, then refreshes every few hours. Posts published before ' + F.dy(c.start) + ' are not counted. To include posts that are already live, move the start date earlier in Settings.') + '</p><div class="tags" style="justify-content:center;margin-top:16px">' + c.handles.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + c.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><p class="muted" style="margin-top:14px;font-size:12.5px">Goal: ' + F.n(c.goalViews) + ' ' + gOf(c).unit + (c.hasBudget ? ' · budget ' + F.inr(c.budgetIn) : ' · no budget set') + '</p></div>';
+  }
+  function goalKpis(c, M) {
+    var l = c.links, nb = 'add a budget in Settings', K = {
+      views: G5.kpi({ label: 'Views', value: F.n(M.views), note: c.goalType === 'views' || !c.goalType ? 'goal ' + F.n(M.goal) : 'tracked posts' }),
+      eng: G5.kpi({ label: 'Engagements', value: F.n(M.eng), note: F.n(M.likes) + ' likes · ' + F.n(M.shares) + ' shares' + (c.goalType === 'eng' ? ' · goal ' + F.n(M.goal) : '') }),
+      er: G5.kpi({ label: 'Engagement rate', value: F.pct(M.er, 2), note: 'on views' }),
+      cp: G5.kpi({ label: 'Creators / posts', value: M.cr.length + ' / ' + M.posts.length, note: 'live content' }),
+      sp: G5.kpi({ label: 'Spend', value: c.hasBudget ? F.inr(M.spend) : '–', note: c.hasBudget ? 'of ' + F.inr(c.budget) + ' budget' : nb }),
+      cpv: G5.kpi({ label: 'Cost per view', value: c.hasBudget ? '₹' + M.cpv.toFixed(2) : '–', alert: c.hasBudget ? 'cpv' : undefined, note: c.hasBudget ? 'blended' : nb }),
+      clk: G5.kpi({ label: 'Link clicks', value: F.n(l.clicks), note: 'CTR ' + F.pct(l.clicks / Math.max(M.views, 1) * 100, 2) }),
+      ord: G5.kpi({ label: 'Orders', value: F.n(l.orders * M.share), note: 'goal ' + F.n(M.goal) }),
+      cpo: G5.kpi({ label: 'Cost per order', value: c.hasBudget ? F.inr(M.spend / Math.max(l.orders * M.share, 1)) : '–', note: c.hasBudget ? 'creator spend ÷ orders' : nb })
+    };
+    var order = c.goalType === 'eng' ? ['eng', 'er', 'views', 'cp', 'sp', 'cpv'] : c.goalType === 'orders' ? ['ord', 'clk', 'views', 'er', 'sp', 'cpo'] : ['views', 'eng', 'er', 'cp', 'sp', 'cpv'];
+    return order.map(function (k, i) { return i === 0 ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
+  }
   function tOverview(b, c, M) {
-    var behind = M.pacing < .85, dl = daysLeft(c);
+    var behind = M.behind, dl = daysLeft(c), G = gOf(c);
+    if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var daysEl = Math.max(0, Math.min(c.daily.length - 1, Math.round((D.today - c.start) / 864e5)));
-    var scale = M.share, cum = 0, actual = [], plan = [], lab = [];
+    var scale = M.share * M.gratio, cum = 0, actual = [], plan = [], lab = [];
     var plats = M.pl;
     var perDay = {}; M.posts.forEach(function (p) { var k = Math.round((p.date - c.start) / 864e5); perDay[k] = (perDay[k] || 0) + p.views; });
     var len = c.status === 'completed' ? c.daily.length : daysEl + 1, goalAdj = M.goal;
@@ -148,12 +245,12 @@
     var recs = [];
     if (behind) recs.push('Add 2 creators from your shortlist with the lowest cost-per-view (est. +' + F.n(M.goal * .18) + ' views).');
     else recs.push('Pace is healthy — lock in your top 3 creators for a second wave while engagement is warm.');
-    var best = M.cr.slice().sort(function (a, z) { return z.roi - a.roi; })[0];
-    if (best) recs.push('Re-book ' + D.cById[best.id].name + ' — best return at ' + best.roi.toFixed(1) + '× and ' + F.pct(best.er, 1) + ' engagement.');
+    var best = M.cr.slice().sort(function (a, z) { return c.hasBudget ? z.roi - a.roi : z.er - a.er; })[0];
+    if (best) recs.push(c.hasBudget ? 'Re-book ' + D.cById[best.id].name + ' — best return at ' + best.roi.toFixed(1) + '× and ' + F.pct(best.er, 1) + ' engagement.' : 'Re-book ' + D.cById[best.id].name + ' — highest engagement at ' + F.pct(best.er, 1) + '. Add a budget in Settings to compare cost and return.');
     recs.push('Pin the top comment on the best-performing post and reply to the first 20 comments within the hour.');
-    b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Campaign summary</div><p>' + esc(c.name) + ' has delivered <b>' + F.n(M.views) + '</b> views from <b>' + M.cr.length + '</b> creators at a <b>' + F.pct(M.er, 2) + '</b> engagement rate, and is <b class="' + (behind ? 'neg' : 'pos') + '">' + Math.round(M.pacing * 100) + '% of goal</b>' + (c.status === 'active' ? ' with ' + Math.max(0, dl) + ' days left. ' + (behind ? 'At the current run-rate it lands near <b>' + F.n(proj) + '</b>, short of the ' + F.n(M.goal) + ' goal.' : 'It is on track to exceed the goal.') : '. Final cost per view was <b>₹' + M.cpv.toFixed(2) + '</b>.') + '</p><ul>' + recs.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul><div class="next"><button class="btn sm primary" data-merlin="Which campaign is behind plan?">Ask MIRO AI</button><button class="btn sm" data-alert="pacing">Alert me on pacing</button></div></div>' +
-      '<div class="kpis">' + G5.kpi({ label: 'Views', value: F.n(M.views), note: 'goal ' + F.n(M.goal) }) + G5.kpi({ label: 'Engagements', value: F.n(M.eng), note: F.n(M.likes) + ' likes · ' + F.n(M.shares) + ' shares' }) + G5.kpi({ label: 'Engagement rate', value: F.pct(M.er, 2), note: 'on views' }) + G5.kpi({ label: 'Creators / posts', value: M.cr.length + ' / ' + M.posts.length, note: 'live content' }) + G5.kpi({ label: 'Spend', value: F.inr(M.spend), note: 'est. creator fees' }) + G5.kpi({ label: 'Cost per view', value: '₹' + M.cpv.toFixed(2), alert: 'cpv', note: 'blended' }) + '</div>' +
-      '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Delivery vs goal</h3><div class="sub">Cumulative views against the planned trajectory</div></div></div><div id="dv"></div></div><div class="card"><div class="card-h"><h3>Goal progress</h3></div><div class="ring" style="--p:' + Math.min(100, M.pacing * 100) + ';margin:6px auto 14px;width:130px;height:130px"><b style="width:104px;height:104px;font-size:26px" class="num">' + Math.round(M.pacing * 100) + '%</b></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Delivered</span><div class="bar"><i style="width:' + Math.min(100, M.pacing * 100) + '%"></i></div><span class="vv">' + F.n(M.views) + '</span></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Projected</span><div class="bar ' + (proj < M.goal * .85 ? 'neg' : 'pos') + '"><i style="width:' + Math.min(100, proj / M.goal * 100) + '%"></i></div><span class="vv">' + F.n(proj) + '</span></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Goal</span><div class="bar"><i style="width:100%;background:var(--surface-3)"></i></div><span class="vv">' + F.n(M.goal) + '</span></div></div></div>' +
+    b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Campaign summary</div><p>' + esc(c.name) + ' has delivered <b>' + F.n(M.views) + '</b> views from <b>' + M.cr.length + '</b> creators at a <b>' + F.pct(M.er, 2) + '</b> engagement rate, and is <b class="' + (behind ? 'neg' : 'pos') + '">' + Math.round(M.pacing * 100) + '% of its ' + F.n(M.goal) + ' ' + G.unit + ' goal</b>' + (c.status === 'active' ? ' with ' + Math.max(0, dl) + ' days left. ' + (M.pace == null ? '' : behind ? 'At the current run-rate it lands near <b>' + F.n(proj) + '</b>, short of the goal.' : 'It is on pace to reach the goal.') : (c.hasBudget ? '. Final cost per view was <b>₹' + M.cpv.toFixed(2) + '</b>.' : '.')) + '</p><ul>' + recs.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul><div class="next"><button class="btn sm primary" data-merlin="Which campaign is behind plan?">Ask MIRO AI</button><button class="btn sm" data-alert="pacing">Alert me on pacing</button></div></div>' +
+      '<div class="kpis">' + goalKpis(c, M) + '</div>' +
+      '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Delivery vs goal</h3><div class="sub">Cumulative ' + G.unit + ' against the planned trajectory</div></div></div><div id="dv"></div></div><div class="card"><div class="card-h"><h3>Goal progress</h3></div><div class="ring" style="--p:' + Math.min(100, M.pacing * 100) + ';margin:6px auto 14px;width:130px;height:130px"><b style="width:104px;height:104px;font-size:26px" class="num">' + Math.round(M.pacing * 100) + '%</b></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Delivered</span><div class="bar"><i style="width:' + Math.min(100, M.pacing * 100) + '%"></i></div><span class="vv">' + F.n(M.gval) + '</span></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Projected</span><div class="bar ' + (proj < M.goal * .85 ? 'neg' : 'pos') + '"><i style="width:' + Math.min(100, proj / M.goal * 100) + '%"></i></div><span class="vv">' + F.n(proj) + '</span></div><div class="rowbar" style="grid-template-columns:90px 1fr 60px"><span>Goal</span><div class="bar"><i style="width:100%;background:var(--surface-3)"></i></div><span class="vv">' + F.n(M.goal) + '</span></div></div></div>' +
       '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Views by format</h3><div class="sub">' + G5.platName(G5.state.platform) + '</div></div></div><div id="spl"></div></div><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><h3>Top content</h3></div><div id="top"></div></div></div>';
     G5.chart.line('#dv', { series: [{ name: 'Delivered', color: 'var(--accent)', data: actual }, { name: 'Plan', color: 'var(--dim)', data: plan, fill: false, dash: '5 4' }].map(function (s) { if (s.data.length < lab.length && s.name === 'Delivered') s.data = s.data.concat(new Array(lab.length - s.data.length).fill(null)); return s; }).map(function (s) { s.data = s.data.map(function (v) { return v == null ? 0 : v; }); return s; }), labels: lab, h: 250, stacked: false });
     var fv = {}; M.posts.forEach(function (p) { fv[p.format] = (fv[p.format] || 0) + p.views; });
@@ -166,23 +263,25 @@
   }
 
   function tCreators(b, c, M) {
+    if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var rows = M.cr;
-    b.innerHTML = '<div class="grid g-21"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Creator leaderboard</h3><div class="sub">Brand-fit is not enough — this is cost vs return on this campaign</div></div><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div><div id="cl"></div></div>' +
-      '<div class="card"><div class="card-h"><div><h3>Return by creator</h3><div class="sub">Estimated earned value ÷ spend</div></div></div>' + G5.chart.hbars(rows.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 8).map(function (x) { return { label: D.cById[x.id].name, value: +x.roi.toFixed(1), cls: x.roi >= 3 ? 'pos' : x.roi < 1.5 ? 'neg' : '' }; }), { fmt: function (v) { return v + '×'; } }) + '<div class="next"><a class="btn sm" href="creators.html">Find lookalike creators</a></div></div></div>';
+    b.innerHTML = '<div class="grid g-21"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Creator leaderboard</h3><div class="sub">' + (c.hasBudget ? 'Brand-fit is not enough — this is cost vs return on this campaign' : 'Ranked by views. Add a budget in Settings to see cost and return') + '</div></div><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div><div id="cl"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>' + (c.hasBudget ? 'Return by creator' : 'Engagement by creator') + '</h3><div class="sub">' + (c.hasBudget ? 'Estimated earned value ÷ spend' : 'Engagement rate on views') + '</div></div></div>' + (c.hasBudget ? G5.chart.hbars(rows.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 8).map(function (x) { return { label: D.cById[x.id].name, value: +x.roi.toFixed(1), cls: x.roi >= 3 ? 'pos' : x.roi < 1.5 ? 'neg' : '' }; }), { fmt: function (v) { return v + '×'; } }) : G5.chart.hbars(rows.slice().sort(function (a, z) { return z.er - a.er; }).slice(0, 8).map(function (x) { return { label: D.cById[x.id].name, value: +x.er.toFixed(1) }; }), { fmt: function (v) { return v + '%'; } })) + '<div class="next"><a class="btn sm" href="creators.html">Find lookalike creators</a></div></div></div>';
     var cols = [
       { key: 'n', label: 'Creator', render: function (r) { var x = D.cById[r.id]; return '<div class="who">' + G5.avatar(x) + '<div><b>' + esc(x.name) + '</b><small>' + x.genres[0] + ' · ' + x.city + '</small></div></div>'; }, val: function (r) { return D.cById[r.id].name; } },
       { key: 'posts', label: 'Posts', r: true },
       { key: 'views', label: 'Views', r: true, render: function (r) { return F.n(r.views); } },
       { key: 'er', label: 'ER', r: true, render: function (r) { return F.pct(r.er, 2); } },
-      { key: 'cost', label: 'Spend', r: true, render: function (r) { return F.inr(r.cost); } },
-      { key: 'cpv', label: 'CPV', r: true, render: function (r) { return '₹' + r.cpv.toFixed(2); } },
-      { key: 'roi', label: 'Return', r: true, render: function (r) { return '<b class="' + (r.roi >= 3 ? 'pos' : r.roi < 1.5 ? 'neg' : '') + '">' + r.roi.toFixed(1) + '×</b>'; } }
+      { key: 'cost', label: 'Spend', r: true, render: function (r) { return c.hasBudget ? F.inr(r.cost) : '–'; } },
+      { key: 'cpv', label: 'CPV', r: true, render: function (r) { return c.hasBudget ? '₹' + r.cpv.toFixed(2) : '–'; } },
+      { key: 'roi', label: 'Return', r: true, render: function (r) { return c.hasBudget ? '<b class="' + (r.roi >= 3 ? 'pos' : r.roi < 1.5 ? 'neg' : '') + '">' + r.roi.toFixed(1) + '×</b>' : '–'; } }
     ];
     G5.table('#cl', cols, rows, { sort: 'views', foot: true });
     G5.$('#csv').onclick = function () { G5.csv('campaign-creators', cols.map(function (x) { return { label: x.label, val: function (r) { return x.key === 'n' ? D.cById[r.id].name : r[x.key]; } }; }), rows); };
   }
 
   function tContent(b, c, M) {
+    if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var fm = {}; M.posts.forEach(function (p) { fm[p.format] = (fm[p.format] || 0) + p.views; });
     b.innerHTML = '<div class="grid g-12"><div class="card"><div class="card-h"><h3>Views by format</h3></div>' + G5.chart.hbars(Object.keys(fm).map(function (k) { return { label: k, value: fm[k] }; }).sort(function (a, z) { return z.value - a.value; })) + '</div><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>All content</h3><div class="sub">' + M.posts.length + ' posts tracked across ' + M.pl.map(G5.platName).join(' + ') + '</div></div></div><div id="ct"></div></div></div>';
     G5.table('#ct', [
@@ -195,6 +294,7 @@
   }
 
   function tAudience(b, c, M) {
+    if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var s = c.sentiment, a = c.audience;
     b.innerHTML = '<div class="grid g3"><div class="card"><div class="card-h"><h3>Sentiment</h3><button class="btn sm ghost" data-alert="sent_drop">' + G5.ico('bell') + '</button></div><div id="sn"></div></div><div class="card"><div class="card-h"><h3>Audience</h3></div><div class="lbl" style="margin-bottom:6px">Gender</div>' + G5.chart.hbars([{ label: 'Female', value: a.female, color: 'var(--accent)' }, { label: 'Male', value: 100 - a.female, color: 'var(--surface-3)' }], { max: 100, fmt: function (v) { return v + '%'; } }) + '<div class="lbl" style="margin:12px 0 6px">Age</div>' + G5.chart.hbars(Object.keys(a.age).map(function (k) { return { label: k, value: a.age[k], color: 'var(--accent)' }; }), { max: 50, fmt: function (v) { return v + '%'; } }) + '</div><div class="card"><div class="card-h"><h3>Top cities</h3></div>' + G5.chart.hbars(a.cities.map(function (x) { return { label: x.city, value: x.pct }; }), { fmt: function (v) { return v + '%'; } }) + '</div></div>' +
       '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>What the audience is saying</h3><div class="sub">Sampled from comments on campaign posts</div></div><button class="btn sm" data-merlin="Summarise campaign comments">Summarise with MIRO AI</button></div><div class="grid g2">' + c.comments.map(function (x, i) { var neg = /broke|high|not sure|forced/i.test(x); return '<div class="li" style="border:0"><div class="ic ' + (neg ? 'warning' : 'pos') + '">' + G5.ico(neg ? 'bolt' : 'check') + '</div><div class="b"><div class="t" style="font-weight:500">“' + esc(x) + '”</div><div class="s">' + (i % 2 ? 'YouTube' : 'Instagram') + ' · ' + (neg ? 'needs reply' : 'positive') + '</div></div></div>'; }).join('') + '</div></div>';
@@ -202,8 +302,9 @@
   }
 
   function tLinks(b, c, M) {
+    if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var l = c.links;
-    b.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Link clicks', value: F.n(l.clicks), note: 'CTR ' + F.pct(l.clicks / Math.max(M.views, 1) * 100, 2) }) + G5.kpi({ label: 'Add to cart', value: F.n(l.atc), note: F.pct(l.atc / l.clicks * 100) + ' of clicks' }) + G5.kpi({ label: 'Orders', value: F.n(l.orders), note: F.pct(l.orders / l.clicks * 100) + ' of clicks' }) + G5.kpi({ label: 'Cost per order', value: F.inr(M.spend / Math.max(l.orders, 1)), note: 'creator spend ÷ orders' }) + '</div>' +
+    b.innerHTML = '<div class="kpis">' + G5.kpi({ label: 'Link clicks', value: F.n(l.clicks), note: 'CTR ' + F.pct(l.clicks / Math.max(M.views, 1) * 100, 2) }) + G5.kpi({ label: 'Add to cart', value: F.n(l.atc), note: F.pct(l.atc / l.clicks * 100) + ' of clicks' }) + G5.kpi({ label: 'Orders', value: F.n(l.orders), note: F.pct(l.orders / l.clicks * 100) + ' of clicks' }) + G5.kpi({ label: 'Cost per order', value: c.hasBudget ? F.inr(M.spend / Math.max(l.orders, 1)) : '–', note: c.hasBudget ? 'creator spend ÷ orders' : 'add a budget in Settings' }) + '</div>' +
       '<div class="grid g-12" style="margin-top:16px"><div class="card"><div class="card-h"><h3>Funnel</h3></div>' + G5.chart.hbars([{ label: 'Views', value: M.views }, { label: 'Clicks', value: l.clicks }, { label: 'Add to cart', value: l.atc }, { label: 'Orders', value: l.orders }]) + '<p class="muted" style="font-size:12.5px;margin-top:10px">Link tracking uses UTM-tagged short links per creator. Connect Shopify or your store to attribute orders automatically.</p></div><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><h3>Links by creator</h3></div><div id="lk"></div></div></div>';
     var rows = M.cr.map(function (x) { var share = x.views / Math.max(M.views, 1); return { id: x.id, link: 'g5.link/' + c.hashtags[0].replace('#', '').toLowerCase().slice(0, 8) + '-' + D.cById[x.id].handle.split('.')[0], clicks: Math.round(l.clicks * share * (.8 + (D.hash(x.id) % 40) / 100)), orders: Math.round(l.orders * share * (.8 + (D.hash(x.id) % 35) / 100)) }; });
     G5.table('#lk', [{ key: 'n', label: 'Creator', val: function (r) { return D.cById[r.id].name; }, render: function (r) { return esc(D.cById[r.id].name); } }, { key: 'link', label: 'Tracked link', render: function (r) { return '<code>' + r.link + '</code>'; } }, { key: 'clicks', label: 'Clicks', r: true, render: function (r) { return F.n(r.clicks); } }, { key: 'orders', label: 'Orders', r: true }], rows, { sort: 'clicks' });
@@ -216,12 +317,48 @@
     G5.$('#csv').onclick = function () { G5.csv('campaign-' + c.id, cols.map(function (x) { return { label: x.label, val: function (p) { return x.key === 'creator' ? D.cById[p.creator].name : x.key === 'date' ? F.dy(p.date) : x.key === 'paid' ? (p.paid ? 'Paid' : 'Organic') : p[x.key]; } }; }), M.posts); };
   }
 
+  var setSt = {};
   function tSettings(b, c) {
-    var iso = function (d) { return new Date(d).toISOString().slice(0, 10); };
-    b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Basic</h3></div><div class="field"><label>Campaign name</label><input id="s-n" value="' + esc(c.name) + '"></div><div class="row2"><div class="field"><label>Start date</label><input type="date" id="s-s" value="' + iso(c.start) + '"></div><div class="field"><label>End date</label><input type="date" id="s-e" value="' + iso(c.end) + '"></div></div><div class="li"><div class="b"><div class="t">Make dashboard public</div><div class="s">Anyone with the link can view (read-only)</div></div><label class="switch"><input type="checkbox" id="s-p"><span></span></label></div><div class="actions" style="margin-top:14px"><button class="btn primary" id="s-save">Save</button><button class="btn danger" id="s-del">Delete campaign</button></div></div>' +
-      '<div class="card"><div class="card-h"><h3>Handles & hashtags</h3></div><div class="lbl">Handles</div><div class="tags" style="margin:8px 0 14px">' + c.handles.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><div class="lbl">Hashtags</div><div class="tags" style="margin:8px 0 14px">' + c.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><div class="lbl">Platforms</div><div class="tags" style="margin-top:8px">' + c.platforms.map(function (p) { return G5.platPill(p); }).join(' ') + '</div></div></div>';
-    G5.$('#s-save').onclick = function () { c.name = G5.$('#s-n').value || c.name; var s = new Date(G5.$('#s-s').value), e = new Date(G5.$('#s-e').value); if (e >= s) { c.start = s; c.end = e; } c.log.unshift({ t: new Date(), text: 'Settings updated', who: 'You' }); persist(); G5.toast('Saved'); };
-    G5.$('#s-del').onclick = function () { G5.confirm('Delete “' + esc(c.name) + '”? Tracking will stop and data will be removed.', function () { D.campaigns.splice(D.campaigns.indexOf(c), 1); persist(); location.hash = ''; }, 'Delete'); };
+    var host = b.parentNode;
+    var del = function () { G5.confirm('Delete “' + esc(c.name) + '”? Tracking will stop and data will be removed.', function () { D.campaigns.splice(D.campaigns.indexOf(c), 1); persist(); location.hash = ''; }, 'Delete'); };
+    if (!c.honest) { /* seeded demo campaigns: name and dates only */
+      b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Basic</h3></div><div class="field"><label for="s-n">Campaign name</label><input id="s-n" value="' + esc(c.name) + '"></div><div class="row2"><div class="field"><label for="s-s">Start date</label><input type="date" id="s-s" value="' + isoD(c.start) + '"></div><div class="field"><label for="s-e">End date</label><input type="date" id="s-e" value="' + isoD(c.end) + '"></div></div><div class="actions" style="margin-top:14px"><button class="btn primary" id="s-save">Save</button><button class="btn danger" id="s-del">Delete campaign</button></div></div>' +
+        '<div class="card"><div class="card-h"><h3>Handles & hashtags</h3></div><div class="lbl">Handles</div><div class="tags" style="margin:8px 0 14px">' + c.handles.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><div class="lbl">Hashtags</div><div class="tags" style="margin:8px 0 14px">' + c.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><div class="lbl">Platforms</div><div class="tags" style="margin-top:8px">' + c.platforms.map(function (p) { return G5.platPill(p); }).join(' ') + '</div><p class="muted" style="font-size:12.5px;margin-top:14px">This is a sample campaign, so its tracking setup is read-only. Campaigns you create can be fully edited.</p></div></div>';
+      G5.$('#s-save').onclick = function () { c.name = G5.$('#s-n').value || c.name; var s0 = parseD(G5.$('#s-s').value), e0 = parseD(G5.$('#s-e').value); if (e0 >= s0) { c.start = s0; c.end = e0; } c.log.unshift({ t: new Date(), text: 'Settings updated', who: 'You' }); G5.toast('Saved'); };
+      G5.$('#s-del').onclick = del;
+      return;
+    }
+    var st = setSt[c.id] = setSt[c.id] || { name: c.name, handles: c.handles.slice(), tags: c.hashtags.slice(), plats: c.platforms.slice(), goal: c.goalType, target: c.goalViews, budget: c.budgetIn || '', start: isoD(c.start), end: isoD(c.end), err: {} };
+    var draw = function () {
+      b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Campaign</h3></div>' + fld.name(st) + fld.goal(st) + fld.budget(st) + '</div>' +
+        '<div class="card"><div class="card-h"><h3>What is tracked</h3></div>' + fld.handles(st) + fld.tags(st) + fld.plat(st) + fld.dates(st) + '</div></div>' +
+        '<div class="actions" style="margin-top:16px"><button class="btn primary" type="button" id="s-save">Save changes</button><button class="btn" type="button" id="s-reset">Discard edits</button><button class="btn danger" type="button" id="s-del">Delete campaign</button></div>';
+      wireFields(b, st, draw);
+      G5.$('#s-del').onclick = del;
+      G5.$('#s-reset').onclick = function () { delete setSt[c.id]; tSettings(b, c); G5.wire(host); };
+      G5.$('#s-save').onclick = function () {
+        ['hd', 'tg'].forEach(function (k) { delete st.err[k]; });
+        var e = validateSetup(st); if (Object.keys(e).length) { st.err = e; draw(); G5.toast('Fix the highlighted fields'); return; }
+        st.err = {};
+        var nd = defOf(st, c.id, c.status), changes = [], same = function (x, y) { return x.join('|') === y.join('|'); };
+        if (st.name.trim() !== c.name) changes.push('Renamed to ' + st.name.trim());
+        if (!same(st.tags, c.hashtags)) changes.push('Hashtags changed from ' + c.hashtags.join(' ') + ' to ' + st.tags.join(' '));
+        if (!same(st.handles, c.handles)) changes.push('Handles changed from ' + c.handles.join(' ') + ' to ' + st.handles.join(' '));
+        if (st.plats[0] !== c.platforms[0]) changes.push('Platform changed to ' + G5.platName(st.plats[0]));
+        if (st.start !== isoD(c.start) || st.end !== isoD(c.end)) changes.push('Dates changed to ' + st.start + ' – ' + st.end);
+        if (st.goal !== c.goalType || Math.round(+st.target) !== c.goalViews) changes.push('Goal changed to ' + F.n(+st.target) + ' ' + GOALS[st.goal].unit);
+        if ((st.budget === '' ? 0 : Math.round(+st.budget)) !== (c.budgetIn || 0)) changes.push('Budget changed to ' + (st.budget ? F.inr(+st.budget) : 'none'));
+        if (!changes.length) { G5.toast('No changes to save'); return; }
+        var apply = function () {
+          var nc = mk(nd); nc.custom = true; nc.created = c.created;
+          nc.log = changes.map(function (t) { return { t: new Date(), text: t, who: 'You' }; }).reverse().concat(c.log);
+          D.campaigns[D.campaigns.indexOf(c)] = nc; delete setSt[c.id]; persist(); G5.toast('Saved'); renderDetail(host, c.id); G5.wire(host);
+        };
+        var affects = changes.some(function (t) { return /^(Hashtags|Handles|Platform|Dates)/.test(t); });
+        if (affects) G5.confirm('Only posts that use these handles and hashtags and fall inside these dates are counted. Saving re-evaluates the whole campaign, so views and creators may change.', apply, 'Save changes'); else apply();
+      };
+    };
+    draw();
   }
 
   function tLog(b, c) {
@@ -235,10 +372,11 @@
     _ovCamp.apply(this, arguments);
     try {
       var host = b.parentNode, go = function (t) { dtab = t; renderDetail(host, c.id); G5.wire(host); }, items = [], cr = M.cr.filter(function (x) { return D.cById[x.id]; });
-      var behind = M.pacing < .85, pc = Math.round(M.pacing * 100);
-      items.push(behind ? { t: 'Get back on pace', why: 'Delivery is at <b>' + pc + '%</b> of plan. Add creators or boost your top posts to reach the goal.', btn: { label: 'Find creators', href: 'creators.html' } }
-        : { t: 'Hold your pace', why: 'Delivery is <b>' + pc + '%</b> of plan. Keep the posting schedule and review creators weekly.', btn: { label: 'See creators', fn: function () { go('creators'); } } });
-      var byRoi = cr.slice().sort(function (a, z) { return z.roi - a.roi; });
+      if (waiting(c)) return;
+      var behind = M.behind, pc = Math.round(M.pacing * 100);
+      items.push(behind ? { t: 'Get back on pace', why: 'Delivery is at <b>' + Math.round((M.pace || 0) * 100) + '%</b> of where it should be by now. Add creators or boost your top posts to reach the goal.', btn: { label: 'Find creators', href: 'creators.html' } }
+        : { t: 'Hold your pace', why: 'Delivery is <b>' + pc + '%</b> of the goal' + (M.pace != null ? ', ' + Math.round(M.pace * 100) + '% of where it should be by now' : '') + '. Keep the posting schedule and review creators weekly.', btn: { label: 'See creators', fn: function () { go('creators'); } } });
+      var byRoi = c.hasBudget ? cr.slice().sort(function (a, z) { return z.roi - a.roi; }) : [];
       if (byRoi.length) { var bst = byRoi[0]; items.push({ t: 'Rebook your best performer', why: '<b>' + esc(D.cById[bst.id].name) + '</b> returned <b>' + bst.roi.toFixed(1) + '×</b> on spend at ₹' + bst.cpv.toFixed(2) + ' per view.', btn: { label: 'Add to shortlist', fn: function () { G5.shortlist([bst.id], 'Campaign top performers'); } } }); }
       if (byRoi.length > 2) { var wst = byRoi[byRoi.length - 1]; items.push({ t: 'Review your weakest creator', why: '<b>' + esc(D.cById[wst.id].name) + '</b> returned only <b>' + wst.roi.toFixed(1) + '×</b> at ₹' + wst.cpv.toFixed(2) + ' per view, against a campaign average of ₹' + M.cpv.toFixed(2) + '.', btn: { label: 'See all creators', fn: function () { go('creators'); } } }); }
       G5.actionStrip(b, items);

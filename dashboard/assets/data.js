@@ -150,45 +150,57 @@
   /* ---------- campaigns ---------- */
   var fmts = { ig: ['Reel', 'Static', 'Carousel', 'Story'], yt: ['Short', 'Video', 'Integration'] };
   function buildCampaign(name, o) {
-    var seed = hash(name + (o.seed || '')), r = mulberry(seed);
+    var honest = !!o.honest; /* honest = user-created: delivery comes only from days actually elapsed, never scaled to the target */
+    var seed = hash(honest ? 'u:' + (o.id || name) : name + (o.seed || '')), r = mulberry(seed);
     var len = o.len || 28, plats = o.platforms || ['ig', 'yt'];
     var pool = shuffle(campCreators, r).slice(0, o.creators || 8);
     var posts = [], cr = [];
     var start = new Date(today); start.setDate(start.getDate() - (o.startAgo != null ? o.startAgo : 20));
     var end = new Date(start); end.setDate(end.getDate() + len);
+    var elDays = Math.floor((today - start) / 864e5); /* whole days since tracking began */
     pool.forEach(function (c) {
+      if (honest && elDays < 1) return; /* first data arrives after the first day */
       var n = 0, v = 0, e = 0, ig = 0, yt = 0;
       plats.forEach(function (p) {
         var prof = p === 'ig' ? c.ig : c.yt_; if (!prof) return;
         var cnt = ri2(r, 1, 3);
         for (var i = 0; i < cnt; i++) {
           var views = Math.round(prof.avgViews * rnd2(r, .5, 2.4)), eng = Math.round(views * (prof.er / 100) * rnd2(r, .6, 1.4));
-          var dt = new Date(start); dt.setDate(dt.getDate() + ri2(r, 0, Math.min(len, 20))); if (dt > today) dt = new Date(today.getTime() - ri2(r, 0, 3) * 864e5);
+          var dt = new Date(start); dt.setDate(dt.getDate() + ri2(r, 0, honest ? Math.min(len, elDays) : Math.min(len, 20))); if (dt > today) dt = new Date(today.getTime() - ri2(r, 0, 3) * 864e5);
           posts.push({ creator: c.id, platform: p, format: pick(fmts[p], r), views: views, likes: Math.round(eng * .82), comments: Math.round(eng * .06), shares: Math.round(eng * .12), er: +(eng / views * 100).toFixed(2), date: dt, paid: r() > .35 });
           n++; v += views; e += eng; if (p === 'ig') ig += views; else yt += views;
         }
       });
       if (n) cr.push({ id: c.id, posts: n, views: v, eng: e, er: +(e / v * 100).toFixed(2), cost: Math.round(c.cost * n * .8 / 1000) * 1000, ig: ig, yt: yt });
     });
-    if (o.goalViews) { /* the brand set a target: demo delivery is scaled to it so pacing stays meaningful */
+    if (o.goalViews && !honest) { /* the brand set a target: demo delivery is scaled to it so pacing stays meaningful */
       var tv0 = posts.reduce(function (s, p) { return s + p.views; }, 0) || 1, kk = o.goalViews * (o.pacing || 1.02) / tv0;
       posts.forEach(function (p) { p.views = Math.round(p.views * kk); p.likes = Math.round(p.likes * kk); p.comments = Math.round(p.comments * kk); p.shares = Math.round(p.shares * kk); });
       cr.forEach(function (x) { x.views = Math.round(x.views * kk); x.eng = Math.round(x.eng * kk); x.ig = Math.round(x.ig * kk); x.yt = Math.round(x.yt * kk); });
     }
-    cr.forEach(function (x) { x.cpv = +(x.cost / x.views).toFixed(2); x.roi = +(x.views * 0.22 / x.cost).toFixed(1); });
+    if (honest) { /* spend = the budget entered, released over the campaign; no budget means no invented costs */
+      var spShare = Math.min(1, Math.max(0, elDays / len)), np = posts.length || 1;
+      cr.forEach(function (x) { x.cost = o.budget ? Math.round(o.budget * spShare * x.posts / np) : 0; });
+    }
+    cr.forEach(function (x) { x.cpv = x.cost ? +(x.cost / x.views).toFixed(2) : 0; x.roi = x.cost ? +(x.views * 0.22 / x.cost).toFixed(1) : 0; });
     posts.sort(function (a, b) { return b.views - a.views; });
     var totalViews = posts.reduce(function (s, p) { return s + p.views; }, 0);
     var goal = o.goalViews || Math.round(totalViews / ((o.pacing || 1.05) * rnd2(r, .97, 1.03)) / 10000) * 10000;
-    var elapsed = Math.min(1, (today - start) / (end - start));
+    var elapsed = Math.max(0, Math.min(1, (today - start) / (end - start)));
     var daily = []; var k = 0; var wts = [];
+    if (honest) { /* daily series is the real post dates, nothing after today */
+      for (var d0 = 0; d0 <= len; d0++) daily.push(0);
+      posts.forEach(function (p) { var di = Math.max(0, Math.min(len, Math.round((p.date - start) / 864e5))); daily[di] += p.views; });
+    } else {
     for (var i = 0; i <= len; i++) { wts.push(Math.exp(-i / 9) * rnd2(r, .7, 1.3) + .15); }
     var wsum = wts.reduce(function (a, b) { return a + b; }, 0);
     for (var j = 0; j <= len; j++) { daily.push(Math.round(totalViews * wts[j] / wsum)); }
-    var budget = cr.reduce(function (s, x) { return s + x.cost; }, 0);
+    }
+    var budget = honest ? (o.budget || 0) : cr.reduce(function (s, x) { return s + x.cost; }, 0);
     return {
       id: o.id || ('cmp_' + seed.toString(36)), name: name, status: o.status || 'active', platforms: plats,
       start: start, end: end, hashtags: o.hashtags || ['#' + name.toLowerCase().replace(/[^a-z0-9]+/g, '')], handles: o.handles || ['@lumera.beauty'],
-      budget: budget, goalViews: goal, creators: cr, posts: posts, daily: daily, elapsed: elapsed, brand: o.brand || 'Lumera',
+      budget: budget, hasBudget: honest ? !!o.budget : true, honest: honest, goalType: o.goal || 'views', goalViews: goal, creators: cr, posts: posts, daily: daily, elapsed: elapsed, brand: o.brand || 'Lumera',
       sentiment: { pos: ri2(r, 64, 82), neu: ri2(r, 10, 20), neg: ri2(r, 3, 12) },
       links: { clicks: Math.round(totalViews * rnd2(r, .0055, .011)), atc: Math.round(totalViews * rnd2(r, .0009, .0021)), orders: Math.round(totalViews * rnd2(r, .00022, .0006)) },
       audience: { female: ri2(r, 62, 84), age: { '18-24': ri2(r, 30, 46), '25-34': ri2(r, 30, 42), '35-44': ri2(r, 8, 16), '45+': ri2(r, 3, 8) }, cities: shuffle(cities, r).slice(0, 5).map(function (x, i) { return { city: x, pct: Math.round(28 / (i + 1.3)) }; }) },

@@ -128,7 +128,7 @@
     recs: { title: 'Recommended actions', build: function () { var s = I.summary(); return { html: '<ol class="recs">' + s.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ol>' }; } },
     ai_search: { title: 'How AI assistants describe the brand', build: function () { return { html: '<p>Sample of how general-purpose AI assistants summarise Lumera today: <i>“Indian skincare brand known for lightweight serums and sunscreen; praised for ingredient transparency, criticised for price.”</i> Keep dermat-led content flowing to reinforce the ingredient narrative.</p>' }; } }
   };
-  G.campPacing = function (c) { return c.posts.reduce(function (s, p) { return s + p.views; }, 0) / (c.goalViews || 1); };
+  G.campPacing = function (c) { var t = c.goalType === 'eng' ? c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0) : c.goalType === 'orders' ? c.links.orders : c.posts.reduce(function (s, p) { return s + p.views; }, 0); return t / (c.goalViews || 1); };
   G.campViews = function (c) { return c.posts.reduce(function (s, p) { return p.platform === G.state.platform ? s + p.views : s; }, 0); };
 
   var TEMPLATES = {
