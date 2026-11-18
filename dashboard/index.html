@@ -139,10 +139,10 @@
     var topC = X.cr[0];
     var worstTheme = sd.crit[0];
 
-    body.innerHTML = '<div class="ai"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Merlin briefing · ' + pn + ' · last ' + G5.state.range + ' days</div>' +
+    body.innerHTML = '<div class="ai"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'MIRO AI briefing · ' + pn + ' · last ' + G5.state.range + ' days</div>' +
       '<div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + (X.H * 10) + '"><b class="num">' + X.H.toFixed(1) + '</b></div><small class="muted" style="font-weight:600" data-metric="health">Brand health /10</small></div>' +
       '<div style="flex:1;min-width:280px">' + goalLine(X) + '<p>' + S.text + '</p><ul>' + S.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ul>' +
-      '<div class="next"><button class="btn sm primary" data-merlin="What changed this week?">Ask Merlin to go deeper</button></div></div></div></div>' +
+      '<div class="next"><button class="btn sm primary" data-merlin="What changed this week?">Ask MIRO AI to go deeper</button></div></div></div></div>' +
       '<div class="kpis" style="margin-top:18px">' + kpiSet(X) + '</div>' +
       '<div class="sect" style="margin-top:22px"><div class="sect-h"><h2>Business impact <span class="pill">Estimated</span></h2><p>What your social activity likely drove beyond the platform. Connect your analytics to replace these estimates with actual traffic and sales.</p></div><div class="kpis">' +
       G5.kpi({ label: 'Profile visits', value: F.n(X.biz.pv), delta: X.biz.pvd }) + G5.kpi({ label: 'Link clicks', value: F.n(X.biz.lc), delta: X.biz.lcd }) + G5.kpi({ label: 'Est. site sessions', value: F.n(X.biz.ss), delta: X.biz.ssd }) +

@@ -3,7 +3,7 @@
   var D = G.data, F = G.fmt, esc = G.esc;
   var X = G.exporter = {};
 
-  /* ---------- shared insight helpers (also used by Merlin) ---------- */
+  /* ---------- shared insight helpers (also used by MIRO AI) ---------- */
   var I = G.insight = {};
   I.brand = function (plats) {
     var v = G.brandAgg('views', plats), e = G.brandAgg('engagements', plats), er = G.brandAgg('er', plats), r = G.brandAgg('reach', plats), s = G.brandAgg('sent', plats);

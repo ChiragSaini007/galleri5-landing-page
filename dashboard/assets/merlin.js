@@ -1,5 +1,5 @@
-/* Merlin — dashboard-scoped brand intelligence copilot.
-   Each dashboard owns its data. Merlin answers ONLY from the dashboard you are on; questions that belong to another
+/* MIRO AI — dashboard-scoped brand intelligence copilot.
+   Each dashboard owns its data. MIRO AI answers ONLY from the dashboard you are on; questions that belong to another
    dashboard are cross-sold with a link instead of mixing data. Demo build: answers come from an intent matcher over the
    seeded data. Swap `answer()` for an API call to go live. */
 (function (G) {
@@ -187,7 +187,7 @@
   M.ask = function (q) {
     M.open(); if (!q || busy) return;
     addMsg('me', q); busy = true;
-    var ty = document.createElement('div'); ty.className = 'msg ai'; ty.innerHTML = '<div class="t muted">Merlin is analysing your data…</div>'; msgsEl.appendChild(ty); msgsEl.scrollTop = msgsEl.scrollHeight;
+    var ty = document.createElement('div'); ty.className = 'msg ai'; ty.innerHTML = '<div class="t muted">MIRO AI is analysing your data…</div>'; msgsEl.appendChild(ty); msgsEl.scrollTop = msgsEl.scrollHeight;
     setTimeout(function () {
       ty.remove(); var a; try { a = answer(q); } catch (e) { a = { text: 'Something went wrong while analysing that. Try rephrasing your question.' }; }
       addMsg('ai', a.text, a); busy = false;
@@ -207,9 +207,9 @@
   }
   M.init = function (cfg) {
     if (root) return;
-    var fab = document.createElement('button'); fab.className = 'merlin-fab'; fab.innerHTML = G.ico('spark') + 'Ask Merlin'; fab.onclick = M.open; fab.setAttribute('aria-label', 'Ask Merlin');
-    root = document.createElement('section'); root.className = 'merlin'; root.setAttribute('aria-label', 'Merlin assistant');
-    root.innerHTML = '<div class="merlin-h"><div class="orb">' + G.ico('spark') + '</div><div style="flex:1"><b>Merlin</b><small>Your brand intelligence copilot</small></div><button class="iconbtn" data-big title="Expand">⤢</button><button class="iconbtn" data-x aria-label="Close">' + G.ico('x') + '</button></div><div class="merlin-ctx"></div><div class="merlin-msgs"></div><div class="merlin-sug"></div><form class="merlin-in"><input placeholder="Ask about this dashboard…" aria-label="Ask Merlin"><button class="btn primary" type="submit" aria-label="Send">' + G.ico('send') + '</button></form>';
+    var fab = document.createElement('button'); fab.className = 'merlin-fab'; fab.innerHTML = G.ico('spark') + 'Ask MIRO AI'; fab.onclick = M.open; fab.setAttribute('aria-label', 'Ask MIRO AI');
+    root = document.createElement('section'); root.className = 'merlin'; root.setAttribute('aria-label', 'MIRO AI assistant');
+    root.innerHTML = '<div class="merlin-h"><div class="orb">' + G.ico('spark') + '</div><div style="flex:1"><b>MIRO AI</b><small>Your brand intelligence copilot</small></div><button class="iconbtn" data-big title="Expand">⤢</button><button class="iconbtn" data-x aria-label="Close">' + G.ico('x') + '</button></div><div class="merlin-ctx"></div><div class="merlin-msgs"></div><div class="merlin-sug"></div><form class="merlin-in"><input placeholder="Ask about this dashboard…" aria-label="Ask MIRO AI"><button class="btn primary" type="submit" aria-label="Send">' + G.ico('send') + '</button></form>';
     document.body.appendChild(fab); document.body.appendChild(root);
     msgsEl = G.$('.merlin-msgs', root); ctxEl = G.$('.merlin-ctx', root); sugEl = G.$('.merlin-sug', root); input = G.$('input', root);
     G.$('[data-x]', root).onclick = M.close;
@@ -218,7 +218,7 @@
     sugg(cfg.page);
     G.on(ctxChips);
     var nt = noticed(cfg.page);
-    addMsg('ai', 'Hi, I’m <b>Merlin</b>. I answer from <b>this dashboard’s data only</b> — each dashboard keeps its own data, so for anything that lives elsewhere I’ll point you to the right place.' + (nt.length ? ' Here’s what I see:' : ''),
+    addMsg('ai', 'Hi, I’m <b>MIRO AI</b>. I answer from <b>this dashboard’s data only</b> — each dashboard keeps its own data, so for anything that lives elsewhere I’ll point you to the right place.' + (nt.length ? ' Here’s what I see:' : ''),
       { blocks: nt.length ? [block('<ul style="margin-left:16px">' + nt.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>')] : [], actions: SUGGEST[cfg.page] && SUGGEST[cfg.page][0] ? [{ label: SUGGEST[cfg.page][0], fn: function () { M.ask(SUGGEST[cfg.page][0]); } }] : [] });
     document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); M.open(); } });
   };
