@@ -274,7 +274,7 @@
       '<button class="iconbtn menu-toggle" id="menu" aria-label="Menu">' + G.ico('menu') + '</button>' +
       '<div class="seg" id="plat" role="tablist">' + [['ig', 'Instagram', 'var(--ig)'], ['yt', 'YouTube', 'var(--yt)']].map(function (p) { return '<button data-p="' + p[0] + '"><span class="dot" style="background:' + p[2] + '"></span>' + p[1] + '</button>'; }).join('') + '</div>' +
       '<select class="chip-select" id="range" aria-label="Date range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>' +
-      '<select class="chip-select" aria-label="Brand"><option>Lumera · Skincare</option><option disabled>Lumera Hair (add brand)</option></select>' +
+      '<select class="chip-select" aria-label="Brand"><option>Lumera · Skincare</option></select>' +
       '<span class="grow"></span>' +
       '<button class="btn sm" id="tb-export">' + G.ico('download') + 'Export report</button>' +
       '<button class="iconbtn" id="tb-alerts" title="Alerts">' + G.ico('bell') + (G.alerts && G.alerts.unread() ? '<span class="dotn" id="dotn">' + G.alerts.unread() + '</span>' : '') + '</button>' +
