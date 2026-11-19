@@ -39,7 +39,7 @@
     var tabs = [['all', 'All assistants']].concat(L.engines.map(function (e) { return [e.id, e.name]; }));
     host.innerHTML = G.head({
       crumbs: 'Listen & track · LLM Insights', title: 'LLM Insights',
-      sub: 'How ChatGPT, Gemini and Perplexity describe ' + esc(D.brand.name) + ' and your category, and how you stack up against rivals in AI answers.',
+      sub: 'How ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews describe ' + esc(D.brand.name) + ' and your category, and how you stack up against rivals in AI answers.',
       actions: '<div class="seg" id="llm-eng">' + tabs.map(function (t) { return '<button data-e="' + t[0] + '" class="' + (eng === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><button class="btn sm" data-alert="ai_share">' + G.ico('bell') + 'Set alert</button><button class="btn sm" data-export="topic">' + G.ico('download') + 'Export</button>'
     }) +
       '<div class="kpis">' + kpiHtml(k) + '</div>' +

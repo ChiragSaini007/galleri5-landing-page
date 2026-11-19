@@ -129,7 +129,7 @@
     ai_search: { title: 'How AI assistants describe the brand', build: function () {
       var R = G.state.range, cols = [{ label: 'Assistant', v: function (r) { return r.e.name; } }, { label: 'Share of answers', v: function (r) { return r.k.share.toFixed(1) + '%'; } }, { label: 'Mention rate', v: function (r) { return Math.round(r.k.mention) + '%'; } }, { label: 'Avg. position', v: function (r) { return r.k.pos ? '#' + r.k.pos.toFixed(1) : '—'; } }, { label: 'Accuracy', v: function (r) { return Math.round(r.k.accuracy) + '%'; } }];
       var rows = G.llm.engineRows(R), bad = G.llm.flagged();
-      return { html: '<p>Across ChatGPT, Gemini and Perplexity, ' + esc(D.brand.name) + ' appears in <b>' + G.llm.kpis('all', R).share.toFixed(1) + '%</b> of tracked category answers. ' + (bad.length ? '<b>' + bad.length + ' inaccurate claim' + (bad.length > 1 ? 's' : '') + '</b> need correcting: ' + bad.slice(0, 2).map(function (x) { return esc(x.e.name) + ' — ' + esc(x.c.claim); }).join('; ') + '.' : 'No inaccurate claims found.') + '</p>' + tbl(cols, rows), csv: csvPack(cols, rows) };
+      return { html: '<p>Across ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews, ' + esc(D.brand.name) + ' appears in <b>' + G.llm.kpis('all', R).share.toFixed(1) + '%</b> of tracked category answers. ' + (bad.length ? '<b>' + bad.length + ' inaccurate claim' + (bad.length > 1 ? 's' : '') + '</b> need correcting: ' + bad.slice(0, 2).map(function (x) { return esc(x.e.name) + ' — ' + esc(x.c.claim); }).join('; ') + '.' : 'No inaccurate claims found.') + '</p>' + tbl(cols, rows), csv: csvPack(cols, rows) };
     } }
   };
   G.campPacing = function (c) { var t = c.goalType === 'eng' ? c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0) : c.goalType === 'orders' ? c.links.orders : c.posts.reduce(function (s, p) { return s + p.views; }, 0); return t / (c.goalViews || 1); };
@@ -142,7 +142,7 @@
     competitor: { name: 'Competitor teardown', desc: 'Share of voice, rival creators with paid-vs-organic split, and gaps.', sections: ['sov', 'rivals', 'formats', 'recs'] },
     topic: { name: 'Topic brief', desc: 'Themes, growth, sentiment and how AI assistants describe the topic.', sections: ['topics', 'ai_search', 'recs'] },
     trends: { name: 'Trend opportunity brief', desc: 'Lifecycle mix, top opportunities, brand presence and the content playbook for your category.', sections: ['trend_ai', 'trend_opps', 'trend_stages', 'trend_brand', 'trend_playbook', 'recs'] },
-    llm: { name: 'AI visibility brief', desc: 'How ChatGPT, Gemini and Perplexity describe and rank the brand, with claims to correct.', sections: ['ai_search', 'recs'] },
+    llm: { name: 'AI visibility brief', desc: 'How ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews describe and rank the brand, with claims to correct.', sections: ['ai_search', 'recs'] },
     creators: { name: 'Creator shortlist', desc: 'Shortlisted creators with brand-fit, cost and return.', sections: ['shortlist', 'creators'] }
   };
   X.templates = TEMPLATES; X.sections = SECTIONS;

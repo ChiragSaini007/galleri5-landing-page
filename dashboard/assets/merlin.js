@@ -170,7 +170,7 @@
       var ds = L.descriptions();
       return { text: 'How each assistant describes ' + esc(D.brand.name) + ':', blocks: [block('<ul style="margin-left:16px">' + ds.map(function (d) { return '<li><b>' + esc(d.e.name) + ':</b> ' + esc(d.text) + (d.flagged.length ? ' <span class="pill neg">wrong claim</span>' : '') + '</li>'; }).join('') + '</ul>')], src: 'LLM Insights · descriptions' };
     }
-    return { text: 'Across ChatGPT, Gemini and Perplexity you appear in <b>' + k.share.toFixed(1) + '%</b> of category answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts), named in ' + Math.round(k.mention) + '% of tracked prompts. <b>' + k.flagged + '</b> claims need correcting.', blocks: [block(miniTable(['Assistant', 'Share', 'Mention rate', 'Accuracy'], L.engineRows(R).map(function (r) { return [esc(r.e.name), r.k.share.toFixed(1) + '%', Math.round(r.k.mention) + '%', Math.round(r.k.accuracy) + '%']; })))], actions: [go('llm.html', 'Open LLM Insights')], src: 'LLM Insights · overview' };
+    return { text: 'Across ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews you appear in <b>' + k.share.toFixed(1) + '%</b> of category answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts), named in ' + Math.round(k.mention) + '% of tracked prompts. <b>' + k.flagged + '</b> claims need correcting.', blocks: [block(miniTable(['Assistant', 'Share', 'Mention rate', 'Accuracy'], L.engineRows(R).map(function (r) { return [esc(r.e.name), r.k.share.toFixed(1) + '%', Math.round(r.k.mention) + '%', Math.round(r.k.accuracy) + '%']; })))], actions: [go('llm.html', 'Open LLM Insights')], src: 'LLM Insights · overview' };
   }
 
   /* ---------- Alerts ---------- */

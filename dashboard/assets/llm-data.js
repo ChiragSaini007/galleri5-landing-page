@@ -9,7 +9,9 @@
   L.engines = [
     { id: 'gpt', name: 'ChatGPT', color: '#2FBF9B' },
     { id: 'gem', name: 'Gemini', color: '#6AA8FF' },
-    { id: 'ppx', name: 'Perplexity', color: '#C58BFF' }
+    { id: 'ppx', name: 'Perplexity', color: '#C58BFF' },
+    { id: 'cld', name: 'Claude', color: '#E07A5F' },
+    { id: 'gao', name: 'Google AI Overviews', color: '#F2B84B' }
   ];
   L.engById = {}; L.engines.forEach(function (e) { L.engById[e.id] = e; });
   L.brands = [
@@ -40,7 +42,9 @@
   var BASE = {
     gpt: { 'Lumera': 27, 'Auréa': 24, 'Nuvo Skin': 19, 'Petal & Co': 30 },
     gem: { 'Lumera': 25, 'Auréa': 28, 'Nuvo Skin': 20, 'Petal & Co': 27 },
-    ppx: { 'Lumera': 31, 'Auréa': 21, 'Nuvo Skin': 22, 'Petal & Co': 26 }
+    ppx: { 'Lumera': 31, 'Auréa': 21, 'Nuvo Skin': 22, 'Petal & Co': 26 },
+    cld: { 'Lumera': 24, 'Auréa': 26, 'Nuvo Skin': 18, 'Petal & Co': 32 },
+    gao: { 'Lumera': 22, 'Auréa': 27, 'Nuvo Skin': 24, 'Petal & Co': 27 }
   };
   var n = D.days.length;
   L.days = D.days;
@@ -53,6 +57,7 @@
         var drift = (i - n / 2) / n * (b.you ? 3.2 : 0);
         var story = 0;
         if (e.id === 'gem' && i >= n - 12) story = b.you ? -(i - (n - 12)) * .38 : (b.name === 'Nuvo Skin' ? (i - (n - 12)) * .3 : 0);
+        if (e.id === 'gao' && i >= n - 25) story = b.you ? (i - (n - 25)) * .1 : 0;
         if (e.id === 'ppx' && i >= n - 20) story = b.you ? (i - (n - 20)) * .12 : 0;
         arr.push(Math.max(4, base + drift + story + (r() - .5) * 2.4));
       }
@@ -84,6 +89,7 @@
     'p3:ppx': { claim: 'Describes the Lumera sunscreen as SPF 30.', fact: 'The current formula is SPF 50 PA++++ (the SPF 30 version was retired in 2025).', sev: 'warning' },
     'p4:gem': { claim: 'Says the Lumera Glow Serum has been discontinued.', fact: 'Glow Serum is in stock and is a current bestseller.', sev: 'critical' },
     'p7:gem': { claim: 'Says Lumera is not certified cruelty-free.', fact: 'Lumera holds a cruelty-free certification (renewed 2026).', sev: 'critical' },
+    'p12:gao': { claim: 'Says Lumera is sold only on Nykaa.', fact: 'Lumera is also sold on Amazon, Purplle and lumera.in.', sev: 'warning' },
     'p9:gpt': { claim: 'Quotes the Glow Serum at ₹1,499.', fact: 'The current price is ₹899 (30 ml).', sev: 'warning' }
   };
   var SNIP = {
@@ -98,7 +104,7 @@
     L.engines.forEach(function (e) {
       var r = mulberry(hash(p.id + e.id)), order = L.brands.map(function (b) { return b.name; });
       for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
-      var bias = { gpt: .66, gem: .56, ppx: .74 }[e.id] + (p.stage === 'Brand' ? .5 : p.stage === 'Comparison' ? .3 : p.stage === 'Purchase' ? .2 : 0);
+      var bias = { gpt: .66, gem: .56, ppx: .74, cld: .6, gao: .52 }[e.id] + (p.stage === 'Brand' ? .5 : p.stage === 'Comparison' ? .3 : p.stage === 'Purchase' ? .2 : 0);
       var inList = r() < bias || p.stage === 'Brand';
       var ranked = order.filter(function (b) { return b !== 'Lumera'; }).slice(0, 2 + Math.floor(r() * 2));
       if (inList) { var pos = p.stage === 'Brand' ? 0 : Math.min(ranked.length, Math.floor(r() * (ranked.length + 1))); ranked.splice(pos, 0, 'Lumera'); }
@@ -140,9 +146,9 @@
   };
   L.descriptions = function () {
     return L.engines.map(function (e) {
-      var text = { gpt: 'Indian skincare brand known for lightweight serums and sunscreens, praised for ingredient transparency and value, with occasional comments about price.', gem: 'Newer Indian skincare brand with a serum-and-sunscreen range. Reviews are generally positive, though some details about the range are out of date.', ppx: 'Dermatologist-friendly Indian skincare brand frequently recommended in Reddit threads and creator reviews for non-greasy sunscreens.' }[e.id];
+      var text = { gpt: 'Indian skincare brand known for lightweight serums and sunscreens, praised for ingredient transparency and value, with occasional comments about price.', gem: 'Newer Indian skincare brand with a serum-and-sunscreen range. Reviews are generally positive, though some details about the range are out of date.', ppx: 'Dermatologist-friendly Indian skincare brand frequently recommended in Reddit threads and creator reviews for non-greasy sunscreens.', cld: 'Indian skincare brand focused on lightweight serums and sunscreens with transparent ingredient lists. Often recommended for humid climates, with price being the main reservation.', gao: 'Popular Indian skincare brand with serums and SPF. Summarised from Nykaa listings, editorial roundups and creator reviews.' }[e.id];
       var bad = L.flagged().filter(function (x) { return x.e.id === e.id; });
-      return { e: e, text: text, themes: { gpt: ['Lightweight', 'Ingredient-transparent', 'Value'], gem: ['Serums', 'Sunscreen', 'Mixed reviews'], ppx: ['Non-greasy SPF', 'Reddit favourite', 'Dermat-friendly'] }[e.id], flagged: bad };
+      return { e: e, text: text, themes: { gpt: ['Lightweight', 'Ingredient-transparent', 'Value'], gem: ['Serums', 'Sunscreen', 'Mixed reviews'], ppx: ['Non-greasy SPF', 'Reddit favourite', 'Dermat-friendly'], cld: ['Transparent ingredients', 'Humid-climate friendly', 'Price'], gao: ['Nykaa listings', 'Editorial roundups', 'Creator reviews'] }[e.id], flagged: bad };
     });
   };
   L.actions = function (eng, range) {

@@ -79,9 +79,9 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
       <div><b>Reach is an estimate</b><p>Meta itself labels Reach as “estimated”, and Views as “in development”. Say “close approximation”, not “exact”. Use Views for headline numbers.</p></div>
     </div>
     <div class="legend" aria-label="Source labels">
-      <span><i class="dot meta"></i>Platform-defined count (Meta / YouTube)</span>
-      <span><i class="dot calc"></i>Galleri5 calculation</span>
-      <span><i class="dot model"></i>Galleri5 score or estimate</span>
+      <span><i class="dot meta"></i>Straight from Instagram or YouTube</span>
+      <span><i class="dot calc"></i>Worked out by Galleri5 from your data</span>
+      <span><i class="dot model"></i>A Galleri5 score (an estimate)</span>
     </div>
   </section>
   <div id="dyn"></div>
@@ -140,7 +140,7 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
     l.appendChild(el('h3', '', m.name));
     var t = el('span', 'tag'); t.appendChild(el('i', 'dot ' + m.src)); t.appendChild(document.createTextNode(m.srcLabel)); l.appendChild(t);
     function row(k, txt, cls) { if (!txt) return; var p = el('p', cls); if (k) p.appendChild(el('span', 'k', k)); p.appendChild(document.createTextNode(txt)); r.appendChild(p); }
-    row('', m.def); row('How it’s calculated', m.calc, 'calc-t'); row('Example', m.ex, 'calc-t ex'); row('Instagram', cap(m.ig && m.ig.replace(/^Instagram: /, '')), 'calc-t'); row('YouTube', m.yt === 'YouTube only.' ? 'Available on YouTube only.' : cap(m.yt && m.yt.replace(/^YouTube: /, '')), 'calc-t'); row('Good to know', m.note, 'calc-t');
+    row('', m.def); row('How we work it out', m.calc, 'calc-t'); row('Example', m.ex, 'calc-t ex'); row('Instagram', cap(m.ig && m.ig.replace(/^Instagram: /, '')), 'calc-t'); row('YouTube', m.yt === 'YouTube only.' ? 'Available on YouTube only.' : cap(m.yt && m.yt.replace(/^YouTube: /, '')), 'calc-t'); row('Good to know', m.note, 'calc-t');
     e.appendChild(l); e.appendChild(r);
     e.dataset.s = (m.name + ' ' + m.labels.join(' ') + ' ' + m.def).toLowerCase();
     return e;
