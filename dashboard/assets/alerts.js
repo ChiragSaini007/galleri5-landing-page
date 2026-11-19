@@ -23,7 +23,7 @@
     var emoji = a.sev === 'critical' ? '🚨' : a.sev === 'warning' ? '⚠️' : 'ℹ️';
     var then = a.then || 'Open the dashboard for details.';
     return '<div class="preview"><div><div class="lbl" style="margin-bottom:8px">Email</div><div class="mail"><div class="mh">Galleri5 · Social Intelligence</div><div class="mb"><div style="font-size:11px;color:#8c887f;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em">' + esc(a.sev) + ' alert · ' + esc(a.name || '') + '</div><h4>' + esc(a.title) + '</h4><p style="color:#444">' + esc(a.body || '') + '</p><p style="margin-top:10px"><b>What to do next:</b> ' + esc(then) + '</p><span class="cta">Open in dashboard →</span></div></div></div>' +
-      '<div><div class="lbl" style="margin-bottom:8px">WhatsApp</div><div class="wa"><div class="bub">' + emoji + ' <b>' + esc(a.title) + '</b><br>' + esc(a.body || '') + '<br><br><i>Next:</i> ' + esc(then) + '<small>' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' ✓✓</small></div><div class="btns"><div>View dashboard</div><div>Snooze 24h</div><div>Ask MIRO AI why</div></div></div></div></div>';
+      '<div><div class="lbl" style="margin-bottom:8px">WhatsApp</div><div class="wa"><div class="bub">' + emoji + ' <b>' + esc(a.title) + '</b><br>' + esc(a.body || '') + '<br><br><i>Next:</i> ' + esc(then) + '<small>' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' ✓✓</small></div><div class="btns"><div>View dashboard</div><div>Snooze 24h</div><div>Ask Miro why</div></div></div></div></div>';
   };
 
   /* ---------- builder ---------- */
@@ -124,7 +124,7 @@
           var a = bt.dataset.act;
           if (a === 'ack') { e.status = 'ack'; save(); A.rerender(); G.toast('Marked as handled'); }
           if (a === 'snooze') { e.status = 'seen'; save(); G.toast('Snoozed for 24h — similar alerts muted'); A.rerender(); }
-          if (a === 'why') G.merlin.ask('Why did this happen: ' + e.title);
+          if (a === 'why') G.merlin.askAll('Why did this happen: ' + e.title);
           if (a === 'prev') G.modal({ title: 'Delivery preview', size: 'wide', body: A.preview({ sev: e.sev, title: e.title, body: e.body, name: (D.catById[e.cat] || {}).name, then: (D.catById[e.cat] || {}).then }), footer: false });
         };
       });
@@ -146,8 +146,8 @@
 
   function catTab(b) {
     var groups = {}; D.catalog.forEach(function (c) { (groups[c.group] = groups[c.group] || []).push(c); });
-    var gi = { 'Brand health': 'shield', 'Trend monitoring': 'chart', 'Competitor tracking': 'swap', 'Campaign': 'target', 'Creator': 'users', 'Reporting & data': 'file' };
-    b.innerHTML = '<p class="muted" style="margin-bottom:16px">' + D.catalog.length + ' ready-made alerts across 6 use cases. Pick one, tune the threshold, choose Email or WhatsApp.</p>' + Object.keys(groups).map(function (g) {
+    var gi = { 'Brand health': 'shield', 'Trend monitoring': 'chart', 'Competitor tracking': 'swap', 'Campaign': 'target', 'Creator': 'users', 'Reporting & data': 'file', 'AI visibility': 'spark' };
+    b.innerHTML = '<p class="muted" style="margin-bottom:16px">' + D.catalog.length + ' ready-made alerts across ' + Object.keys(groups).length + ' use cases. Pick one, tune the threshold, choose Email or WhatsApp.</p>' + Object.keys(groups).map(function (g) {
       return '<div class="sect" style="margin-top:22px"><div class="sect-h"><h2 style="font-size:20px">' + G.ico(gi[g], '') .replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px;margin-right:8px;color:var(--accent)"') + g + '</h2><p>' + groups[g].length + ' alerts</p></div><div class="grid g3">' +
         groups[g].map(function (c) {
           var on = rules.some(function (r) { return r.preset === c.id && r.on; });
@@ -176,6 +176,4 @@
     b.innerHTML = '<div class="card flush"><div class="tbl-wrap"><table><thead><tr><th>Sent</th><th>Alert</th><th>Channel</th><th>To</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + F.ago(r.t) + '</td><td class="wrap">' + esc(r.name) + '</td><td>' + chBadges(r.ch) + '</td><td class="wrap muted">' + esc(r.to) + '</td><td><span class="pill pos">' + esc(r.status) + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<p class="muted" style="margin-top:12px;font-size:12.5px">Demo workspace: delivery is simulated and logged here. Production delivery uses an email provider and approved WhatsApp Business templates.</p>';
   }
-  /* Alerts are coming soon: every entry point opens the preview instead of the builder */
-  A.builder = function () { G.soon('alerts'); };
 })(window.G5 = window.G5 || {});

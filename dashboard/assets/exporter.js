@@ -126,7 +126,11 @@
       return { html: tbl(cols, rows), csv: csvPack(cols, rows) };
     } },
     recs: { title: 'Recommended actions', build: function () { var s = I.summary(); return { html: '<ol class="recs">' + s.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ol>' }; } },
-    ai_search: { title: 'How AI assistants describe the brand', build: function () { return { html: '<p>Sample of how general-purpose AI assistants summarise Lumera today: <i>“Indian skincare brand known for lightweight serums and sunscreen; praised for ingredient transparency, criticised for price.”</i> Keep dermat-led content flowing to reinforce the ingredient narrative.</p>' }; } }
+    ai_search: { title: 'How AI assistants describe the brand', build: function () {
+      var R = G.state.range, cols = [{ label: 'Assistant', v: function (r) { return r.e.name; } }, { label: 'Share of answers', v: function (r) { return r.k.share.toFixed(1) + '%'; } }, { label: 'Mention rate', v: function (r) { return Math.round(r.k.mention) + '%'; } }, { label: 'Avg. position', v: function (r) { return r.k.pos ? '#' + r.k.pos.toFixed(1) : '—'; } }, { label: 'Accuracy', v: function (r) { return Math.round(r.k.accuracy) + '%'; } }];
+      var rows = G.llm.engineRows(R), bad = G.llm.flagged();
+      return { html: '<p>Across ChatGPT, Gemini and Perplexity, ' + esc(D.brand.name) + ' appears in <b>' + G.llm.kpis('all', R).share.toFixed(1) + '%</b> of tracked category answers. ' + (bad.length ? '<b>' + bad.length + ' inaccurate claim' + (bad.length > 1 ? 's' : '') + '</b> need correcting: ' + bad.slice(0, 2).map(function (x) { return esc(x.e.name) + ' — ' + esc(x.c.claim); }).join('; ') + '.' : 'No inaccurate claims found.') + '</p>' + tbl(cols, rows), csv: csvPack(cols, rows) };
+    } }
   };
   G.campPacing = function (c) { var t = c.goalType === 'eng' ? c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0) : c.goalType === 'orders' ? c.links.orders : c.posts.reduce(function (s, p) { return s + p.views; }, 0); return t / (c.goalViews || 1); };
   G.campViews = function (c) { return c.posts.reduce(function (s, p) { return p.platform === G.state.platform ? s + p.views : s; }, 0); };
@@ -138,6 +142,7 @@
     competitor: { name: 'Competitor teardown', desc: 'Share of voice, rival creators with paid-vs-organic split, and gaps.', sections: ['sov', 'rivals', 'formats', 'recs'] },
     topic: { name: 'Topic brief', desc: 'Themes, growth, sentiment and how AI assistants describe the topic.', sections: ['topics', 'ai_search', 'recs'] },
     trends: { name: 'Trend opportunity brief', desc: 'Lifecycle mix, top opportunities, brand presence and the content playbook for your category.', sections: ['trend_ai', 'trend_opps', 'trend_stages', 'trend_brand', 'trend_playbook', 'recs'] },
+    llm: { name: 'AI visibility brief', desc: 'How ChatGPT, Gemini and Perplexity describe and rank the brand, with claims to correct.', sections: ['ai_search', 'recs'] },
     creators: { name: 'Creator shortlist', desc: 'Shortlisted creators with brand-fit, cost and return.', sections: ['shortlist', 'creators'] }
   };
   X.templates = TEMPLATES; X.sections = SECTIONS;
@@ -172,7 +177,7 @@
     o = o || {};
     var tid = o.template && TEMPLATES[o.template] ? o.template : 'exec';
     var ctx = o.ctx || {};
-    var sel = TEMPLATES[tid].sections.slice();
+    var sel = (o.sections && o.sections.length ? o.sections : TEMPLATES[tid].sections).slice();
     var all = Object.keys(SECTIONS);
     var body = '<div class="row2"><div class="field"><label>Template</label><select id="ex-t">' + Object.keys(TEMPLATES).map(function (k) { return '<option value="' + k + '"' + (k === tid ? ' selected' : '') + '>' + TEMPLATES[k].name + '</option>'; }).join('') + '</select><div class="hint" id="ex-d"></div></div>' +
       '<div class="field"><label>Scope</label><div class="row2"><select id="ex-p"><option value="ig">Instagram</option><option value="yt">YouTube</option></select><select id="ex-r"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></div></div></div>' +
@@ -250,6 +255,4 @@
       '<div class="card"><div class="card-h"><h3>Recent exports</h3></div>' + (log.length ? '<div class="list">' + log.map(function (l) { return '<div class="li"><div class="ic">' + G.ico('file') + '</div><div class="b"><div class="t">' + esc(l.name) + '</div><div class="s">' + esc(l.fmt) + ' · ' + esc(l.period) + ' · ' + F.ago(l.t) + '</div></div></div>'; }).join('') + '</div>' : '<div class="empty"><b>No exports yet</b>Your downloads will show up here.</div>') + '</div></div>';
     G.$$('[data-rm]', host).forEach(function (b) { b.onclick = function () { G.store.set('schedules', sch.filter(function (s) { return s.id !== b.dataset.rm; })); X.page(host); G.wire(host); }; });
   };
-  /* Reports are coming soon: every entry point opens the preview instead of the builder */
-  X.open = function () { G.soon('reports'); };
 })(window.G5 = window.G5 || {});
