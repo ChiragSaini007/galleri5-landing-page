@@ -67,8 +67,15 @@
     var P = plat(), b = { views: G.brandAgg('views'), eng: G.brandAgg('engagements'), er: G.brandAgg('er'), sent: G.brandAgg('sent'), reach: G.brandAgg('reach') };
     var posts = brandPosts(), fm = fmtAgg(posts);
     if (has(t, /why|drop|dip|fell|decline|down|worse|reason|happen|sentiment|negative|comment/)) {
-      var drv = P === 'yt' ? ['Comment replies slowed on long-form videos — first-day reply rate is below your usual.', 'Shorts retention softened: viewers leave before the product reveal.', 'A few “price” and “sensitive skin” comments pulled the negative share up.'] : ['Reels under-delivered vs your average, so fewer new people saw your posts.', 'Comment replies slowed — first-hour reply rate is lower than usual.', 'A few “price” and “sensitive skin” comments pulled the negative share up.'];
-      return { text: 'On <b>' + pn() + '</b>, views moved <b>' + F.delta(b.views.delta) + '</b> and net sentiment <b>' + (b.sent.diff >= 0 ? '+' : '') + b.sent.diff.toFixed(1) + ' pts</b> vs the previous ' + G.state.range + ' days. What lines up:<ul style="margin:8px 0 0 18px">' + drv.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>', blocks: [block('<div class="lbl" style="margin-bottom:6px">Net sentiment</div>' + G.chart.spark(b.sent.series, G.color(P), 300, 40))], src: 'Brand Dashboard · your channel' };
+      /* only signals that are computed from the data; no invented causes */
+      var R = G.state.range, i0 = D.days.length - R, i1 = D.days.length - 2 * R;
+      var prevPosts = i1 >= 0 ? D.brand.posts.filter(function (p) { return p.platform === P && +p.date >= +D.days[i1] && +p.date < +D.days[i0]; }) : null;
+      var sd = b.sent.diff, drv = [];
+      drv.push('Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> and moved <b>' + (sd >= 0 ? '+' : '') + sd.toFixed(1) + ' pts</b>' + (sd >= 0 ? ', so it has <b>not</b> dropped.' : '.'));
+      drv.push('Views moved <b>' + F.delta(b.views.delta) + '</b> and engagement rate moved <b>' + (b.er.diff >= 0 ? '+' : '') + b.er.diff.toFixed(2) + ' pts</b>.');
+      if (prevPosts) drv.push('You published <b>' + posts.length + '</b> posts vs <b>' + prevPosts.length + '</b> in the previous ' + R + ' days.');
+      if (fm.length > 1) drv.push('<b>' + esc(fm[0].format) + 's</b> carry ' + Math.round(fm[0].share) + '% of your views at ' + F.pct(fm[0].er, 1) + ' engagement; <b>' + esc(fm[fm.length - 1].format) + 's</b> carry ' + Math.round(fm[fm.length - 1].share) + '% at ' + F.pct(fm[fm.length - 1].er, 1) + '.');
+      return { text: 'On <b>' + pn() + '</b>, here is what the numbers show for the last ' + R + ' days:<ul style="margin:8px 0 0 18px">' + drv.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="muted" style="margin-top:8px;font-size:12.5px">I can see these numbers, but not why individual people felt a certain way. Read the actual comments in the Sentiment tab of the Brand Dashboard.</div>', blocks: [block('<div class="lbl" style="margin-bottom:6px">Net sentiment</div>' + G.chart.spark(b.sent.series, G.color(P), 300, 40))], actions: [go('index.html', 'Open Brand Dashboard')], src: 'Brand Dashboard · your channel' };
     }
     if (has(t, /format|reel|short|carousel|best|top post|content|post/)) {
       var top = posts.slice().sort(function (a, z) { return z.views - a.views; }).slice(0, 3);
@@ -293,6 +300,8 @@
   M.answer = function (q, o) { return o && o.scope === 'all' ? answerAll(q) : answer(q); };
   M.askAll = function (q) { location.href = 'miro.html#q=' + encodeURIComponent(q); };
   M.PAGES = PAGES; M.SUGGEST = SUGGEST; M.block = block; M.miniTable = miniTable;
+  /* building blocks for the Miro Chat engine (assets/miro-engine.js) */
+  M.core = { ANSWERERS: ANSWERERS, ansAlerts: ansAlerts, ansLlm: ansLlm, briefing: briefing, block: block, miniTable: miniTable, go: go, has: has, PAGES: PAGES, SUGGEST: SUGGEST };
   M.close = function () { root.classList.remove('open'); G.$('.merlin-fab').style.display = ''; };
   M.ask = function (q) {
     if (!root) return M.askAll(q);

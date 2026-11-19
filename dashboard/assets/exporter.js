@@ -155,7 +155,7 @@
     try {
       o.sections.forEach(function (id) { var s = SECTIONS[id]; if (!s) return; var r = s.build(o.ctx || {}); parts.push({ id: id, title: s.title, html: r.html }); if (r.csv) csv.push({ title: s.title, csv: r.csv }); });
     } finally { G.state.platform = keep.platform; G.state.range = keep.range; }
-    var tpl = TEMPLATES[o.template];
+    var tpl = Object.assign({}, TEMPLATES[o.template] || { name: 'Custom report', desc: '', sections: o.sections }, o.title ? { name: o.title } : {});
     var period = F.dy(D.days[D.days.length - o.range]) + ' – ' + F.dy(D.days[D.days.length - 1]);
     var html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(tpl.name) + ' — Lumera</title><style>' +
       '*{box-sizing:border-box}body{font:13px/1.55 Inter,-apple-system,Segoe UI,sans-serif;color:#18150F;margin:0;padding:36px 42px;background:#fff}' +
@@ -170,6 +170,50 @@
       (o.note ? '<p class="note">' + esc(o.note) + '</p>' : '') + parts.map(function (p) { return '<h2>' + p.title + '</h2>' + p.html; }).join('') +
       '<div class="foot">Instagram and YouTube are reported separately. Views is the unified metric across all formats. Figures are from the seeded demo workspace.</div></body></html>';
     return { html: html, csv: csv, parts: parts, tpl: tpl, period: period };
+  };
+
+  /* ---------- shared actions (used by the export modal and by Miro Chat) ---------- */
+  X.log = function (doc, fmt, plat) {
+    var log = G.store.get('exports', []); log.unshift({ t: Date.now(), name: doc.tpl.name, fmt: fmt, period: doc.period, plat: plat });
+    G.store.set('exports', log.slice(0, 20));
+  };
+  X.schedule = function (o) {
+    var sc = G.store.get('schedules', []); sc.unshift({ id: 's' + Date.now(), name: o.name, freq: o.freq, ch: o.ch, to: o.to, plat: o.plat }); G.store.set('schedules', sc);
+    G.toast('Scheduled: ' + o.freq + ' via ' + o.ch); return sc[0];
+  };
+  X.saved = function () { return G.store.get('saved_reports', []); };
+  X.save = function (o) {
+    var all = X.saved(), r = { id: 'sr' + Date.now(), t: Date.now(), name: o.name, template: o.template, sections: o.sections, platform: o.platform, range: o.range, note: o.note || '', title: o.title || '' };
+    all.unshift(r); G.store.set('saved_reports', all.slice(0, 20)); return r;
+  };
+  X.download = function (fmt, last, tplKey, plat, frame) {
+    var slug = 'galleri5-' + (tplKey || 'custom') + '-report';
+    if (fmt === 'pdf') {
+      var done = false;
+      try { if (frame && frame.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); done = true; } } catch (e) { }
+      if (!done) { var w = window.open('', '_blank'); if (!w) { G.toast('Allow pop-ups to save as PDF'); return; } w.document.write(last.html); w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300); }
+      X.log(last, 'PDF', plat);
+    } else if (fmt === 'csv') {
+      var cols = [{ label: 'Section', key: 'section' }], rows = [];
+      last.csv.forEach(function (s) { rows.push({ section: '— ' + s.title + ' —' }); var hdr = { section: '' }; s.csv.cols.forEach(function (c, i) { hdr['c' + i] = c.label; }); rows.push(hdr); s.csv.rows.forEach(function (r) { var row = { section: '' }; s.csv.cols.forEach(function (c, i) { row['c' + i] = c.val(r); }); rows.push(row); }); });
+      var max = Math.max.apply(null, last.csv.map(function (s) { return s.csv.cols.length; }).concat([1]));
+      for (var i = 0; i < max; i++) cols.push({ label: '', key: 'c' + i });
+      G.csv(slug, cols, rows); X.log(last, 'CSV', plat); G.toast('CSV downloaded');
+    } else {
+      loadPptx(function () {
+        var p = new window.PptxGenJS(); p.layout = 'LAYOUT_WIDE';
+        var s0 = p.addSlide(); s0.background = { color: '0A0A0A' }; s0.addText('Galleri5 Social Intelligence', { x: .6, y: .6, fontSize: 14, color: 'F5C400', bold: true }); s0.addText(last.tpl.name, { x: .6, y: 1.4, fontSize: 40, color: 'F0EDE8', fontFace: 'Georgia' }); s0.addText('Lumera · ' + last.period, { x: .6, y: 2.6, fontSize: 18, color: '8C887F' });
+        last.csv.forEach(function (sec) {
+          var s = p.addSlide(); s.addText(sec.title, { x: .5, y: .35, fontSize: 24, fontFace: 'Georgia', color: '18150F' });
+          var head = sec.csv.cols.map(function (c) { return { text: c.label, options: { bold: true, fill: { color: 'F6F1E3' }, fontSize: 11 } }; });
+          var data = [head].concat(sec.csv.rows.slice(0, 9).map(function (r) { return sec.csv.cols.map(function (c) { return { text: String(c.val(r)), options: { fontSize: 11 } }; }); }));
+          s.addTable(data, { x: .5, y: 1.2, w: 12.3, border: { type: 'solid', color: 'E6E0D0', pt: .5 } });
+        });
+        var sm = I.summary(), sl = p.addSlide(); sl.addText('What to do next', { x: .5, y: .35, fontSize: 24, fontFace: 'Georgia' });
+        sl.addText(sm.recs.map(function (r) { return { text: r.t + ' — ' + r.d, options: { bullet: true, breakLine: true, fontSize: 15 } }; }), { x: .6, y: 1.3, w: 12, h: 4.5, valign: 'top' });
+        p.writeFile({ fileName: slug + '.pptx' }); X.log(last, 'PPTX', plat); G.toast('PowerPoint downloaded');
+      });
+    }
   };
 
   /* ---------- modal ---------- */
@@ -192,12 +236,13 @@
       { label: G.ico('download') + 'Download PDF', cls: 'primary', fn: function () { dl('pdf'); return false; } }
     ] });
     var $ = function (s) { return m.el.querySelector(s); };
+    if (o.note) $('#ex-n').value = o.note;
     $('#ex-p').value = o.platform || G.state.platform; $('#ex-r').value = String(o.range || G.state.range);
     function chips() {
       $('#ex-s').innerHTML = all.map(function (id) { return '<button type="button" class="tag ' + (sel.indexOf(id) > -1 ? 'on' : '') + '" data-id="' + id + '">' + SECTIONS[id].title + '</button>'; }).join('');
       m.el.querySelectorAll('#ex-s .tag').forEach(function (t) { t.onclick = function () { var i = sel.indexOf(t.dataset.id); if (i > -1) sel.splice(i, 1); else sel.push(t.dataset.id); sel.sort(function (a, b) { return all.indexOf(a) - all.indexOf(b); }); chips(); preview(); }; });
     }
-    function opts() { return { template: $('#ex-t').value, sections: sel, platform: $('#ex-p').value, range: +$('#ex-r').value, note: $('#ex-n').value, ctx: ctx }; }
+    function opts() { return { template: $('#ex-t').value, sections: sel, platform: $('#ex-p').value, range: +$('#ex-r').value, note: $('#ex-n').value, ctx: ctx, title: $('#ex-t').value === tid ? o.title : '' }; }
     var last;
     function preview() { last = X.build(opts()); $('#ex-fr').srcdoc = last.html; $('#ex-d').textContent = TEMPLATES[$('#ex-t').value].desc; }
     $('#ex-t').onchange = function () { sel = TEMPLATES[$('#ex-t').value].sections.slice(); chips(); preview(); };
@@ -206,38 +251,11 @@
     $('#ex-sc').onchange = function (e) { $('#ex-sch').style.display = e.target.checked ? '' : 'none'; };
     chips(); preview();
 
-    function logExport(fmt) {
-      var log = G.store.get('exports', []); log.unshift({ t: Date.now(), name: last.tpl.name, fmt: fmt, period: last.period, plat: $('#ex-p').value });
-      G.store.set('exports', log.slice(0, 20));
-      if ($('#ex-sc').checked) { var sc = G.store.get('schedules', []); sc.unshift({ id: 's' + Date.now(), name: last.tpl.name, freq: $('#ex-f').value, ch: $('#ex-c').value, to: $('#ex-rc').value, plat: $('#ex-p').value }); G.store.set('schedules', sc); G.toast('Scheduled: ' + $('#ex-f').value + ' via ' + $('#ex-c').value); }
-    }
     function dl(fmt) {
       if (!sel.length) { G.toast('Pick at least one section'); return; }
       preview();
-      if (fmt === 'pdf') {
-        var fr = $('#ex-fr'); try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { var w = window.open(); w.document.write(last.html); w.document.close(); w.print(); }
-        logExport('PDF');
-      } else if (fmt === 'csv') {
-        var cols = [{ label: 'Section', key: 'section' }], rows = [];
-        last.csv.forEach(function (s) { rows.push({ section: '— ' + s.title + ' —' }); var hdr = { section: '' }; s.csv.cols.forEach(function (c, i) { hdr['c' + i] = c.label; }); rows.push(hdr); s.csv.rows.forEach(function (r) { var row = { section: '' }; s.csv.cols.forEach(function (c, i) { row['c' + i] = c.val(r); }); rows.push(row); }); });
-        var max = Math.max.apply(null, last.csv.map(function (s) { return s.csv.cols.length; }).concat([1]));
-        for (var i = 0; i < max; i++) cols.push({ label: '', key: 'c' + i });
-        G.csv('galleri5-' + $('#ex-t').value + '-report', cols, rows); logExport('CSV'); G.toast('CSV downloaded');
-      } else {
-        loadPptx(function () {
-          var p = new window.PptxGenJS(); p.layout = 'LAYOUT_WIDE';
-          var s0 = p.addSlide(); s0.background = { color: '0A0A0A' }; s0.addText('Galleri5 Social Intelligence', { x: .6, y: .6, fontSize: 14, color: 'F5C400', bold: true }); s0.addText(last.tpl.name, { x: .6, y: 1.4, fontSize: 40, color: 'F0EDE8', fontFace: 'Georgia' }); s0.addText('Lumera · ' + last.period, { x: .6, y: 2.6, fontSize: 18, color: '8C887F' });
-          last.csv.forEach(function (sec) {
-            var s = p.addSlide(); s.addText(sec.title, { x: .5, y: .35, fontSize: 24, fontFace: 'Georgia', color: '18150F' });
-            var head = sec.csv.cols.map(function (c) { return { text: c.label, options: { bold: true, fill: { color: 'F6F1E3' }, fontSize: 11 } }; });
-            var data = [head].concat(sec.csv.rows.slice(0, 9).map(function (r) { return sec.csv.cols.map(function (c) { return { text: String(c.val(r)), options: { fontSize: 11 } }; }); }));
-            s.addTable(data, { x: .5, y: 1.2, w: 12.3, border: { type: 'solid', color: 'E6E0D0', pt: .5 } });
-          });
-          var sm = I.summary(), sl = p.addSlide(); sl.addText('What to do next', { x: .5, y: .35, fontSize: 24, fontFace: 'Georgia' });
-          sl.addText(sm.recs.map(function (r) { return { text: r.t + ' — ' + r.d, options: { bullet: true, breakLine: true, fontSize: 15 } }; }), { x: .6, y: 1.3, w: 12, h: 4.5, valign: 'top' });
-          p.writeFile({ fileName: 'galleri5-' + $('#ex-t').value + '-report.pptx' }); logExport('PPTX'); G.toast('PowerPoint downloaded');
-        });
-      }
+      X.download(fmt, last, $('#ex-t').value, $('#ex-p').value, $('#ex-fr'));
+      if ($('#ex-sc').checked) X.schedule({ name: last.tpl.name, freq: $('#ex-f').value, ch: $('#ex-c').value, to: $('#ex-rc').value, plat: $('#ex-p').value });
     }
   };
   function loadPptx(cb) {
@@ -251,8 +269,11 @@
     var sch = G.store.get('schedules', []), log = G.store.get('exports', []);
     host.innerHTML = G.head({ crumbs: 'Act · Reports', title: 'Reports', sub: 'One-click, forward-ready reports for every dashboard. Export as PDF, CSV or PowerPoint, or schedule them to land in your inbox or WhatsApp.', actions: '<button class="btn primary" data-export="exec">' + G.ico('download') + 'New report</button>' }) +
       '<div class="grid g3">' + Object.keys(TEMPLATES).map(function (k) { var t = TEMPLATES[k]; return '<div class="card tpl" data-export="' + k + '"><div class="pill accent" style="margin-bottom:10px">' + t.sections.length + ' sections</div><div class="big">' + t.name + '</div><p class="muted" style="margin-top:6px;font-size:13px">' + t.desc + '</p><div class="tags" style="margin-top:12px">' + t.sections.slice(0, 4).map(function (s) { return '<span class="tag">' + SECTIONS[s].title + '</span>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
+      (X.saved().length ? '<div class="card sect"><div class="card-h"><div><h3>Saved reports</h3><div class="sub">Reports you built in Miro Chat</div></div></div><div class="list">' + X.saved().map(function (r) { return '<div class="li"><div class="ic">' + G.ico('file') + '</div><div class="b"><div class="t">' + esc(r.name) + '</div><div class="s muted">' + G.platName(r.platform) + ' · last ' + r.range + ' days · ' + r.sections.length + ' sections · ' + new Date(r.t).toLocaleDateString('en-IN') + '</div></div><button class="btn sm" data-sr="' + r.id + '">Open</button> <button class="btn sm ghost" data-srx="' + r.id + '" aria-label="Remove saved report">✕</button></div>'; }).join('') + '</div></div>' : '') +
       '<div class="grid g2 sect"><div class="card"><div class="card-h"><h3>Scheduled reports</h3></div>' + (sch.length ? '<div class="list">' + sch.map(function (s) { return '<div class="li"><div class="ic info">' + G.ico('clock') + '</div><div class="b"><div class="t">' + esc(s.name) + '</div><div class="s">' + esc(s.freq) + ' · ' + esc(s.ch) + ' · ' + esc(s.to) + '</div></div><button class="btn sm ghost danger" data-rm="' + s.id + '">Remove</button></div>'; }).join('') + '</div>' : '<div class="empty"><b>Nothing scheduled</b>Turn on “Schedule this report” when exporting to get it automatically.</div>') + '</div>' +
       '<div class="card"><div class="card-h"><h3>Recent exports</h3></div>' + (log.length ? '<div class="list">' + log.map(function (l) { return '<div class="li"><div class="ic">' + G.ico('file') + '</div><div class="b"><div class="t">' + esc(l.name) + '</div><div class="s">' + esc(l.fmt) + ' · ' + esc(l.period) + ' · ' + F.ago(l.t) + '</div></div></div>'; }).join('') + '</div>' : '<div class="empty"><b>No exports yet</b>Your downloads will show up here.</div>') + '</div></div>';
+    G.$$('[data-sr]', host).forEach(function (b) { b.onclick = function () { var r = X.saved().filter(function (x) { return x.id === b.dataset.sr; })[0]; if (r) X.open({ template: r.template, sections: r.sections, platform: r.platform, range: r.range, note: r.note, title: r.title }); }; });
+    G.$$('[data-srx]', host).forEach(function (b) { b.onclick = function () { G.store.set('saved_reports', X.saved().filter(function (x) { return x.id !== b.dataset.srx; })); X.page(host); G.wire(host); }; });
     G.$$('[data-rm]', host).forEach(function (b) { b.onclick = function () { G.store.set('schedules', sch.filter(function (s) { return s.id !== b.dataset.rm; })); X.page(host); G.wire(host); }; });
   };
 })(window.G5 = window.G5 || {});

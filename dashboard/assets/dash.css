@@ -369,3 +369,23 @@ hr.sep{border:0;border-top:1px solid var(--border);margin:16px 0}
 .mc-in{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border)}
 .mc-in input{border-radius:12px;flex:1}
 @media(max-width:860px){.mc{grid-template-columns:1fr;height:calc(100vh - 250px)}.mc-side{display:none}.mc-groups{grid-template-columns:1fr}}
+/* the generic .ai card style must not leak into chat messages */
+.msg.ai{border:0;background:none;padding:0;border-radius:0;box-shadow:none}
+.mc-search{margin:2px 2px 6px;border-radius:10px}
+.mc-rename{flex:1;min-width:0;padding:3px 6px;border-radius:6px}
+.mc .msg.me{position:relative}
+.mc-edit{position:absolute;left:-26px;top:50%;transform:translateY(-50%);opacity:0;font-size:13px;color:var(--dim);padding:2px 5px;border-radius:6px}
+.mc .msg.me:hover .mc-edit,.mc-edit:focus{opacity:1}
+.mc-scope{display:flex;gap:6px;margin-bottom:6px}
+.mc-note{font-size:12px;color:var(--muted);margin-top:6px}
+.mc .msg .src a{text-decoration:underline;color:var(--muted)}
+.mc-tools{display:flex;gap:4px;align-items:center;margin-top:6px;font-size:12px}
+.mc-tools button{opacity:.6;padding:2px 8px;border-radius:6px;color:var(--muted)} .mc-tools button:hover{opacity:1;background:var(--surface-2)}
+.mc-asof{font-size:11px;color:var(--dim);margin-top:6px}
+.mc .msg.snap .mc-tools,.mc .msg.snap .acts{display:none}
+.mc-noticed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px;text-align:left}
+.mc-noticed button{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-align:left}
+.mc-noticed button:hover{border-color:var(--accent)}
+.mc-noticed b{font-size:13.5px} .mc-noticed span{font-size:12.5px;color:var(--muted)}
+.mc-hist{display:none}
+@media(max-width:860px){.mc-hist{display:inline-flex}.mc-side.open{display:flex;position:fixed;inset:70px 12px 12px 12px;z-index:50;box-shadow:0 20px 60px rgba(0,0,0,.5)}.mc-noticed{grid-template-columns:1fr}}

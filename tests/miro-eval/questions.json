@@ -1,0 +1,266 @@
+[
+ {
+  "q": "Why did my sentiment drop last week?",
+  "expect": "brand",
+  "reset": true
+ },
+ {
+  "q": "Compare my engagement with Auréa",
+  "expect": "rival",
+  "reset": true
+ },
+ {
+  "q": "How is Nuvo Skin doing on YouTube?",
+  "expect": "rival",
+  "reset": true
+ },
+ {
+  "q": "How much did I spend on the Glow Serum campaign?",
+  "expect": "campaign_detail",
+  "reset": true
+ },
+ {
+  "q": "Which creator should I rebook?",
+  "expect": "rebook",
+  "reset": true
+ },
+ {
+  "q": "Which city is my audience from?",
+  "expect": "brand",
+  "reset": true
+ },
+ {
+  "q": "Is my brand health good?",
+  "expect": "health",
+  "reset": true
+ },
+ {
+  "q": "Forecast my views for next month",
+  "expect": "forecast",
+  "reset": true
+ },
+ {
+  "q": "Should I increase my budget?",
+  "expect": "advice",
+  "reset": true
+ },
+ {
+  "q": "What does Claude say about us?",
+  "expect": "llm",
+  "reset": true
+ },
+ {
+  "q": "Draft a caption for a monsoon SPF reel",
+  "expect": "unsupported",
+  "reset": true
+ },
+ {
+  "q": "Hi",
+  "expect": "smalltalk",
+  "reset": true
+ },
+ {
+  "q": "What can you do?",
+  "expect": "help",
+  "reset": true
+ },
+ {
+  "q": "Make a chart of views by week",
+  "expect": "chart",
+  "reset": true
+ },
+ {
+  "q": "Top creators in Mumbai?",
+  "expect": "creator_find",
+  "reset": true
+ },
+ {
+  "q": "Delete my alerts",
+  "expect": "destructive",
+  "reset": true
+ },
+ {
+  "q": "Tell me a joke",
+  "expect": "unknown",
+  "reset": true
+ },
+ {
+  "q": "What is the weather today?",
+  "expect": "unknown",
+  "reset": true
+ },
+ {
+  "q": "What is share of voice?",
+  "expect": "glossary",
+  "reset": true
+ },
+ {
+  "q": "How is brand health calculated?",
+  "expect": "glossary",
+  "reset": true
+ },
+ {
+  "q": "Who is winning share of voice, and who is ahead in AI answers?",
+  "reset": true,
+  "expect": "llm"
+ },
+ {
+  "q": "What changed this week across everything?",
+  "expect": "briefing",
+  "reset": true
+ },
+ {
+  "q": "Alert me if sentiment drops 5 points",
+  "expect": "alert_create",
+  "reset": true
+ },
+ {
+  "q": "What needs attention right now?",
+  "reset": true,
+  "expect": "briefing"
+ },
+ {
+  "q": "How is Rhea Seth doing?",
+  "reset": true,
+  "expect": "unknown"
+ },
+ {
+  "q": "Which campaign is behind plan?",
+  "expect": "campaigns",
+  "reset": true
+ },
+ {
+  "q": "What trends should we join?",
+  "expect": "trends",
+  "reset": true
+ },
+ {
+  "q": "What does Google AI Overviews say about us?",
+  "expect": "llm",
+  "reset": true
+ },
+ {
+  "q": "Which creator should I rebook?",
+  "expect": "rebook",
+  "reset": true
+ },
+ {
+  "q": "Draft a caption for a monsoon SPF reel",
+  "expect": "unsupported"
+ },
+ {
+  "q": "Tell me a joke",
+  "expect": "unknown"
+ },
+ {
+  "q": "What changed this week across everything?",
+  "expect": "briefing"
+ },
+ {
+  "q": "What needs attention right now?",
+  "expect": "briefing"
+ },
+ {
+  "q": "How is Vivaan Saxena doing?",
+  "expect": "creator_detail"
+ },
+ {
+  "q": "Build a weekly exec report",
+  "reset": true,
+  "expect": "report"
+ },
+ {
+  "q": "Make it for YouTube",
+  "expect": "report"
+ },
+ {
+  "q": "Add share of voice",
+  "expect": "report"
+ },
+ {
+  "q": "Same report, last 90 days",
+  "expect": "report"
+ },
+ {
+  "q": "What should I highlight in this?",
+  "expect": "report"
+ },
+ {
+  "q": "Send it to ceo@lumera.in every Monday",
+  "expect": "report"
+ },
+ {
+  "q": "Competitor teardown for the last 90 days without formats",
+  "reset": true,
+  "expect": "report"
+ },
+ {
+  "q": "Create a report called Board Update with kpis and share of voice only, for YouTube",
+  "reset": true,
+  "expect": "report"
+ },
+ {
+  "q": "Email this report to my CEO",
+  "reset": true,
+  "expect": "report"
+ },
+ {
+  "q": "How do I compare with Auréa?",
+  "reset": true,
+  "expect": "rival"
+ },
+ {
+  "q": "and for YouTube?",
+  "expect": "rival"
+ },
+ {
+  "q": "What about Nuvo?",
+  "expect": "rival"
+ },
+ {
+  "q": "How is the Glow Serum Launch campaign doing?",
+  "reset": true,
+  "expect": "campaign_detail"
+ },
+ {
+  "q": "Alert me if this campaign falls behind plan",
+  "expect": "alert_create"
+ },
+ {
+  "q": "Chart my engagement rate by week",
+  "reset": true,
+  "expect": "chart"
+ },
+ {
+  "q": "Chart share of AI answers",
+  "expect": "chart"
+ },
+ {
+  "q": "Show sentiment in October",
+  "expect": "chart"
+ },
+ {
+  "q": "Instagram vs YouTube views last 7 days",
+  "expect": "brand"
+ },
+ {
+  "q": "What does ChatGPT say about us?",
+  "expect": "llm"
+ },
+ {
+  "q": "Top creators in Pune for skincare",
+  "expect": "creator_find"
+ },
+ {
+  "q": "What is net sentiment?",
+  "expect": "glossary"
+ },
+ {
+  "q": "Remove all my campaigns",
+  "expect": "destructive"
+ },
+ {
+  "q": "asdfgh",
+  "expect": "unknown"
+ }
+]
