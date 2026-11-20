@@ -58,7 +58,7 @@
   G.hero = function (o) {
     return '<section class="hero"><div class="eyebrow"><i></i>' + esc(o.eyebrow || 'What stands out') + '</div><h2>' + o.headline + '</h2>' +
       (o.because ? '<p class="because">' + o.because + '</p>' : '') +
-      ((o.actions && o.actions.length) ? '<div class="acts">' + o.actions.map(function (a) { return '<button class="btn ' + (a.primary ? 'primary' : '') + '" ' + (a.attrs || '') + '>' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') + '</section>';
+      '<div class="hacts">' + (o.actions || []).map(function (a) { return '<button class="btn ' + (a.primary ? 'primary' : '') + '" ' + (a.attrs || '') + '>' + esc(a.label) + '</button>'; }).join('') + (o.numbers === false ? '' : '<button class="btn ghost" data-numbers type="button">All the numbers ' + G.ico('table') + '</button>') + '</div></section>';
   };
 
   /* chart stage: a calm container with a one-line caption */
@@ -82,7 +82,7 @@
   };
 
   /* ---------- numbers on request ---------- */
-  G.more = function (title, html, sub) { return '<details class="more"><summary>' + esc(title) + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</summary><div class="more-body">' + html + '</div></details>'; };
+  G.more = function (title, html, sub) { return '<details class="more"><summary><span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></summary><div class="more-body">' + html + '</div></details>'; };
 
   /* ---------- list pages ---------- */
   G.status = function (html) { return '<p class="status">' + html + '</p>'; };
@@ -110,7 +110,7 @@
     var keep = null;
     if (o.keepChart) { var ch = root.querySelector('.card .chart'); keep = ch && ch.closest('.card'); if (keep) keep.parentNode.removeChild(keep); }
     var kids = Array.prototype.slice.call(root.children);
-    var det = document.createElement('details'); det.className = 'more'; det.innerHTML = '<summary>' + esc(label || 'See the numbers') + '</summary><div class="more-body"></div>';
+    var det = document.createElement('details'); det.className = 'more'; det.innerHTML = '<summary><span><b>' + esc(label || 'See the numbers') + '</b><small>Every metric, chart and table for this view</small></span></summary><div class="more-body"></div>';
     var body = det.querySelector('.more-body'); kids.forEach(function (k) { body.appendChild(k); });
     root.insertAdjacentHTML('afterbegin', G.hero(o) + (o.extra || ''));
     if (keep) { keep.style.marginBottom = '8px'; root.insertBefore(keep, null); }
@@ -127,6 +127,13 @@
     var det = document.createElement('details'); det.className = 'more tight'; det.innerHTML = '<summary>' + esc(label || 'Key numbers') + '</summary><div class="more-body"></div>';
     k.parentNode.insertBefore(det, k); det.querySelector('.more-body').appendChild(k);
   };
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-numbers]'); if (!b) return;
+    var d = document.querySelector('details.more:not(.tight)'); if (!d) return;
+    d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var sm = d.querySelector('summary'); if (sm) sm.focus({ preventScroll: true });
+  });
 
   /* keyboard: Enter or Space on a story card / signal opens it */
   document.addEventListener('keydown', function (e) {
