@@ -308,3 +308,14 @@ details.more.tight>.more-body{margin-top:16px}
 .tpl-ic{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;margin-bottom:14px}
 .tpl-ic svg{width:19px;height:19px}
 .card.tpl:hover .tpl-ic{background:#F2BE00;color:#18150F}
+
+/* empty chat: the input sits right under the greeting, suggestions below it */
+.mc-hero{margin-top:2vh}
+.mc-hero .orb{width:48px;height:48px;margin-bottom:16px}
+.mc-hero h2{font-size:40px;margin-bottom:24px}
+#mc-slot{max-width:760px;margin:0 auto 26px;text-align:center}
+.mc-in.inline{position:static;transform:none;width:100%;bottom:auto}
+.mc-ctx.inline{position:static;margin-top:12px}
+.mc-lbl{text-align:left;font-size:12px;font-weight:600;color:var(--muted);margin:30px 0 10px}
+.mc-picks{justify-content:center}
+.mc-noticed{margin-bottom:0}

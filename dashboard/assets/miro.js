@@ -68,10 +68,17 @@
   }
 
   /* ---------- conversation ---------- */
+  function dock(inline) {
+    var f = $('#mc-form'), c = $('#mc-ctx'), main = $('.mc-main'); if (!f || !c || !main) return;
+    var slot = inline ? $('#mc-slot') : null;
+    if (slot) { slot.appendChild(f); slot.appendChild(c); } else { main.appendChild(f); main.appendChild(c); }
+    f.classList.toggle('inline', !!slot); c.classList.toggle('inline', !!slot);
+  }
   function paint() {
     paintSide();
     var box = $('#mc-msgs'); actStore = {};
-    if (!cur) { empty(box); return; }
+    dock(false);
+    if (!cur) { empty(box); dock(true); var i0 = $('#mc-input'); if (i0) i0.focus(); return; }
     box.innerHTML = '';
     cur.items.forEach(function (it, i) {
       addMe(it.q, i === cur.items.length - 1);
@@ -83,9 +90,9 @@
   function empty(box) {
     var n = G.miroEngine ? G.miroEngine.noticed() : [], hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
     var picks = [['What changed this week across everything?', 'spark'], ['Build a weekly exec report', 'file'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt'], ['How do AI assistants describe us?', 'chat']];
-    box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>' + greet + '.<br>What would you like to know?</h2>' +
-      (n.length ? '<div class="mc-noticed">' + n.map(function (x) { return '<button class="' + (x.tone || '') + '" data-q="' + esc(x.q) + '"><i></i><em>' + esc(x.area) + '</em><b>' + x.t + '</b><span>' + (x.d || '') + '</span></button>'; }).join('') + '</div>' : '') +
-      '<div class="mc-picks">' + picks.map(function (q) { return '<button data-q="' + esc(q[0]) + '"><i>' + G.ico(q[1]) + '</i>' + esc(q[0]) + '</button>'; }).join('') + '</div></div>';
+    box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>' + greet + '.<br>What would you like to know?</h2><div id="mc-slot"></div>' +
+      '<div class="mc-picks">' + picks.map(function (q) { return '<button data-q="' + esc(q[0]) + '"><i>' + G.ico(q[1]) + '</i>' + esc(q[0]) + '</button>'; }).join('') + '</div>' +
+      (n.length ? '<div class="mc-lbl">Miro noticed</div><div class="mc-noticed">' + n.map(function (x) { return '<button class="' + (x.tone || '') + '" data-q="' + esc(x.q) + '"><i></i><em>' + esc(x.area) + '</em><b>' + x.t + '</b><span>' + (x.d || '') + '</span></button>'; }).join('') + '</div>' : '') + '</div>';
     $$('[data-q]', box).forEach(function (b) { b.onclick = function () { ask(b.dataset.q); }; });
   }
   function open(id) { cur = threads.filter(function (t) { return t.id === id; })[0] || null; paint(); }
@@ -111,7 +118,7 @@
     d.innerHTML = scopeChips(a) + '<div class="t">' + a.text + '</div>';
     /* tables wait behind "Show numbers" so the answer reads as a sentence first */
     var tables = [], rest = [];
-    (a.blocks || []).forEach(function (b) { (typeof b === 'string' && b.indexOf('<table') > -1 ? tables : rest).push(b); });
+    (a.blocks || []).forEach(function (b) { (typeof b === 'string' && b.indexOf('<table') > -1 && b.indexOf('<iframe') < 0 ? tables : rest).push(b); });
     blocksHtml(d, rest);
     if (tables.length) { var det = document.createElement('details'); det.className = 'mc-nums'; det.innerHTML = '<summary>Show numbers</summary>' + tables.join(''); d.appendChild(det); }
     if (a.note) d.insertAdjacentHTML('beforeend', '<div class="mc-note">' + esc(a.note) + '</div>');
@@ -158,7 +165,7 @@
     var reply = safeAnswer(q, ctxBefore);
     if (!cur) { cur = { id: 't' + Date.now(), title: q.length > 42 ? q.slice(0, 40) + '…' : q, items: [], ctx: null }; threads.unshift(cur); }
     var item = { q: q, t: Date.now(), ctxBefore: ctxBefore, html: '' }; cur.items.push(item); cur.pending = true;
-    if (fresh) $('#mc-msgs').innerHTML = '';
+    if (fresh) { dock(false); $('#mc-msgs').innerHTML = ''; }
     $$('.mc-follow, .mc-tools [data-t="regen"]').forEach(function (n) { n.remove(); });
     addMe(q, true); $$('.msg.me .mc-edit').slice(0, -1).forEach(function (n) { n.remove(); });
     var ty = document.createElement('div'); ty.className = 'msg ai typing'; ty.innerHTML = '<div class="t muted">Reading ' + (reply.src ? esc(String(reply.src).replace(/<[^>]+>/g, '').split(' · ')[0]) : 'your dashboards') + '<span class="dots"><i></i><i></i><i></i></span></div>'; $('#mc-msgs').appendChild(ty);
