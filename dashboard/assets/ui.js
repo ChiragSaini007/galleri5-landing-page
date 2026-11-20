@@ -28,7 +28,30 @@
     ((G.llm && G.llm.brands) || []).forEach(paint);
   };
   var _mount = G.mount;
-  G.mount = function (cfg) { var r = cfg.render; cfg.render = function (h) { G.applyBrandColors(); return r(h); }; return _mount(cfg); };
+  G.mount = function (cfg) {
+    var r = cfg.render; cfg.render = function (h) { G.applyBrandColors(); return r(h); };
+    var out = _mount(cfg);
+    if (cfg.scope) G.scopeBar(cfg.scope);
+    return out;
+  };
+
+  /* In-report filter: a slim strip under the top bar that belongs to the page, not to the whole tool.
+     conf: { platform: bool, range: bool, detail: { ... } } where detail overrides the controls when an item is open (#c= #d= #t=). */
+  G.scopeBar = function (conf) {
+    var bar = document.createElement('div'); bar.className = 'scopebar'; bar.id = 'scopebar';
+    var content = document.getElementById('content'); if (!content) return;
+    content.parentNode.insertBefore(bar, content);
+    var isDetail = function () { return /[#&](c|d|t)=/.test(location.hash); };
+    function paint() {
+      var c = isDetail() && conf.detail ? conf.detail : conf, st = G.state, h = '';
+      if (c.platform) h += '<div class="seg" role="group" aria-label="Platform">' + [['ig', 'Instagram', 'var(--ig)'], ['yt', 'YouTube', 'var(--yt)']].map(function (p) { return '<button type="button" data-p="' + p[0] + '" class="' + (st.platform === p[0] ? 'on' : '') + '" aria-pressed="' + (st.platform === p[0]) + '"><span class="dot" style="background:' + p[2] + '"></span>' + p[1] + '</button>'; }).join('') + '</div>';
+      if (c.range) h += '<select class="chip-select" id="sc-range" aria-label="Date range">' + [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(function (x) { return '<option value="' + x[0] + '"' + (st.range === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+      bar.innerHTML = h; bar.style.display = h ? '' : 'none';
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { G.set({ platform: b.dataset.p }); }; });
+      var rs = bar.querySelector('#sc-range'); if (rs) rs.onchange = function (e) { G.set({ range: +e.target.value }); };
+    }
+    G.on(paint); window.addEventListener('hashchange', paint); paint();
+  };
 
   /* ---------- hero insight ---------- */
   /* o: { eyebrow, headline (html), because (html), actions: [{label, attrs, primary}] } */

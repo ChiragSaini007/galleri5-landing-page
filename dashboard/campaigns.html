@@ -410,7 +410,7 @@
       if (q.new) { var pre = { name: q.name || '', tags: (q.tags || '').split(',').filter(Boolean) }; history.replaceState(null, '', location.pathname); openWizard(pre); }
     }
   }
-  G5.mount({ page: 'campaigns', title: 'Campaign Insights', exportTemplate: 'campaign', render: render });
+  G5.mount({ minimalBar: true, scope: { platform: true }, page: 'campaigns', title: 'Campaign Insights', exportTemplate: 'campaign', render: render });
 })();
 </script>
 </body>

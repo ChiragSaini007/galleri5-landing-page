@@ -196,7 +196,7 @@
   };
 
   function render(host) { var id = G5.qs().t; if (id) renderDetail(host, id); else renderList(host); }
-  G5.mount({ page: 'topics', title: 'Topic Insights', exportTemplate: 'topic', render: render });
+  G5.mount({ minimalBar: true, scope: { platform: true, range: true }, page: 'topics', title: 'Topic Insights', exportTemplate: 'topic', render: render });
 })();
 </script>
 </body>

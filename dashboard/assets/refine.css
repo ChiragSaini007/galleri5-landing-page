@@ -319,3 +319,9 @@ details.more.tight>.more-body{margin-top:16px}
 .mc-lbl{text-align:left;font-size:12px;font-weight:600;color:var(--muted);margin:30px 0 10px}
 .mc-picks{justify-content:center}
 .mc-noticed{margin-bottom:0}
+
+/* in-report filter strip */
+.scopebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:22px 44px 0;max-width:1280px;width:100%}
+.scopebar + .content{padding-top:20px}
+.scopebar .seg button{padding:7px 14px}
+@media(max-width:860px){.scopebar{padding:16px 16px 0}}

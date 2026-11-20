@@ -359,7 +359,7 @@
   };
 
   function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
-  G5.mount({ page: 'trends', title: 'Trend Insights', exportTemplate: 'trends', hideRange: true, render: render });
+  G5.mount({ minimalBar: true, scope: { platform: true, detail: {} }, page: 'trends', title: 'Trend Insights', exportTemplate: 'trends', hideRange: true, render: render });
 })();
 </script>
 </body>
