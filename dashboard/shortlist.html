@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Creator shortlist — Galleri5 Social Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
+<style>
+body{background:var(--bg);color:var(--text)}
+.sl{max-width:1040px;margin:0 auto;padding:36px max(16px,env(safe-area-inset-left,0px)) 56px}
+.sl-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:22px}
+.sl-top h1{font-family:'DM Serif Display',serif;font-weight:400;font-size:clamp(28px,5vw,40px);margin:4px 0 6px;letter-spacing:-.01em}
+.sl-top .by{font-size:12.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.sl-top p{margin:0;color:var(--muted)}
+.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.sl-c{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sl-c .h{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.sl-c .who{display:flex;gap:10px;align-items:center;min-width:0}
+.sl-c .who b{display:block}.sl-c .who small{color:var(--muted)}
+.sl-c .fit{font-family:'DM Serif Display',serif;font-size:30px;line-height:1}
+.sl-c .fit.pos{color:var(--pos)}.sl-c .fit.warn{color:var(--warn)}.sl-c .fit.neg{color:var(--neg)}
+.sl-c .why{font-size:13.5px;color:var(--muted)}
+.sl-c .st{display:flex;gap:6px;flex-wrap:wrap}
+.sl-c .st span{font-size:12px;background:var(--surface-2);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
+.sl-foot{margin-top:28px;font-size:12.5px;color:var(--muted)}
+.sl-foot a{color:inherit}
+</style>
+</head>
+<body>
+<main class="sl" id="sl"></main>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/creator-ai.js"></script>
+<script>
+(function () {
+  var G = window.G5, D = G.data, F = G.fmt, esc = G.esc, root = document.getElementById('sl');
+  document.documentElement.dataset.theme = G.store.get('theme', 'light');
+  /* the link carries the list: shortlist.html#d=<base64url JSON {n: name, p: ig|yt, ids: [...]}> */
+  function decode() {
+    try { var m = /[#&]d=([^&]+)/.exec(location.hash); if (!m) return null; var b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; var o = JSON.parse(decodeURIComponent(escape(atob(b)))); return o && Array.isArray(o.ids) ? o : null; } catch (e) { return null; }
+  }
+  var d = decode();
+  if (!d) { root.innerHTML = '<div class="card empty"><b>This shortlist link is not valid</b>Ask the person who sent it to share it again.</div>'; return; }
+  var P = d.p === 'yt' ? 'yt' : 'ig', rows = d.ids.map(function (i) { return D.cById[i]; }).filter(Boolean);
+  var fitCls = function (v) { return v >= 80 ? 'pos' : v >= 65 ? 'warn' : 'neg'; };
+  var handle = function (c) { return P === 'yt' ? c.yt : '@' + c.handle; };
+  var cost = rows.reduce(function (s, c) { return s + c.cost; }, 0);
+  root.innerHTML = '<div class="sl-top"><div><div class="by">Galleri5 · Creator shortlist</div><h1>' + esc(String(d.n || 'Shortlist').slice(0, 80)) + '</h1><p>' + rows.length + ' creator' + (rows.length === 1 ? '' : 's') + ' on ' + (P === 'yt' ? 'YouTube' : 'Instagram') + (rows.length ? ' · about ' + F.inr(cost) + ' for one post each' : '') + '</p></div><button class="btn primary" id="dl"' + (rows.length ? '' : ' disabled') + '>' + G.ico('download') + 'Download CSV</button></div>' +
+    (rows.length ? '<div class="sl-grid">' + rows.map(function (c) {
+      return '<div class="sl-c"><div class="h"><div class="who">' + G.avatar(c) + '<div style="min-width:0"><b>' + esc(c.name) + '</b><small>' + esc(handle(c)) + ' · ' + esc(c.city) + '</small></div></div><div class="fit ' + fitCls(c.fit) + '" title="Brand-fit score">' + c.fit + '</div></div>' +
+        '<div class="why"><b style="color:var(--text)">' + esc(c.genres.slice(0, 2).join(' and ')) + '</b> creator. ' + (c.roi >= 2 ? 'Pays back about ' + Math.round(c.roi) + '× what you spend.' : c.authenticity >= 85 ? 'A very real audience.' : 'A steady fit for the brand.') + '</div>' +
+        '<div class="st"><span>' + F.n(G.creatorAI.followers(c, P)) + (P === 'yt' ? ' subscribers' : ' followers') + '</span><span>' + G.creatorAI.er(c, P) + '% engagement</span><span>' + F.inr(c.cost) + ' a post</span><span>Authenticity ' + c.authenticity + '</span></div></div>';
+    }).join('') + '</div>' : '<div class="card empty"><b>None of these creators could be found</b>The list may have been made from a different data set.</div>') +
+    '<p class="sl-foot">Shared from Galleri5 Social Intelligence. Brand-fit is a score out of 100; cost and return are estimates. <a href="creators.html">Open Creator Discovery</a></p>';
+  var dl = document.getElementById('dl'); if (dl) dl.onclick = function () { G.creatorAI.exportCsv(d.ids, d.n || 'shortlist', P); };
+})();
+</script>
+</body>
+</html>

@@ -134,6 +134,23 @@
     var exa = G5.$('#ex-all'); if (exa) exa.onclick = function () { exportIds(ids, 'creators-' + (ai ? ai.text : 'results').slice(0, 30)); };
     var am = G5.$('#ask-miro'); if (am) am.onclick = function () { location.href = 'miro.html#q=' + encodeURIComponent(ai.text); };
   }
+  /* ---------- share a shortlist as a read-only link ---------- */
+  function shareUrl(ids, name) {
+    var json = JSON.stringify({ n: String(name || 'Shortlist').slice(0, 80), p: G5.state.platform === 'yt' ? 'yt' : 'ig', ids: ids });
+    var b = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return location.href.replace(/[^\/]*$/, '').replace(/[?#].*$/, '') + 'shortlist.html#d=' + b;
+  }
+  function shareModal(ids, name) {
+    if (!ids.length) { G5.toast('Pick some creators to share first'); return; }
+    var url = shareUrl(ids, name);
+    var m = G5.modal({ title: 'Share “' + name + '”', size: 'sm', body: '<p class="muted" style="margin-bottom:12px">Anyone with this link can see these ' + ids.length + ' creators with their scores, costs and a CSV download. They do not need an account and cannot change anything. Later changes to your list are not included, so share again to update it.</p><div class="field"><label for="shu">Link</label><input id="shu" readonly value="' + esc(url) + '"></div>', buttons: [{ label: 'Close' }, { label: 'Copy link', cls: 'primary', fn: function () {
+      var i = m.el.querySelector('#shu'); i.select();
+      var done = function () { G5.toast('Link copied'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { try { document.execCommand('copy'); done(); } catch (e) { G5.toast('Press Ctrl/Cmd+C to copy'); } });
+      else { try { document.execCommand('copy'); done(); } catch (e) { G5.toast('Press Ctrl/Cmd+C to copy'); } }
+      return false;
+    } }] });
+  }
   function exportIds(ids, name) { G5.creatorAI.exportCsv(ids, name, G5.state.platform); }
   function exportShortlist() {
     if (sel.length) return exportIds(sel.slice(), 'shortlist');
@@ -175,7 +192,7 @@
     var t = G5.$('#tray'); if (!t) return;
     if (!sel.length) { t.innerHTML = ''; return; }
     t.innerHTML = '<div class="tray"><b>' + sel.length + ' selected</b><span class="muted" style="flex:1">' + sel.slice(0, 3).map(function (i) { return esc(D.cById[i].name); }).join(', ') + (sel.length > 3 ? ' +' + (sel.length - 3) : '') + '</span><button class="btn sm" id="t-cmp"' + (sel.length < 2 ? ' disabled' : '') + '>' + G5.ico('swap') + 'Compare</button><button class="btn sm primary" id="t-list">Add to list</button><button class="btn sm" id="t-camp">Send to campaign</button><button class="btn sm ghost" id="t-clr">Clear</button></div>';
-    var tb = t.querySelector('.tray'), clr = G5.$('#t-clr'); if (tb && clr) { clr.insertAdjacentHTML('beforebegin', '<button class="btn sm" id="t-exp">' + G5.ico('download') + 'Export CSV</button>'); G5.$('#t-exp').onclick = function () { exportIds(sel.slice(), 'shortlist'); }; }
+    var tb = t.querySelector('.tray'), clr = G5.$('#t-clr'); if (tb && clr) { clr.insertAdjacentHTML('beforebegin', '<button class="btn sm" id="t-exp">' + G5.ico('download') + 'Export CSV</button>'); G5.$('#t-exp').onclick = function () { exportIds(sel.slice(), 'shortlist'); }; clr.insertAdjacentHTML('beforebegin', '<button class="btn sm" id="t-shr">Share link</button>'); G5.$('#t-shr').onclick = function () { shareModal(sel.slice(), 'Shortlist'); }; }
     G5.$('#t-clr').onclick = function () { sel = []; render(G5.$('#content')); G5.wire(G5.$('#content')); };
     G5.$('#t-cmp').onclick = function () { compare(sel.slice(0, 4)); };
     G5.$('#t-list').onclick = function () { addToList(sel.slice()); };
@@ -247,6 +264,7 @@
       '<div class="actions" style="margin-bottom:12px"><button class="btn sm" id="l-camp">Send all to campaign</button><button class="btn sm" id="l-cmp"' + (rows.length < 2 ? ' disabled' : '') + '>Compare top 4</button><button class="btn sm danger" id="l-del">Delete list</button></div><div class="card flush"><div id="lt"></div></div>';
     G5.$$('.tabs [data-l]', host).forEach(function (b) { b.onclick = function () { location.hash = 'list=' + encodeURIComponent(b.dataset.l); }; });
     G5.$('#l-camp').insertAdjacentHTML('beforebegin', '<button class="btn sm" id="l-exp">' + G5.ico('download') + 'Export CSV</button>'); G5.$('#l-exp').onclick = function () { exportIds(cur.ids.slice(), name); };
+    G5.$('#l-exp').insertAdjacentHTML('afterend', '<button class="btn sm primary" id="l-shr">Share link</button>'); G5.$('#l-shr').onclick = function () { shareModal(cur.ids.slice(), name); };
     G5.$('#l-camp').onclick = function () { toCampaign(cur.ids.slice()); };
     G5.$('#l-cmp').onclick = function () { compare(cur.ids.slice(0, 4)); };
     G5.$('#l-del').onclick = function () { G5.confirm('Delete the list “' + esc(name) + '”?', function () { delete ls[name]; G5.store.set('lists', ls); location.hash = 'list=' + encodeURIComponent(Object.keys(ls)[0] || ''); }, 'Delete'); };
