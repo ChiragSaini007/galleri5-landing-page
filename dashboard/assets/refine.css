@@ -378,3 +378,28 @@ details.more>summary:focus-visible{outline:2px solid var(--text);outline-offset:
 .res-act{display:flex;gap:8px;flex-wrap:wrap}
 .relax{font-size:12.5px;margin-top:3px;color:var(--warn)}
 @media(max-width:700px){.ask-in{flex-wrap:wrap}.ask-in input{flex-basis:100%;order:3}}
+
+/* Creator Discovery polish (ui-ux-pro-max pass) */
+.fgroup>summary{align-items:center;gap:8px;min-height:32px}
+.fgroup>summary .info{margin-right:auto}
+.fgroup>summary:after{margin-left:auto;font-size:16px}
+.fgroup>summary:focus-visible,.ccard:focus-visible,.ask-in input:focus-visible,.ask .tag:focus-visible,.res-act .btn:focus-visible,.tray .btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.ccard .sel-box{display:grid;place-items:center;width:32px;height:32px;margin:-6px;border-radius:10px;cursor:pointer}
+.ccard .sel-box:hover{background:var(--surface-2)}
+.ccard .sel-box input{width:18px;height:18px;margin:0;cursor:pointer}
+.ccard .cc-fit .info{display:none}
+.ask-ex{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ask-ex::-webkit-scrollbar{display:none}
+.ask-ex .tag,.ask-u .tag{min-height:30px;white-space:nowrap;flex:none}
+.ask-u{flex-wrap:wrap}
+.ask-u .tag.on{background:var(--text);color:var(--surface)}
+.ask-u .tag.on:hover{opacity:.85}
+.ask-in input::placeholder{color:var(--muted);opacity:1}
+.res-act .btn{min-height:34px}
+.ccard.sel{background:var(--surface)}
+@media (prefers-reduced-motion:reduce){.ccard,.ccard:hover{transition:none;transform:none}}
+.tray{padding-right:84px;flex-wrap:wrap}
+@media(max-width:700px){.tray{padding-right:16px;padding-bottom:70px}}
+.tabs .tab-new{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px 14px;cursor:pointer;white-space:nowrap}
+.tabs .tab-new:hover{color:var(--text)}
+.tabs .tab-new:focus-visible{outline:2px solid var(--text);outline-offset:2px}
