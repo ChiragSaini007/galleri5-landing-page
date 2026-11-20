@@ -24,6 +24,8 @@
 
   /* ---------- page ---------- */
   function render(host) {
+    /* no filters in the top bar here: Miro starts from a fixed scope (in memory only) and reads changes from the question */
+    G.state.platform = 'ig'; G.state.range = 30;
     if (built && host.querySelector('.mc')) { ctxChips(); consumeHash(); return; }
     built = true;
     host.innerHTML = '<div class="mc-bar"><div class="mc-id"><span class="orb">' + G.ico('spark') + '</span><div><b>Miro</b><small>Your brand intelligence assistant</small></div></div><div class="actions"><button class="btn sm ghost mc-hist" id="mc-hist">' + G.ico('list') + 'History</button><button class="btn sm ghost" id="mc-copy">' + G.ico('file') + 'Copy chat</button><button class="btn sm" id="mc-new">' + G.ico('plus') + 'New chat</button></div></div>' +

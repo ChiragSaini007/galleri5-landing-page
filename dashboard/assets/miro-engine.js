@@ -86,6 +86,7 @@
     if (/health/.test(t) && /brand|my|our|score|good|okay|doing/.test(t)) add('health', 8);
     if (/overview|everything|where do we stand|catch me up|what changed|what's new|whats new|this week|status|health check|how are we doing|how('s| is) (my|our) (brand|business)|needs? (my |our )?attention|urgent|priorit|what should (i|we) (look at|focus|do)|right now/.test(t)) add('briefing', 6);
     if (/view|engag|sentiment|reach|follower|subscriber|\bposts?\b|reels?|shorts?|videos?|audience|best time|format|growth|channel|performance|performing|\bwhy\b|dip|drop|city|cities|gender|age\b/.test(t)) add('brand', 3);
+    if (p.platform && /how|doing|going|perform|look|status/.test(t)) add('brand', 4);
     /* follow-up context nudges the same topic */
     if (ctx && ctx.last && ctx.last.intent && s[ctx.last.intent] != null) add(ctx.last.intent, 2);
     return { s: s, metric: mk };

@@ -262,5 +262,10 @@
  {
   "q": "asdfgh",
   "expect": "unknown"
+ },
+ {
+  "q": "How is YouTube doing, last 7 days?",
+  "expect": "brand",
+  "reset": true
  }
 ]

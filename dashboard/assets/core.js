@@ -284,6 +284,7 @@
     syncSeg();
     if (cfg.hideRange) G.$('#range').style.display = 'none';
     if (cfg.hidePlatform) G.$('#plat').style.display = 'none';
+    if (cfg.minimalBar) { ['#plat', '#range', '#tb-export', 'select[aria-label="Brand"]'].forEach(function (s) { var el = G.$(s); if (el) el.style.display = 'none'; }); }
     G.on(syncSeg);
     G.$$('#plat button').forEach(function (b) { b.onclick = function () { G.set({ platform: b.dataset.p }); }; });
     G.$('#range').onchange = function (e) { G.set({ range: +e.target.value }); };
