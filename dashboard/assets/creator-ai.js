@@ -79,7 +79,7 @@
   };
   A.sortFn = function (sort, P) { return function (a, b) { return sort === 'cost' ? a.cost - b.cost : sort === 'er' ? A.er(b, P) - A.er(a, P) : sort === 'followers' ? A.followers(b, P) - A.followers(a, P) : sort === 'roi' ? b.roi - a.roi : b.fit - a.fit; }; };
   /* no exact match: drop the strictest filters one at a time until a few creators remain */
-  var DROP = ['er', 'auth', 'fit', 'maxCost', 'aFemale', 'mentions', 'ages', 'aCities', 'interests', 'tiers', 'gender', 'genres', 'cities'], NAME = { er: 'engagement', auth: 'authenticity', fit: 'brand fit', maxCost: 'budget', aFemale: 'audience gender', mentions: 'brand mentions', ages: 'audience age', aCities: 'audience city', interests: 'interests', tiers: 'size', gender: 'gender', genres: 'genre', cities: 'city' };
+  var DROP = ['er', 'auth', 'fit', 'maxCost', 'aFemale', 'mentions', 'ages', 'aCities', 'interests', 'tiers', 'gender', 'cities', 'genres'], NAME = { er: 'engagement', auth: 'authenticity', fit: 'brand fit', maxCost: 'budget', aFemale: 'audience gender', mentions: 'brand mentions', ages: 'audience age', aCities: 'audience city', interests: 'interests', tiers: 'size', gender: 'gender', genres: 'genre', cities: 'city' };
   A.runRelaxed = function (parsed, P, min) {
     var f = JSON.parse(JSON.stringify(parsed.f)), dropped = [], list = D.creators.filter(function (c) { return A.match(c, f, P); });
     for (var i = 0; i < DROP.length && list.length < (min || 3); i++) {
