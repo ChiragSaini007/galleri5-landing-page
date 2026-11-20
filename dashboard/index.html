@@ -482,7 +482,7 @@
     location.hash && history.replaceState(null, '', location.pathname + location.search);
     renderBrand(host, DEFAULT);
   }
-  G5.mount({ bar: { platform: true, range: true }, page: 'brand', title: 'Brand Dashboard', exportTemplate: 'exec', render: route });
+  G5.mount({ page: 'brand', title: 'Brand Dashboard', exportTemplate: 'exec', render: route });
 })();
 </script>
 </body>

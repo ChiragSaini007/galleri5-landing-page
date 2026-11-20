@@ -207,7 +207,7 @@
     G5.$$('[data-rm]', host).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); cur.ids = cur.ids.filter(function (i) { return i !== b.dataset.rm; }); G5.store.set('lists', ls); renderList(host, name); G5.wire(host); }; });
   }
 
-  G5.mount({ bar: { platform: true }, page: 'creators', title: 'Creator Discovery', exportTemplate: 'creators', render: render });
+  G5.mount({ page: 'creators', title: 'Creator Discovery', exportTemplate: 'creators', render: render });
 })();
 </script>
 </body>

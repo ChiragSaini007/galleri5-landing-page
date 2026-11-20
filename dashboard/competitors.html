@@ -272,7 +272,7 @@
   };
 
   function render(host) { var id = G5.qs().d; if (id) renderDetail(host, id); else renderList(host); }
-  G5.mount({ bar: { platform: true, range: true, export: true }, page: 'competitors', title: 'Competitor Insights', exportTemplate: 'competitor', render: render });
+  G5.mount({ page: 'competitors', title: 'Competitor Insights', exportTemplate: 'competitor', render: render });
 })();
 </script>
 </body>
