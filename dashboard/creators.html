@@ -11,12 +11,12 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/creator-ai.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
   var DEF = { q: '', tiers: [], gender: [], cities: [], genres: [], interests: [], mentions: [], aFemale: 0, ages: [], aCities: [], fit: 0, maxCost: 0, auth: 0, er: 0 };
-  var f = JSON.parse(JSON.stringify(DEF)), sort = 'fit', view = 'cards', sel = [];
+  var f = JSON.parse(JSON.stringify(DEF)), sort = 'fit', view = 'cards', sel = [], ai = null; /* ai = { text, parsed, chips } from Ask Miro */
   var TIERS = [['Nano', 0, 1e4], ['Micro', 1e4, 1e5], ['Mid', 1e5, 1e6], ['Macro', 1e6, 1e12]];
   var MAXC = Math.max.apply(null, D.creators.map(function (c) { return c.cost; }));
 
@@ -57,24 +57,27 @@
   function render(host) {
     var q = G5.qs();
     if (q.list) return renderList(host, q.list);
+    if (q.ask && !window.__askApplied) { window.__askApplied = 1; ai = null; setTimeout(function () { runAsk(q.ask); }, 0); }
     if (q.genre && !window.__genreApplied) { window.__genreApplied = 1; f.genres = [q.genre]; }
     var all = D.creators.filter(match);
     all.sort(function (a, b) { return sort === 'cost' ? a.cost - b.cost : sort === 'er' ? erOf(b) - erOf(a) : sort === 'followers' ? mainFollowers(b) - mainFollowers(a) : sort === 'roi' ? b.roi - a.roi : b.fit - a.fit; });
-    var shown = all.slice(0, 60);
+    var dropped = null;
+    if (ai && ai.parsed && all.length < 1) { var rx = G5.creatorAI.runRelaxed(ai.parsed, G5.state.platform); all = rx.list; dropped = rx.dropped; }
+    var shown = all.slice(0, (ai && ai.parsed.limit) || 60);
     var saved = Object.keys(lists());
     host.innerHTML = G5.head({ crumbs: 'Find creators · Creator Discovery', title: 'Creator Discovery', sub: 'Find the right creators. Each one gets a single fit score.',
-      actions: '<a class="btn" href="#list=' + encodeURIComponent(saved[0] || '') + '"' + (saved.length ? '' : ' disabled') + '>' + G5.ico('list') + 'Creator lists' + (saved.length ? ' · ' + saved.length : '') + '</a><button class="btn" data-export="creators">' + G5.ico('download') + 'Export shortlist</button>' }) +
-      '<div class="disc"><aside class="card filters flush" aria-label="Filters"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px"><b style="font-size:15px;color:var(--accent)">Filters' + (activeCount() ? ' <span class="pill accent">' + activeCount() + '</span>' : '') + '</b><button class="btn sm ghost" id="reset">Reset</button></div>' +
+      actions: '<a class="btn" href="#list=' + encodeURIComponent(saved[0] || '') + '"' + (saved.length ? '' : ' disabled') + '>' + G5.ico('list') + 'Creator lists' + (saved.length ? ' · ' + saved.length : '') + '</a><button class="btn" id="exp-sl">' + G5.ico('download') + 'Export shortlist</button>' }) +
+      aiBar() + '<div class="disc"><aside class="card filters flush" aria-label="Filters"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px"><b style="font-size:15px;color:var(--accent)">Filters' + (activeCount() ? ' <span class="pill accent">' + activeCount() + '</span>' : '') + '</b><button class="btn sm ghost" id="reset">Reset</button></div>' +
       chk('tiers', TIERS.map(function (t) { return t[0]; }), 'Follower count') + chk('gender', ['Female', 'Male'], 'Gender') + chk('cities', D.cities, 'Active locations') + chk('genres', D.genres, 'Genres') + chk('interests', D.interests, 'Interests') + chk('mentions', ['Mentions Lumera', 'Mentions other brands', 'No brand mentions'], 'Brand mentions') +
       slider('aFemale', 'Audience gender (min % female)', 0, 90, 5, function (v) { return v + '%+'; }) + chk('ages', ['13-17', '18-24', '25-34', '35-44', '45+'], 'Audience age (dominant)') + chk('aCities', D.cities, 'Audience locations') +
       slider('fit', 'Min brand-fit score', 0, 95, 5, function (v) { return v + '+'; }) + slider('maxCost', 'Max cost per post', 0, Math.ceil(MAXC / 10000) * 10000, 10000, function (v) { return '≤ ' + F.inr(v); }) + slider('auth', 'Min authenticity', 0, 95, 5, function (v) { return v + '+'; }) + slider('er', 'Min engagement rate', 0, 8, .5, function (v) { return v + '%+'; }) + '</aside>' +
       '<section><div class="actions" style="margin-bottom:14px"><div style="flex:1;min-width:220px"><input id="q" placeholder="Search name, handle or niche…" value="' + esc(f.q) + '" aria-label="Search creators"></div><select id="so" class="chip-select" aria-label="Sort"><option value="fit">Sort: Brand-fit</option><option value="roi">Sort: Return</option><option value="er">Sort: Engagement rate</option><option value="followers">Sort: Audience size</option><option value="cost">Sort: Lowest cost</option></select><div class="seg"><button data-v="cards" class="' + (view === 'cards' ? 'on' : '') + '">Cards</button><button data-v="table" class="' + (view === 'table' ? 'on' : '') + '">Table</button></div></div>' +
-      '<div class="muted" style="margin-bottom:12px"><b style="color:var(--text)">' + all.length + '</b> creators match' + ' on ' + G5.platName(G5.state.platform) + (all.length > shown.length ? ' · showing top ' + shown.length : '') + '</div><div id="res"></div></section></div><div id="tray"></div>';
+      resultsBar(all, shown, dropped) + '<div id="res"></div></section></div><div id="tray"></div>';
     G5.$('#so').value = sort;
     G5.$('#q').oninput = function (e) { f.q = e.target.value; var p = e.target.selectionStart; render(host); var i = G5.$('#q'); i.focus(); i.setSelectionRange(p, p); G5.wire(host); };
     G5.$('#so').onchange = function (e) { sort = e.target.value; render(host); G5.wire(host); };
     G5.$$('.seg [data-v]', host).forEach(function (b) { b.onclick = function () { view = b.dataset.v; render(host); G5.wire(host); }; });
-    G5.$('#reset').onclick = function () { f = JSON.parse(JSON.stringify(DEF)); render(host); G5.wire(host); };
+    G5.$('#reset').onclick = function () { ai = null; sort = 'fit'; f = JSON.parse(JSON.stringify(DEF)); render(host); G5.wire(host); };
     G5.$$('input[data-k]', host).forEach(function (i) { i.onchange = function () { var a = f[i.dataset.k], j = a.indexOf(i.value); if (i.checked && j < 0) a.push(i.value); if (!i.checked && j > -1) a.splice(j, 1); render(host); G5.wire(host); }; });
     G5.$$('input[data-s]', host).forEach(function (i) { i.onchange = function () { f[i.dataset.s] = +i.value; render(host); G5.wire(host); }; });
     var res = G5.$('#res');
@@ -86,7 +89,57 @@
       el.onclick = function (e) { if (e.target.closest('input')) return; openProfile(el.dataset.id); };
       el.querySelector('input').onchange = function (e) { toggle(el.dataset.id, e.target.checked); el.classList.toggle('sel', e.target.checked); };
     });
+    wireAI(shown);
+    var ex = G5.$('#exp-sl'); if (ex) ex.onclick = exportShortlist;
     drawTray();
+  }
+
+  /* ---------- Ask Miro: describe who you need, get filters + a shortlist ---------- */
+  var EXAMPLES = ['Skincare creators in Pune under ₹10K', 'Best return micro creators for sunscreen', 'Women creators with a real audience and high engagement', 'Haircare creators who already mention Lumera'];
+  function deep(o) { return JSON.parse(JSON.stringify(o)); }
+  function aiBar() {
+    return '<section class="ask" aria-label="Ask Miro for creators"><form class="ask-in" id="ask-form"><i class="orb">' + G5.ico('spark') + '</i><input id="ask" placeholder="Tell Miro who you need, e.g. skincare creators in Pune under ₹10K with a real audience" value="' + esc(ai ? ai.text : '') + '" aria-label="Describe the creators you need" autocomplete="off"><button class="btn primary" type="submit">Find creators</button></form>' +
+      (ai ? aiUnderstood() : '<div class="ask-ex"><span>Try</span>' + EXAMPLES.map(function (x) { return '<button type="button" class="tag" data-ex="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>') + '</section>';
+  }
+  function aiUnderstood() {
+    if (!ai.chips.length) return '<div class="ask-u"><b>I couldn’t turn that into filters.</b> Name a genre, city, budget or what matters (for example “authentic” or “high engagement”).<button type="button" class="tag" id="ask-clear">Clear</button></div>';
+    return '<div class="ask-u"><span>Miro understood</span>' + ai.chips.map(function (c, i) { return '<button type="button" class="tag on" data-chip="' + i + '" title="Remove this filter">' + esc(c.label) + ' <i>×</i></button>'; }).join('') + '<button type="button" class="tag" id="ask-clear">Clear</button></div>';
+  }
+  function applyAi() { f = deep(DEF); Object.keys(ai.parsed.f).forEach(function (k) { f[k] = deep(ai.parsed.f[k]); }); sort = ai.parsed.sort || 'fit'; }
+  function runAsk(text) {
+    text = String(text || '').trim(); if (!text) return;
+    var P = G5.creatorAI.parse(text); ai = { text: text, parsed: P, chips: P.chips.slice() }; applyAi();
+    var host = G5.$('#content');
+    if (P.platform && P.platform !== G5.state.platform) G5.set({ platform: P.platform }); else { render(host); G5.wire(host); }
+  }
+  function resultsBar(all, shown, dropped) {
+    var base = '<b style="color:var(--text)">' + all.length + '</b> creators ' + (ai ? 'for you' : 'match') + ' on ' + G5.platName(G5.state.platform) + (all.length > shown.length ? ' · showing top ' + shown.length : '');
+    if (!ai || !ai.chips.length) return '<div class="muted" style="margin-bottom:12px">' + base + '</div>';
+    return '<div class="res-bar"><div class="muted">' + base + (dropped && dropped.length ? '<div class="relax">No exact match, so I relaxed ' + dropped.join(', ') + '.</div>' : '') + '</div><div class="res-act"><button class="btn sm primary" id="sl-top"' + (shown.length ? '' : ' disabled') + '>Shortlist top ' + Math.min(10, shown.length) + '</button><button class="btn sm" id="sl-all"' + (shown.length ? '' : ' disabled') + '>Shortlist all ' + shown.length + '</button><button class="btn sm" id="ex-all"' + (shown.length ? '' : ' disabled') + '>' + G5.ico('download') + 'Export these</button><button class="btn sm ghost" id="ask-miro">' + G5.ico('spark') + 'Continue in Miro</button></div></div>';
+  }
+  function wireAI(shown) {
+    var host = G5.$('#content'), form = G5.$('#ask-form'); if (!form) return;
+    form.onsubmit = function (e) { e.preventDefault(); runAsk(G5.$('#ask').value); };
+    G5.$$('[data-ex]', host).forEach(function (b) { b.onclick = function () { runAsk(b.dataset.ex); }; });
+    G5.$$('[data-chip]', host).forEach(function (b) { b.onclick = function () {
+      var c = ai.chips[+b.dataset.chip], P = ai.parsed;
+      if (c.key === 'sort') P.sort = null; else if (c.key === 'limit') P.limit = null; else if (Array.isArray(P.f[c.key])) { P.f[c.key] = P.f[c.key].filter(function (v) { return v !== c.val; }); if (!P.f[c.key].length) delete P.f[c.key]; } else delete P.f[c.key];
+      ai.chips.splice(+b.dataset.chip, 1); applyAi(); render(host); G5.wire(host);
+    }; });
+    var clr = G5.$('#ask-clear'); if (clr) clr.onclick = function () { ai = null; sort = 'fit'; f = deep(DEF); render(host); G5.wire(host); };
+    var ids = shown.map(function (c) { return c.id; });
+    var addSel = function (list, msg) { list.forEach(function (i) { if (sel.indexOf(i) < 0) sel.push(i); }); G5.toast(msg); render(host); G5.wire(host); };
+    var t10 = G5.$('#sl-top'); if (t10) t10.onclick = function () { addSel(ids.slice(0, 10), 'Added to your shortlist. Save it as a list or export it from the bar below.'); };
+    var tall = G5.$('#sl-all'); if (tall) tall.onclick = function () { addSel(ids, 'Added to your shortlist. Save it as a list or export it from the bar below.'); };
+    var exa = G5.$('#ex-all'); if (exa) exa.onclick = function () { exportIds(ids, 'creators-' + (ai ? ai.text : 'results').slice(0, 30)); };
+    var am = G5.$('#ask-miro'); if (am) am.onclick = function () { location.href = 'miro.html#q=' + encodeURIComponent(ai.text); };
+  }
+  function exportIds(ids, name) { G5.creatorAI.exportCsv(ids, name, G5.state.platform); }
+  function exportShortlist() {
+    if (sel.length) return exportIds(sel.slice(), 'shortlist');
+    var ls = lists(), names = Object.keys(ls);
+    if (!names.length) { G5.toast('Select creators first, then export your shortlist'); return; }
+    var m = G5.modal({ title: 'Export a shortlist', size: 'sm', body: '<div class="field"><label for="xl">Choose a list</label><select id="xl">' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + ' (' + ls[n].ids.length + ')</option>'; }).join('') + '</select></div>', buttons: [{ label: 'Cancel' }, { label: 'Export CSV', cls: 'primary', fn: function () { var n = m.el.querySelector('#xl').value; exportIds(ls[n].ids.slice(), n); } }] });
   }
 
   function why(c) {
@@ -122,6 +175,7 @@
     var t = G5.$('#tray'); if (!t) return;
     if (!sel.length) { t.innerHTML = ''; return; }
     t.innerHTML = '<div class="tray"><b>' + sel.length + ' selected</b><span class="muted" style="flex:1">' + sel.slice(0, 3).map(function (i) { return esc(D.cById[i].name); }).join(', ') + (sel.length > 3 ? ' +' + (sel.length - 3) : '') + '</span><button class="btn sm" id="t-cmp"' + (sel.length < 2 ? ' disabled' : '') + '>' + G5.ico('swap') + 'Compare</button><button class="btn sm primary" id="t-list">Add to list</button><button class="btn sm" id="t-camp">Send to campaign</button><button class="btn sm ghost" id="t-clr">Clear</button></div>';
+    var tb = t.querySelector('.tray'), clr = G5.$('#t-clr'); if (tb && clr) { clr.insertAdjacentHTML('beforebegin', '<button class="btn sm" id="t-exp">' + G5.ico('download') + 'Export CSV</button>'); G5.$('#t-exp').onclick = function () { exportIds(sel.slice(), 'shortlist'); }; }
     G5.$('#t-clr').onclick = function () { sel = []; render(G5.$('#content')); G5.wire(G5.$('#content')); };
     G5.$('#t-cmp').onclick = function () { compare(sel.slice(0, 4)); };
     G5.$('#t-list').onclick = function () { addToList(sel.slice()); };
@@ -192,6 +246,7 @@
       '<div class="tabs">' + names.map(function (n) { return '<button data-l="' + esc(n) + '" class="' + (n === name ? 'on' : '') + '">' + esc(n) + ' <span class="pill">' + ls[n].ids.length + '</span></button>'; }).join('') + '</div>' +
       '<div class="actions" style="margin-bottom:12px"><button class="btn sm" id="l-camp">Send all to campaign</button><button class="btn sm" id="l-cmp"' + (rows.length < 2 ? ' disabled' : '') + '>Compare top 4</button><button class="btn sm danger" id="l-del">Delete list</button></div><div class="card flush"><div id="lt"></div></div>';
     G5.$$('.tabs [data-l]', host).forEach(function (b) { b.onclick = function () { location.hash = 'list=' + encodeURIComponent(b.dataset.l); }; });
+    G5.$('#l-camp').insertAdjacentHTML('beforebegin', '<button class="btn sm" id="l-exp">' + G5.ico('download') + 'Export CSV</button>'); G5.$('#l-exp').onclick = function () { exportIds(cur.ids.slice(), name); };
     G5.$('#l-camp').onclick = function () { toCampaign(cur.ids.slice()); };
     G5.$('#l-cmp').onclick = function () { compare(cur.ids.slice(0, 4)); };
     G5.$('#l-del').onclick = function () { G5.confirm('Delete the list “' + esc(name) + '”?', function () { delete ls[name]; G5.store.set('lists', ls); location.hash = 'list=' + encodeURIComponent(Object.keys(ls)[0] || ''); }, 'Delete'); };

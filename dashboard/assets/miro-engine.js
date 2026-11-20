@@ -72,6 +72,7 @@
     if (/rebook|re-book|work with again|renew|keep working|use again|best[- ]performing creators?|which creators? (should|to|worked|performed|did)/.test(t)) add('rebook', 8);
     if (/(find|recommend|shortlist|top|best|who (should|can)|suggest|looking for).*(creators?|influencers?)|(creators?|influencers?).*(in|from|for) /.test(t)) add('creator_find', 5);
     if (p.city) add('creator_find', 3);
+    if (/creators?|influencers?/.test(t) && G.creatorAI && G.creatorAI.parse(t).chips.length >= 2) add('creator_find', 4);
     if (p.creators.length) add('creator_detail', 8);
     if (p.campaigns.length) add('campaign_detail', 8);
     if (/(spend|spent|budget|cost|cpv|cost per|orders|roi|return|paid)\b/.test(t) && /campaign/.test(t)) add('campaign_detail', 6);
@@ -196,14 +197,12 @@
     return { text: '<b>' + esc(c.name) + '</b> (@' + esc(c.handle) + ') is based in ' + esc(c.city) + ' and posts about ' + esc(c.genres.slice(0, 2).join(' and ')) + '. Brand fit is <b>' + c.fit + '/100</b> and audience authenticity <b>' + c.authenticity + '/100</b>.', blocks: [block(miniTable(['', ''], [['Brand fit', c.fit + '/100'], ['Audience authenticity', c.authenticity + '/100'], ['Estimated cost per post', F.inr(c.cost)], ['Cost per view', '₹' + c.cpv.toFixed(3)], ['Return', c.roi.toFixed(1) + '×'], ['Paid share', c.paidShare + '%'], ['Past collaborations', c.collabs]]))], actions: [{ label: 'Add to shortlist', fn: function () { G.shortlist([c.id], 'Brand advocates'); } }, go('creators.html', 'Open Creator Discovery')], cites: [{ label: 'Creator Discovery', href: 'creators.html' }], src: 'Creator Discovery · ' + esc(c.name), suggest: ['Find similar creators'] };
   }
   function ansCreatorFind(p) {
-    var P = plat(), pool = D.creators.filter(function (c) { return P === 'ig' ? c.ig : c.yt_; });
-    var g = (p.t.match(/skincare|sunscreen|spf|makeup|hair|fragrance|wellness|fashion|grooming|beauty|lifestyle|travel|food|fitness/) || [])[0];
-    if (p.city) { pool = pool.filter(function (c) { return c.city === p.city; }); }
-    if (g) { var gg = (g === 'sunscreen' || g === 'spf') ? 'skincare' : g; var f = pool.filter(function (c) { return c.genres.join(' ').toLowerCase().indexOf(gg) > -1; }); if (f.length) pool = f; }
-    if (!pool.length) return { text: 'I found no creators' + (p.city ? ' in ' + esc(p.city) : '') + ' on ' + pn() + ' in the current dataset. Try another city or platform.', suggest: ['Best creators for skincare by cost per view'], src: 'Creator Discovery' };
-    pool = pool.slice().sort(function (a, z) { return (z.roi * z.fit) - (a.roi * a.fit); }).slice(0, 5);
+    var P = plat(), parsed = G.creatorAI.parse(p.q || p.t), res = G.creatorAI.runRelaxed(parsed, P, 3), pool = res.list.slice(0, parsed.limit || 5);
+    var what = parsed.chips.filter(function (c) { return c.key !== 'sort' && c.key !== 'limit'; }).map(function (c) { return c.label; }).join(', ');
+    if (!pool.length) return { text: 'I found no creators on ' + pn() + ' that match' + (what ? ' <b>' + esc(what) + '</b>' : '') + '. Try a wider budget or fewer conditions.', suggest: ['Best creators for skincare by cost per view'], src: 'Creator Discovery' };
     var rows = '<div class="vz-people">' + pool.map(function (c) { return '<div class="r">' + G.avatar(c) + '<div class="who"><b>' + esc(c.name) + '</b><small>' + esc(c.city) + ' · ' + F.inr(c.cost) + ' a post · ' + c.roi + '× return</small></div><div class="fit ' + (c.fit >= 80 ? 'hi' : c.fit >= 65 ? 'mid' : 'lo') + '"><b>' + c.fit + '</b><span>fit</span></div></div>'; }).join('') + '</div>';
-    return { text: (pool.length === 1 ? 'The top creator' : 'Top ' + pool.length + ' creators') + ' on <b>' + pn() + '</b>' + (p.city ? ' in <b>' + esc(p.city) + '</b>' : '') + (g ? ' for ' + esc(g) : '') + ', ranked by how well they fit your brand and what they return:', blocks: [block(rows)], actions: [{ label: 'Shortlist these ' + pool.length, fn: function () { G.shortlist(pool.map(function (c) { return c.id; }), 'Brand advocates'); } }, go('creators.html', 'Open Creator Discovery')], cites: [{ label: 'Creator Discovery', href: 'creators.html' }], src: 'Creator Discovery · scoring', suggest: ['How do I compare with Auréa?'] };
+    var open = (p.q || p.t).replace(/^\s+|\s+$/g, '');
+    return { text: (pool.length === 1 ? 'The best match' : 'The top ' + pool.length + ' matches') + ' on <b>' + pn() + '</b>' + (what ? ' for <b>' + esc(what) + '</b>' : '') + ':' + (res.dropped.length ? ' <span class="muted">No exact match, so I relaxed ' + res.dropped.join(', ') + '.</span>' : ''), blocks: [block(rows)], actions: [{ label: 'Shortlist these ' + pool.length, fn: function () { G.shortlist(pool.map(function (c) { return c.id; }), 'Brand advocates'); } }, go('creators.html#ask=' + encodeURIComponent(open), 'See all matches in Creator Discovery')], cites: [{ label: 'Creator Discovery', href: 'creators.html' }], src: 'Creator Discovery · scoring', suggest: ['How do I compare with Auréa?'] };
   }
   function ansLlmEngine(p) {
     var R = G.state.range, e = L.engById[p.engines[0]], k = L.kpis(e.id, R), fl = L.flagged().filter(function (x) { return x.e.id === e.id; }), d = L.descriptions().filter(function (x) { return x.e.id === e.id; })[0], src = L.sources(e.id).slice(0, 3);
@@ -367,7 +366,7 @@
       else {
         /* domain answers: the best one, plus up to two others that score nearly as high (cross-dashboard) */
         var picks = Object.keys(sc.s).filter(function (k) { return DOMAIN[k] && sc.s[k] >= 5 && sc.s[k] >= top - 2; }).sort(function (a, z) { return sc.s[z] - sc.s[a]; });
-        var fns = { rival: ansRival, llm: function () { return C.soonReply('LLM Insights', 'llm.html'); }, trends: function (pp) { return A.trends(pp.t); }, topics: function (pp) { return A.topics(pp.t); }, campaigns: function (pp) { return A.campaigns(pp.t); }, campaign_detail: ansCampaignDetail, creators: function (pp) { return A.creators(pp.t); }, creator_detail: ansCreatorDetail, creator_find: ansCreatorFind, rebook: function (pp) { return A.campaigns('creator roi ' + pp.t); }, brand: function (pp) { return A.brand(pp.t); } };
+        var fns = { rival: ansRival, llm: function () { return C.soonReply('LLM Insights', 'llm.html'); }, trends: function (pp) { return A.trends(pp.t); }, topics: function (pp) { return A.topics(pp.t); }, campaigns: function (pp) { return A.campaigns(pp.t); }, campaign_detail: ansCampaignDetail, creators: function (pp) { return G.creatorAI && G.creatorAI.parse(pp.t).chips.length >= 2 ? ansCreatorFind(pp) : A.creators(pp.t); }, creator_detail: ansCreatorDetail, creator_find: ansCreatorFind, rebook: function (pp) { return A.campaigns('creator roi ' + pp.t); }, brand: function (pp) { return A.brand(pp.t); } };
         /* a specific entity beats the general topic */
         ['creator_detail', 'campaign_detail', 'rival'].forEach(function (k) { if (picks.indexOf(k) > 0 && sc.s[k] >= 8) { picks.splice(picks.indexOf(k), 1); picks.unshift(k); } });
         if (!picks.length) picks = [best];
