@@ -284,6 +284,12 @@
     syncSeg();
     if (cfg.hideRange) G.$('#range').style.display = 'none';
     if (cfg.hidePlatform) G.$('#plat').style.display = 'none';
+    /* the top bar follows the page: only the controls that change what this page shows */
+    var br = G.$('select[aria-label="Brand"]'); if (br) br.remove();
+    if (cfg.bar) {
+      var vis = function (sel, on) { var el = G.$(sel); if (el) el.style.display = on ? '' : 'none'; };
+      vis('#plat', cfg.bar.platform === true); vis('#range', cfg.bar.range === true); vis('#tb-export', cfg.bar.export === true); vis('#tb-alerts', cfg.bar.alerts !== false);
+    }
     G.on(syncSeg);
     G.$$('#plat button').forEach(function (b) { b.onclick = function () { G.set({ platform: b.dataset.p }); }; });
     G.$('#range').onchange = function (e) { G.set({ range: +e.target.value }); };
