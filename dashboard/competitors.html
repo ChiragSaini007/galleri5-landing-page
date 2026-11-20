@@ -66,7 +66,7 @@
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
     var names = D.rivals.map(function (r) { return r.name; });
-    G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on ' + G5.platName(G5.state.platform) + '. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
+    if (!mine.length) G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on ' + G5.platName(G5.state.platform) + '. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
       var id = 'cmpt_u' + Date.now().toString(36), c = D.buildCompetitor(D.brand.name + ' vs ' + names.join(', '), { id: id, platforms: [G5.state.platform], rivals: D.rivals, groups: [{ name: 'Core', tags: ['#serum', '#skincareindia'] }] });
       c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); G5.toast('Competitor dashboard created'); location.hash = 'd=' + id; } });
     G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 'd=' + el.dataset.id; }; });

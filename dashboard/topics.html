@@ -44,7 +44,7 @@
     host.innerHTML = G5.head({ title: 'Topics', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) + G5.status(say) + cards;
     G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 't=' + el.dataset.id; }; });
     G5.$('#new').onclick = openWizard;
-    G5.quickStart(G5.$('#cards'), { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
+    if (!mine.length) G5.quickStart(G5.$('#cards'), { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
       var id = 'top_u' + Date.now().toString(36), nm = 'Vitamin C serum';
       var tp = D.buildTopic(nm, { id: id, hashtags: ['#vitamincserum', '#vitaminc', '#skincare'], keywords: ['vitamin c', 'vitamin c serum'], platforms: [G5.state.platform], themes: ['Vitamin C', 'Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes'], ai: nm + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
       tp.custom = true; tp.created = new Date(); D.topics.unshift(tp); persist(); G5.toast('Listening started'); location.hash = 't=' + id; } });
