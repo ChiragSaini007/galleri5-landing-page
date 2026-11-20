@@ -7,11 +7,11 @@
 <meta name="description" content="Create, track and report influencer campaigns across Instagram and YouTube.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -138,12 +138,22 @@
     var rows = mine.filter(function (c) { return c.status === listTab && (!q || c.name.toLowerCase().indexOf(q.toLowerCase()) > -1); });
     var tot = mine.reduce(function (s, c) { return s + cm(c).views; }, 0), other = D.campaigns.length - mine.length;
     var bc = mine.filter(function (c) { return c.hasBudget; }), bv = bc.reduce(function (s, c) { return s + cm(c).views; }, 0), bs = bc.reduce(function (s, c) { return s + cm(c).spend; }, 0);
-    host.innerHTML = G5.head({ crumbs: 'Listen & track · Campaign Insights', title: 'Campaign Insights', sub: 'Track every creator campaign in real time on the handles and hashtags you choose — delivery vs goal, cost vs return, and what to do next.',
-      actions: '<span class="pill" title="Active tracking slots">Usage ' + used + ' / ' + MAXQ + '</span><button class="btn primary" id="new">' + G5.ico('plus') + 'New campaign</button>' }) +
-      '<div class="kpis">' + G5.kpi({ label: 'Active campaigns', value: mine.filter(function (c) { return c.status === 'active'; }).length, note: 'on ' + G5.platName(P) + ' · ' + used + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Views delivered', value: F.n(tot), note: G5.platName(P) + ' · all campaigns' }) +
-      G5.kpi({ label: 'Avg. cost per view', value: bv ? '₹' + (bs / bv).toFixed(2) : '–', note: bv ? G5.platName(P) + ' · campaigns with a budget' : 'add a budget to a campaign to see this' }) + G5.kpi({ label: 'Behind plan', value: mine.filter(function (c) { return c.status === 'active' && cm(c).behind; }).length, note: 'need attention' }) + '</div>' +
+    var actv = mine.filter(function (c) { return c.status === 'active'; }), behind = actv.filter(function (c) { return cm(c).behind; });
+    var say = !actv.length ? 'No active campaigns on ' + G5.platName(P) + ' yet. Start one and Miro will tell you the moment it falls behind.' : '<b>' + actv.length + ' campaign' + (actv.length > 1 ? 's' : '') + '</b> running on ' + G5.platName(P) + '. ' + (behind.length ? '<b>' + behind.length + (behind.length > 1 ? ' need' : ' needs') + ' attention</b>: ' + esc(behind[0].name) + ' is at ' + Math.round(cm(behind[0]).pacing * 100) + '% of its goal.' : 'Every one is on track.');
+    var ordered = rows.slice().sort(function (a, z) { return (cm(z).behind ? 1 : 0) - (cm(a).behind ? 1 : 0) || +z.start - +a.start; });
+    var cards = ordered.length ? G5.scards(ordered.map(function (c) {
+      var m = cm(c), p = Math.round(m.pacing * 100), done = c.status === 'completed', wait = waiting(c) || (c.honest && D.today < c.start), left = daysLeft(c);
+      return { attrs: 'data-id="' + c.id + '"', attn: !done && m.behind, title: esc(c.name),
+        flag: done ? { text: 'Completed' } : wait ? { text: 'Starting' } : m.behind ? { text: 'Needs attention', cls: 'warn' } : { text: 'On track', cls: 'good' },
+        say: wait ? 'Waiting for the first data.' : done ? 'Finished at <b>' + p + '%</b> of its goal with <b>' + F.n(m.views) + '</b> views.' : m.behind ? '<b>' + p + '%</b> of its goal' + (left >= 0 ? ' with ' + left + ' days left' : '') + '. Add creators or boost the top posts.' : '<b>' + p + '%</b> of its goal' + (left >= 0 ? ', ' + left + ' days left' : '') + '. Nothing to do.',
+        bar: wait ? null : { pct: p, color: m.behind ? 'var(--warn)' : 'var(--text)' },
+        meta: [c.platforms.map(function (x) { return G5.platName(x); }).join(' + '), F.n(m.views) + ' views'] };
+    })) : '<div class="empty"><b>' + (listTab === 'active' ? 'No campaigns yet' : 'Nothing completed yet') + '</b>' + (listTab === 'active' ? 'Create a campaign to start tracking.' : '') + '</div>';
+    host.innerHTML = G5.head({ title: 'Campaigns', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New campaign</button>' }) + G5.status(say) +
       '<div class="tabs" style="margin-top:22px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed</button><span style="flex:1"></span><div style="width:260px;padding:4px 0"><input id="q" placeholder="Search campaigns…" value="' + esc(q) + '" aria-label="Search campaigns"></div></div>' +
-      (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' campaign' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '') + '<div class="card flush"><div id="tbl"></div></div>';
+      (other ? '<p class="muted" style="margin:0 0 14px;font-size:12.5px">' + other + ' campaign' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + '. Switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '') + cards +
+      G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>');
+    G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 'c=' + el.dataset.id; }; });
     G5.$('#new').onclick = openWizard;
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.$('#q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; renderList(host); var i = G5.$('#q'); i.focus(); i.setSelectionRange(p, p); G5.wire(host); };
@@ -232,7 +242,15 @@
     var order = c.goalType === 'eng' ? ['eng', 'er', 'views', 'cp', 'sp', 'cpv'] : c.goalType === 'orders' ? ['ord', 'clk', 'views', 'er', 'sp', 'cpo'] : ['views', 'eng', 'er', 'cp', 'sp', 'cpv'];
     return order.map(function (k, i) { return i === 0 ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
   }
-  function tOverview(b, c, M) {
+  function campaignHero(c, M) {
+    var pct = Math.round(M.pacing * 100), dl = daysLeft(c), done = c.status === 'completed';
+    var best = M.cr.slice().sort(function (a, z) { return c.hasBudget ? z.roi - a.roi : z.er - a.er; })[0], nm = best ? esc(D.cById[best.id].name) : '';
+    var h = done ? esc(c.name) + ' finished at <em>' + pct + '%</em> of its goal.' : M.behind ? esc(c.name) + ' is <em>behind plan</em>: ' + pct + '% of its goal' + (dl >= 0 ? ' with ' + dl + ' days left.' : '.') : esc(c.name) + ' is <em>on track</em>: ' + pct + '% of its goal' + (dl >= 0 ? ', ' + dl + ' days left.' : '.');
+    var why = M.behind && !done ? 'Add two creators with the lowest cost per view to close most of the gap.' : best ? '<b>' + nm + '</b> is your best performer' + (c.hasBudget ? ' at ' + best.roi.toFixed(1) + '× return.' : ' on engagement.') : 'Keep going.';
+    return { eyebrow: 'Campaign', headline: h, because: why, actions: [{ label: M.behind && !done ? 'See creators' : 'See what worked', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How is ' + esc(c.name) + ' doing?"' }], keepChart: true };
+  }
+  function tOverview(b, c, M) { tOverviewRaw(b, c, M); if (!waiting(c)) G5.heroize(b, campaignHero(c, M)); }
+  function tOverviewRaw(b, c, M) {
     var behind = M.behind, dl = daysLeft(c), G = gOf(c);
     if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var daysEl = Math.max(0, Math.min(c.daily.length - 1, Math.round((D.today - c.start) / 864e5)));

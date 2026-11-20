@@ -7,11 +7,11 @@
 <meta name="description" content="Listen to topics, hashtags and themes across Instagram and YouTube. Find rising trends, who owns the conversation and what to do next.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -34,11 +34,18 @@
     var act = D.topics.filter(function (t) { return t.status === 'active'; });
     var all = mine.map(function (t) { return { t: t, v: volume(t) }; }).sort(function (a, z) { return z.v.d - a.v.d; });
     var risers = []; mine.forEach(function (t) { t.themes.forEach(function (h) { risers.push({ t: t, h: h }); }); }); risers.sort(function (a, z) { return z.h.growth - a.h.growth; });
-    host.innerHTML = G5.head({ crumbs: 'Listen & track · Topic Insights', title: 'Topic Insights', sub: 'Listen to what people say about a topic, category or hashtag set — what is rising, who owns the conversation, and where your brand can show up.', actions: '<span class="pill">Usage ' + act.length + ' / ' + MAXQ + '</span><button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) +
-      '<div class="kpis">' + G5.kpi({ label: 'Topics tracked', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' of ' + MAXQ + ' slots used' }) + G5.kpi({ label: 'Fastest growing topic', value: esc(all[0].t.name), note: F.delta(all[0].v.d) + ' volume' }) + G5.kpi({ label: 'Hottest theme', value: esc(risers[0].h.name), note: '+' + risers[0].h.growth + '% in ' + esc(risers[0].t.name), alert: 'theme_rise' }) + G5.kpi({ label: 'Most active city', value: mine[0] ? esc(mine[0].geo[0].city) : '—', note: 'largest share of conversation' }) + '</div>' +
-      '<div class="card flush" style="margin-top:20px"><div id="tbl"></div></div>';
+    var say = '<b>' + mine.length + ' topic' + (mine.length === 1 ? '' : 's') + '</b> tracked on ' + G5.platName(P) + '. <b>' + esc(all[0].t.name) + '</b> is moving fastest (volume ' + G5.say.move(all[0].v.d) + '), and <b>' + esc(risers[0].h.name) + '</b> is the theme to watch.';
+    var cards = all.length ? '<div id="cards">' + G5.scards(all.map(function (x) {
+      var t = x.t, v = x.v, up = v.d >= 15, down = v.d <= -5;
+      return { attrs: 'data-id="' + t.id + '"', title: esc(t.name), flag: up ? { text: 'Rising', cls: 'good' } : down ? { text: 'Cooling', cls: 'warn' } : { text: 'Steady' }, attn: down,
+        say: '<b>' + F.n(v.cur) + '</b> mentions, ' + (up ? G5.say.span(G5.say.move(v.d), 'good') : down ? G5.say.span(G5.say.move(v.d), 'bad') : G5.say.move(v.d)) + '. The conversation is ' + (t.health >= 8 ? 'healthy' : t.health >= 7 ? 'mostly healthy' : 'mixed') + '.',
+        spark: v.series, sparkColor: G5.color(P), meta: [t.hashtags.slice(0, 2).join(' '), t.platforms.map(function (p) { return G5.platName(p); }).join(' + ')] };
+    })) + '</div>' : '<div class="empty" id="cards"><b>No topics yet</b>Start listening to a topic.</div>';
+    host.innerHTML = G5.head({ title: 'Topics', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) + G5.status(say) + cards +
+      G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>');
+    G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 't=' + el.dataset.id; }; });
     G5.$('#new').onclick = openWizard;
-    G5.quickStart(G5.$('#tbl').parentNode, { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
+    G5.quickStart(G5.$('#cards'), { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
       var id = 'top_u' + Date.now().toString(36), nm = 'Vitamin C serum';
       var tp = D.buildTopic(nm, { id: id, hashtags: ['#vitamincserum', '#vitaminc', '#skincare'], keywords: ['vitamin c', 'vitamin c serum'], platforms: [G5.state.platform], themes: ['Vitamin C', 'Routine', 'Price', 'Results', 'Recommendations', 'Myths', 'Dupes'], ai: nm + ' is generating steady conversation led by tutorials and recommendations. Education-led creators drive the most engagement; watch price and authenticity themes as volume grows.' });
       tp.custom = true; tp.created = new Date(); D.topics.unshift(tp); persist(); G5.toast('Listening started'); location.hash = 't=' + id; } });
@@ -99,6 +106,13 @@
   function handleRows(t) { var p = pl(t); return t.handles.filter(function (h) { return p.indexOf(h.platform) > -1; }); }
 
   function tOverview(b, t) {
+    tOverviewRaw(b, t);
+    var v = volume(t), th = t.themes.slice().sort(function (a, z) { return z.growth - a.growth; })[0], city = t.geo && t.geo[0] ? t.geo[0].city : '', up = v.d >= 15, down = v.d <= -5;
+    var h = up ? esc(t.name) + ' is heating up: conversation is <em>' + G5.say.move(v.d) + '</em>.' : down ? esc(t.name) + ' is cooling: conversation is <em>' + G5.say.move(v.d) + '</em>.' : esc(t.name) + ' conversation is <em>steady</em>.';
+    var why = th ? 'People talk most about <b>' + esc(th.name) + '</b> (up ' + th.growth + '%)' + (city ? ', mostly in <b>' + esc(city) + '</b>' : '') + '.' : '';
+    G5.heroize(b, { eyebrow: 'Topic', headline: h, because: why, actions: [{ label: 'See the themes', attrs: 'data-tab="themes"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What is rising in ' + esc(t.name) + '?"' }], keepChart: true });
+  }
+  function tOverviewRaw(b, t) {
     var v = volume(t), rows = handleRows(t), eng = G5.sum(rows.map(function (r) { return r.eng; })), views = G5.sum(rows.map(function (r) { return r.views; })), reach = G5.sum(rows.map(function (r) { return r.reach; }));
     var rising = t.themes.slice().sort(function (a, z) { return z.growth - a.growth; })[0];
     b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Summary provided by MIRO AI</div><div style="display:flex;gap:22px;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + t.health * 10 + '"><b class="num">' + t.health.toFixed(1) + '</b></div><small class="muted" style="font-weight:600">Health score</small></div><div style="flex:1;min-width:260px"><p>' + esc(t.ai) + '</p><ul><li><b>Rising:</b> ' + esc(rising.name) + ' is up ' + rising.growth + '% week-on-week.</li><li><b>Risk:</b> ' + esc(t.themes.slice().sort(function (a, z) { return a.sentiment - z.sentiment; })[0].name) + ' carries the lowest positive sentiment (' + t.themes.slice().sort(function (a, z) { return a.sentiment - z.sentiment; })[0].sentiment + '%).</li><li><b>Opportunity:</b> ' + t.brandsMentioned.length + ' brands share the conversation; your share is ' + (t.brandsMentioned.filter(function (x) { return x.name === 'Lumera'; })[0] || { sov: 6 }).sov + '%.</li></ul><div class="next"><button class="btn sm primary" data-merlin="Which themes are rising?">Ask MIRO AI</button><button class="btn sm" data-alert="theme_rise">Alert on rising themes</button></div></div></div></div>' +

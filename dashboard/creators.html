@@ -7,11 +7,11 @@
 <meta name="description" content="Discover, score, compare and shortlist Instagram and YouTube creators by audience fit, cost and return.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -62,7 +62,7 @@
     all.sort(function (a, b) { return sort === 'cost' ? a.cost - b.cost : sort === 'er' ? erOf(b) - erOf(a) : sort === 'followers' ? mainFollowers(b) - mainFollowers(a) : sort === 'roi' ? b.roi - a.roi : b.fit - a.fit; });
     var shown = all.slice(0, 60);
     var saved = Object.keys(lists());
-    host.innerHTML = G5.head({ crumbs: 'Find creators · Creator Discovery', title: 'Creator Discovery', sub: 'Apply filters to discover relevant influencers. Every creator gets a single brand-fit score and a cost-vs-return view, so shortlisting is a decision, not a guess.',
+    host.innerHTML = G5.head({ crumbs: 'Find creators · Creator Discovery', title: 'Creator Discovery', sub: 'Find the right creators. Each one gets a single fit score.',
       actions: '<a class="btn" href="#list=' + encodeURIComponent(saved[0] || '') + '"' + (saved.length ? '' : ' disabled') + '>' + G5.ico('list') + 'Creator lists' + (saved.length ? ' · ' + saved.length : '') + '</a><button class="btn" data-export="creators">' + G5.ico('download') + 'Export shortlist</button>' }) +
       '<div class="disc"><aside class="card filters flush" aria-label="Filters"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px"><b style="font-size:15px;color:var(--accent)">Filters' + (activeCount() ? ' <span class="pill accent">' + activeCount() + '</span>' : '') + '</b><button class="btn sm ghost" id="reset">Reset</button></div>' +
       chk('tiers', TIERS.map(function (t) { return t[0]; }), 'Follower count') + chk('gender', ['Female', 'Male'], 'Gender') + chk('cities', D.cities, 'Active locations') + chk('genres', D.genres, 'Genres') + chk('interests', D.interests, 'Interests') + chk('mentions', ['Mentions Lumera', 'Mentions other brands', 'No brand mentions'], 'Brand mentions') +
@@ -89,13 +89,17 @@
     drawTray();
   }
 
+  function why(c) {
+    var g = c.genres.slice(0, 2).join(' and ').toLowerCase();
+    var tail = c.roi >= 2 ? 'Pays back about ' + Math.round(c.roi) + '× what you spend.' : c.cost <= 8000 ? 'Easy on the budget.' : c.authenticity >= 85 ? 'A very real audience.' : 'A steady fit for your brand.';
+    return '<b>' + esc(g.charAt(0).toUpperCase() + g.slice(1)) + '</b> creator in ' + esc(c.city) + '. ' + tail;
+  }
   function card(c) {
     var p = G5.state.platform;
     return '<div class="ccard ' + (sel.indexOf(c.id) > -1 ? 'sel' : '') + '" data-id="' + c.id + '"><label class="sel-box" title="Select"><input type="checkbox"' + (sel.indexOf(c.id) > -1 ? ' checked' : '') + ' aria-label="Select ' + esc(c.name) + '"></label>' +
-      '<div class="who">' + G5.avatar(c) + '<div style="min-width:0"><b>' + esc(c.name) + '</b><small>@' + esc(c.handle) + ' · ' + c.city + '</small></div></div>' +
-      '<div class="tags">' + c.genres.map(function (g) { return '<span class="tag">' + g + '</span>'; }).join('') + (c.ig && p !== 'yt' ? '<span class="pill ig">IG</span>' : '') + (c.yt_ && p !== 'ig' ? '<span class="pill yt">YT</span>' : '') + '</div>' +
-      '<div class="stat-row"><div><b>' + F.n(mainFollowers(c)) + '</b><span>' + (p === 'yt' ? 'Subs' : 'Followers') + '</span></div><div><b>' + F.pct(erOf(c), 1) + '</b><span>Eng. rate</span></div><div><b>' + F.n(viewsOf(c)) + '</b><span>Avg views</span></div></div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center"><span data-metric="fit" class="fit ' + fitCls(c.fit) + '">' + G5.ico('target').replace('<svg', '<svg style="width:14px;height:14px"') + 'Fit ' + c.fit + '</span><span class="muted" style="font-size:12.5px">' + F.inr(c.cost) + ' · <b class="' + (c.roi >= 3 ? 'pos' : '') + '" style="font-size:12.5px">' + c.roi + '× return</b></span></div></div>';
+      '<div class="cc-top"><div class="who">' + G5.avatar(c) + '<div style="min-width:0"><b>' + esc(c.name) + '</b><small>@' + esc(c.handle) + '</small></div></div><div class="cc-fit ' + fitCls(c.fit) + '" data-metric="fit"><b>' + c.fit + '</b><span>fit</span></div></div>' +
+      '<div class="cc-why">' + why(c) + '</div>' +
+      '<div class="cc-foot"><span>' + F.n(mainFollowers(c)) + ' ' + (p === 'yt' ? 'subscribers' : 'followers') + '</span><span>' + F.inr(c.cost) + ' a post</span></div></div>';
   }
   function table(rows) {
     G5.table('#rt', [

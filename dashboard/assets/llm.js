@@ -37,12 +37,11 @@
   P.page = function (host) {
     var R = G.state.range, k = L.kpis(eng, R), board = L.brandBoard(eng, R);
     var tabs = [['all', 'All assistants']].concat(L.engines.map(function (e) { return [e.id, e.name]; }));
-    host.innerHTML = G.head({
-      crumbs: 'Listen & track · LLM Insights', title: 'LLM Insights',
-      sub: 'How ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews describe ' + esc(D.brand.name) + ' and your category, and how you stack up against rivals in AI answers.',
+    var headHtml = G.head({
+      title: 'AI visibility',
       actions: '<div class="seg" id="llm-eng">' + tabs.map(function (t) { return '<button data-e="' + t[0] + '" class="' + (eng === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><button class="btn sm" data-alert="ai_share">' + G.ico('bell') + 'Set alert</button><button class="btn sm" data-export="topic">' + G.ico('download') + 'Export</button>'
-    }) +
-      '<div class="kpis">' + kpiHtml(k) + '</div>' +
+    });
+    var detail = '<div class="kpis">' + kpiHtml(k) + '</div>' +
       '<div class="grid g2 sect"><div class="card"><div class="card-h"><div><h3>Share of AI answers over time</h3><div class="sub">Share of answers that name each brand · ' + engName() + '</div></div></div><div id="llm-line"></div></div>' +
       '<div class="card"><div class="card-h"><div><h3>Share vs competitors</h3><div class="sub">Last ' + R + ' days · ' + engName() + '</div></div></div>' + G.chart.hbars(board.map(function (b) { return { label: b.brand.name + (b.brand.you ? ' (you)' : ''), value: +b.share.toFixed(1), color: b.brand.color }; }), { fmt: function (v) { return v.toFixed(1) + '%'; } }) +
       '<div class="tags" style="margin-top:12px">' + board.map(function (b) { return '<span class="pill ' + dcls(b.delta) + '">' + esc(b.brand.name) + ' ' + pts(b.delta) + '</span>'; }).join('') + '</div></div></div>' +
@@ -58,9 +57,33 @@
       '<div class="card sect"><div class="card-h"><h3>Recommended actions</h3><button class="btn sm" data-merlin="What should we do to improve our AI visibility?">' + G.ico('spark') + 'Ask MIRO AI</button></div><div class="list">' + L.actions(eng, R).map(function (a) { return '<div class="li"><div class="ic ' + a.sev + '">' + G.ico(a.sev === 'critical' ? 'shield' : a.sev === 'warning' ? 'bolt' : 'spark') + '</div><div class="b"><div class="t">' + esc(a.t) + '</div><div class="s muted">' + esc(a.d) + '</div></div></div>'; }).join('') + '</div></div>' +
       '<p class="muted" style="margin-top:14px;font-size:12.5px">Demo workspace: AI answers are simulated from a seeded prompt set. In production, Galleri5 re-runs your tracked prompts on each assistant daily.</p>';
 
+    var rows = L.engineRows(R), weak = rows.slice().sort(function (a, z) { return a.k.share - z.k.share; })[0];
+    var fl = L.flagged().filter(function (x) { return eng === 'all' || x.e.id === eng; }), crit = fl.filter(function (x) { return x.c.sev === 'critical'; })[0];
+    var me = board.filter(function (b) { return b.brand.you; })[0], rank = board.indexOf(me) + 1, lead = board[0];
+    var low = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
+    var cands = [];
+    if (fl.length) { var f0 = crit || fl[0]; cands.push({ w: crit ? 90 : 60, h: 'AI is getting <em>' + fl.length + ' thing' + (fl.length > 1 ? 's' : '') + ' wrong</em> about ' + esc(D.brand.name) + '.', b: '<b>' + esc(f0.e.name) + '</b> ' + esc(low(f0.c.claim)) + ' The fact: ' + esc(f0.c.fact), a: 'Fix the wrong claims' }); }
+    if (me.delta <= -2) cands.push({ w: -me.delta * 20, h: 'You’re losing ground in AI answers: your share is down <em>' + Math.abs(me.delta).toFixed(1) + ' points</em>.', b: 'The weakest assistant for you is <b>' + esc(weak.e.name) + '</b>, where you hold ' + weak.k.share.toFixed(0) + '% of answers.', a: 'See where you lose' });
+    if (rank > 1) cands.push({ w: 40, h: esc(lead.brand.name) + ' shows up in AI answers more than you do.', b: '<b>' + lead.share.toFixed(0) + '%</b> of answers name them, versus <b>' + me.share.toFixed(0) + '%</b> for you.', a: 'See the prompts you miss' });
+    cands.push({ w: 10, h: 'You’re the brand AI names most often.', b: 'You appear in <b>' + me.share.toFixed(0) + '%</b> of answers across ' + engName() + '.', a: 'See the numbers' });
+    cands.sort(function (a, z) { return z.w - a.w; });
+    var H = cands[0], gp = G.say;
+    var mention = Math.round(k.mention), accCls = k.accuracy >= 90 ? 'good' : 'bad';
+    var sig = [
+      { k: 'Your share of AI answers', big: k.share.toFixed(0) + '%', info: null, spark: L.shareSeries(eng, 'Lumera').slice(-30), color: 'var(--text)', story: (k.shareDelta >= 0 ? gp.span('Up ' + k.shareDelta.toFixed(1) + ' pts', 'good') : gp.span('Down ' + Math.abs(k.shareDelta).toFixed(1) + ' pts', 'bad')) + ' ' + gp.prevPeriod() + '. ' + (rank === 1 ? 'You lead.' : esc(lead.brand.name) + ' leads with ' + lead.share.toFixed(0) + '%.') },
+      { k: 'How often AI names you', big: mention + '%', story: 'You appear in <b>' + k.mentions + ' of ' + k.total + '</b> tracked answers. Weakest: <b>' + esc(weak.e.name) + '</b>.' },
+      { k: 'How accurate it is', big: Math.round(k.accuracy) + '%', story: fl.length ? gp.span(fl.length + ' wrong claim' + (fl.length > 1 ? 's' : ''), 'bad') + ' to fix. Start with ' + esc((crit || fl[0]).e.name) + '.' : gp.span('Nothing wrong', 'good') + ' found.' }
+    ];
+    var mv = L.actions(eng, R).slice(0, 3).map(function (a) { return { t: esc(a.t), w: esc(a.d) }; });
+    host.innerHTML = headHtml + G.hero({ eyebrow: 'AI answers, ' + engName(), headline: H.h, because: H.b, actions: [{ label: H.a, attrs: 'data-openmore', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What should we do to improve our AI visibility?"' }] }) +
+      G.stage({ id: 'llm-hero', title: 'How often each brand shows up in AI answers', note: 'Share of answers, last ' + R + ' days' }) + G.signals(sig) +
+      '<div class="sect"><div class="sect-h"><h2>What to do next</h2></div>' + G.moves(mv) + '</div>' + G.more('See the numbers', detail, 'assistants, prompts, wrong claims, sources');
+    G.chart.line('#llm-hero', { h: 240, label: 'Share of AI answers', fmt: function (v) { return v.toFixed(0) + '%'; }, tipFmt: function (v) { return v.toFixed(1) + '%'; }, labels: L.days.map(function (d) { return F.dy(d); }), series: L.brands.map(function (b, i) { var pal = G.palette(); return { name: b.name, color: pal[i], fill: false, dash: i === 3 ? '3 4' : '', data: L.shareSeries(eng, b.name).slice() }; }) });
+    G.$$('[data-openmore]', host).forEach(function (b) { b.onclick = function () { var d = G.$('details.more', host); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+
     G.chart.line('#llm-line', {
       h: 260, label: 'Share of AI answers', fmt: function (v) { return v.toFixed(0) + '%'; }, tipFmt: function (v) { return v.toFixed(1) + '%'; }, labels: L.days.map(function (d) { return F.dy(d); }),
-      series: L.brands.map(function (b) { return { name: b.name, color: b.color, fill: false, data: L.shareSeries(eng, b.name).slice() }; })
+      series: L.brands.map(function (b, i) { var pal = G.palette(); return { name: b.name, color: pal[i], fill: false, dash: i === 3 ? '3 4' : '', data: L.shareSeries(eng, b.name).slice() }; })
     });
     G.$$('#llm-eng button', host).forEach(function (b) { b.onclick = function () { eng = b.dataset.e; G.store.set('llm_eng', eng); P.page(host); G.wire(host); }; });
     G.$('#llm-stage', host).onchange = function (e) { stage = e.target.value; P.page(host); G.wire(host); };

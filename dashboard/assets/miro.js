@@ -107,7 +107,11 @@
   function addAi(a, last, item) {
     var id = 'm' + Math.random().toString(36).slice(2, 7), d = document.createElement('div'); d.className = 'msg ai';
     d.innerHTML = scopeChips(a) + '<div class="t">' + a.text + '</div>';
-    blocksHtml(d, a.blocks);
+    /* tables wait behind "Show numbers" so the answer reads as a sentence first */
+    var tables = [], rest = [];
+    (a.blocks || []).forEach(function (b) { (typeof b === 'string' && b.indexOf('<table') > -1 ? tables : rest).push(b); });
+    blocksHtml(d, rest);
+    if (tables.length) { var det = document.createElement('details'); det.className = 'mc-nums'; det.innerHTML = '<summary>Show numbers</summary>' + tables.join(''); d.appendChild(det); }
     if (a.note) d.insertAdjacentHTML('beforeend', '<div class="mc-note">' + esc(a.note) + '</div>');
     if (a.cites && a.cites.length) d.insertAdjacentHTML('beforeend', '<div class="src">Source: ' + a.cites.map(function (c) { return '<a href="' + esc(c.href) + '">' + esc(c.label) + '</a>'; }).join(' · ') + '</div>');
     else if (a.src) d.insertAdjacentHTML('beforeend', '<div class="src">Source: ' + a.src + '</div>');

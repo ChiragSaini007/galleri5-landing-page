@@ -7,7 +7,7 @@
 <meta name="description" content="See what is trending in your category on Instagram or YouTube: lifecycle stage, opportunity score, creators, demographics, content playbook, brand presence and AI insights.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 <style>
 .stage{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
 .stage i{width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -40,7 +40,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, T = G5.trends, F = G5.fmt, esc = G5.esc;
@@ -68,22 +68,36 @@
       G5.kpi({ label: 'Most-used hook', value: topHook ? esc(topHook) : '—', note: 'across active dashboards' });
   }
 
+  function trendFacts(list) {
+    var act = list.filter(function (d) { return d.status === 'active'; }), live = 0, hot = null, hooks = {};
+    act.forEach(function (d) { var td = T.data(d); td.trends.forEach(function (x) { if (x.stage === 'Emerging' || x.stage === 'Accelerating') live++; if (x.stage !== 'Dormant' && (!hot || x.score > hot.score)) hot = x; }); td.playbook.hooks.forEach(function (h) { hooks[h.name] = (hooks[h.name] || 0) + h.share; }); });
+    return { act: act.length, live: live, hot: hot, hook: Object.keys(hooks).sort(function (a, z) { return hooks[z] - hooks[a]; })[0] };
+  }
+
   function renderList(host) {
     var P = G5.state.platform;
     var all = T.dashboards.filter(function (d) { return d.platform === P; });
     var rows = all.filter(function (d) { return d.status === listTab; });
     var act = all.filter(function (d) { return d.status === 'active'; }).length, done = all.filter(function (d) { return d.status === 'completed'; }).length;
     var other = T.dashboards.length - all.length;
-    host.innerHTML = G5.head({ crumbs: 'Listen & track · Trend Insights', title: 'Trend Insights', sub: 'Each dashboard is a trends analysis built for one brand, one category and one platform. See what is rising, what is cooling, who is driving it and where your brand should show up.' }) +
+    var tf = trendFacts(all), say = tf.act ? '<b>' + tf.live + ' live opportunit' + (tf.live === 1 ? 'y' : 'ies') + '</b> on ' + G5.platName(P) + '. ' + (tf.hot ? 'The hottest is <b>' + esc(tf.hot.name) + '</b>' : '') + (tf.hook ? (tf.hot ? ', and ' : '') + '<b>' + esc(tf.hook) + '</b> is the hook creators use most.' : '.') : 'No active trend dashboards on ' + G5.platName(P) + ' yet.';
+    var cards = rows.length ? G5.scards(rows.map(function (d) {
+      var td = T.data(d), live = td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length, hot = td.trends.filter(function (x) { return x.stage !== 'Dormant'; }).sort(function (a, z) { return z.score - a.score; })[0];
+      return { attrs: 'data-id="' + d.id + '"', title: esc(d.name), flag: d.status === 'completed' ? { text: 'Completed' } : live ? { text: live + ' live', cls: 'good' } : { text: 'Quiet' },
+        say: hot ? 'Hottest right now: <b>' + esc(hot.name) + '</b> (' + esc(hot.stage.toLowerCase()) + ').' : 'Nothing is moving in this category yet.', meta: [esc(d.category), esc(d.handle)] };
+    })) : '<div class="empty"><b>No dashboards here yet</b></div>';
+    host.innerHTML = G5.head({ title: 'Trends' }) +
       '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Trends Dashboard</h3><p class="muted" style="margin-top:2px">Pick a brand and one category on ' + G5.platName(P) + '. We analyse the matching trends and build a dashboard with overview, momentum, top creators, demographics, playbook, brands, gallery and AI insights.</p></div></div>' +
-      '<div class="kpis" style="margin-top:18px">' + trendSummary(all) + '</div>' +
+      G5.status(say) +
       '<div class="tabs" style="margin-top:24px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active (' + act + ')</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed (' + done + ')</button></div>' +
-      '<div class="card flush"><div id="tbl"></div></div>' + (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '');
+      cards + G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>') + (other ? '<p class="muted" style="margin-top:12px;font-size:12.5px">' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '');
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
     G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' | Beauty & Personal Care', s: 'One click. We build a live trends analysis for your category on ' + G5.platName(G5.state.platform) + ' with insights on. Change the category or dates anytime.', label: 'Create with suggested setup', fn: function () {
       var brand = D.brand.name, d = { id: 'tr_u' + Date.now().toString(36), name: brand + ' | Beauty & Personal Care', brand: brand, handle: '@' + brand.toLowerCase().replace(/[^a-z]/g, ''), platform: G5.state.platform, category: 'Beauty & Personal Care', start: new Date(D.today.getTime() - 35 * 864e5), end: new Date(D.today.getTime() - 17 * 864e5), upToDate: true, insights: true, status: 'active', custom: true };
       T.dashboards.unshift(d); T.persist(); G5.toast('Trends dashboard created'); location.hash = 'd=' + d.id; } });
+    G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 'd=' + el.dataset.id; }; });
+    var hb = G5.$('.page-head .actions'); if (hb) hb.appendChild(G5.$('#create'));
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.table('#tbl', [
       { key: 'name', label: 'Name', val: function (d) { return d.name; }, render: function (d) { return '<div class="who">' + initial(d.brand) + '<div><b>' + esc(d.name) + '</b><small>' + esc(d.handle) + '</small></div></div>'; } },

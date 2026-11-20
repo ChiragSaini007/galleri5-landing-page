@@ -1,0 +1,91 @@
+/* UI kit for answer-first pages: hero insight, signals, moves, "see the numbers", status line, story cards, ranked bars.
+   Plain HTML builders (they return strings) so existing page scripts can drop them in. */
+(function (G) {
+  var esc = G.esc, F = G.fmt;
+
+  /* ---------- say it like a person ---------- */
+  var S = G.say = {};
+  /* 3,412,000 -> "3.4M"; Indian units are kept by G.fmt.n, so reuse it */
+  S.n = function (v) { return F.n(v); };
+  S.pct = function (v, d) { return F.pct(v, d == null ? 0 : d); };
+  /* delta as words: "up 9%", "down 4%", "flat" */
+  S.move = function (pct, flat) { var f = flat == null ? 1 : flat; if (pct == null || isNaN(pct)) return 'new'; if (Math.abs(pct) < f) return 'flat'; return (pct > 0 ? 'up ' : 'down ') + Math.abs(Math.round(pct)) + '%'; };
+  S.tone = function (pct, invert) { if (pct == null || Math.abs(pct) < 1) return ''; var good = invert ? pct < 0 : pct > 0; return good ? 'good' : 'bad'; };
+  S.span = function (txt, cls) { return '<span class="' + cls + '">' + txt + '</span>'; };
+  S.list = function (a) { a = a.filter(Boolean); return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+  S.period = function () { var r = G.state.range; return r === 7 ? 'this week' : r === 30 ? 'this month' : 'this quarter'; };
+  S.prevPeriod = function () { var r = G.state.range; return r === 7 ? 'last week' : r === 30 ? 'last month' : 'last quarter'; };
+
+  /* chart palette checked with the dataviz validator (colour-blind safe on cream and on dark); the 4th series is also dashed */
+  G.palette = function () { return document.documentElement.dataset.theme === 'dark' ? ['#F5C400', '#6AA8FF', '#FF7A6B', '#4FBF7A'] : ['#B58500', '#2F6FD6', '#C2412D', '#2E8F58']; };
+
+  /* ---------- hero insight ---------- */
+  /* o: { eyebrow, headline (html), because (html), actions: [{label, attrs, primary}] } */
+  G.hero = function (o) {
+    return '<section class="hero"><div class="eyebrow"><i></i>' + esc(o.eyebrow || 'What stands out') + '</div><h2>' + o.headline + '</h2>' +
+      (o.because ? '<p class="because">' + o.because + '</p>' : '') +
+      ((o.actions && o.actions.length) ? '<div class="acts">' + o.actions.map(function (a) { return '<button class="btn ' + (a.primary ? 'primary' : '') + '" ' + (a.attrs || '') + '>' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') + '</section>';
+  };
+
+  /* chart stage: a calm container with a one-line caption */
+  G.stage = function (o) { return '<div class="stage"><div class="cap"><b>' + o.title + '</b><span>' + (o.note || '') + '</span></div><div id="' + o.id + '"></div>' + (o.annot ? '<div class="annot"><i></i><span>' + o.annot + '</span></div>' : '') + '</div>'; };
+
+  /* ---------- signals ---------- */
+  /* o: { k, big, unit, story (html), spark: [..], color, goto, info } */
+  G.signal = function (o) {
+    return '<div class="signal' + (o.goto ? ' link' : '') + '"' + (o.goto ? ' data-goto="' + o.goto + '" tabindex="0" role="button"' : '') + '><div class="k">' + esc(o.k) + (o.info ? G.info(o.info) : '') + '</div>' +
+      '<div class="big">' + o.big + (o.unit ? '<small>' + o.unit + '</small>' : '') + '</div><div class="story">' + o.story + '</div>' +
+      (o.spark ? '<div class="sp">' + G.chart.spark(o.spark, o.color || 'var(--text)', 220, 34) + '</div>' : '') + '</div>';
+  };
+  G.signals = function (list) { return '<div class="signals">' + list.map(G.signal).join('') + '</div>'; };
+
+  /* ---------- what to do ---------- */
+  /* list: [{ t, w (html), btn: { label, attrs } }] */
+  G.moves = function (list) {
+    return '<div class="moves">' + list.map(function (m, i) {
+      return '<div class="move"><div class="n">' + (i + 1) + '</div><div><div class="t">' + m.t + '</div><div class="w">' + m.w + '</div></div>' + (m.btn ? '<button class="btn" ' + (m.btn.attrs || '') + '>' + esc(m.btn.label) + '</button>' : '<span></span>') + '</div>';
+    }).join('') + '</div>';
+  };
+
+  /* ---------- numbers on request ---------- */
+  G.more = function (title, html, sub) { return '<details class="more"><summary>' + esc(title) + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</summary><div class="more-body">' + html + '</div></details>'; };
+
+  /* ---------- list pages ---------- */
+  G.status = function (html) { return '<p class="status">' + html + '</p>'; };
+  /* o: { title, flag: {text, cls}, say (html), meta: [text], bar: {pct, color}, attrs } */
+  G.scard = function (o) {
+    return '<article class="scard' + (o.attn ? ' attn' : '') + '" tabindex="0" role="link" ' + (o.attrs || '') + '><div class="top"><h3>' + o.title + '</h3>' + (o.flag ? '<span class="flag ' + (o.flag.cls || '') + '">' + esc(o.flag.text) + '</span>' : '') + '</div>' +
+      (o.say ? '<div class="say">' + o.say + '</div>' : '') + (o.spark ? '<div class="sp">' + G.chart.spark(o.spark, o.sparkColor || 'var(--text)', 260, 30) + '</div>' : '') +
+      (o.bar ? '<div class="bar"><i style="width:' + Math.max(2, Math.min(100, o.bar.pct)) + '%;background:' + (o.bar.color || 'var(--text)') + '"></i></div>' : '') +
+      (o.meta && o.meta.length ? '<div class="meta">' + o.meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>' : '') + '</article>';
+  };
+  G.scards = function (list) { return '<div class="scards">' + list.map(G.scard).join('') + '</div>'; };
+
+  /* ranked bars: items [{ name, value, label, you, color }] sorted by caller */
+  G.rank = function (items) {
+    var mx = Math.max.apply(null, items.map(function (i) { return i.value; })) || 1;
+    return '<div class="rank">' + items.map(function (it, i) {
+      return '<div class="r' + (it.you ? ' you' : '') + '"><span class="n">' + (i + 1) + '</span><span class="nm" title="' + esc(it.name) + '">' + esc(it.name) + (it.you ? ' <span class="flag">you</span>' : '') + '</span><div class="tr"><i style="width:' + Math.max(2, it.value / mx * 100) + '%' + (it.color ? ';background:' + it.color : '') + '"></i></div><span class="v">' + it.label + '</span></div>';
+    }).join('') + '</div>';
+  };
+
+
+  /* Put a hero on top of an existing detail view without rebuilding it:
+     the current nodes (charts, tables, handlers) move inside a closed "See the numbers" panel. */
+  G.heroize = function (root, o, label) {
+    var keep = null;
+    if (o.keepChart) { var ch = root.querySelector('.card .chart'); keep = ch && ch.closest('.card'); if (keep) keep.parentNode.removeChild(keep); }
+    var kids = Array.prototype.slice.call(root.children);
+    var det = document.createElement('details'); det.className = 'more'; det.innerHTML = '<summary>' + esc(label || 'See the numbers') + '</summary><div class="more-body"></div>';
+    var body = det.querySelector('.more-body'); kids.forEach(function (k) { body.appendChild(k); });
+    root.insertAdjacentHTML('afterbegin', G.hero(o) + (o.extra || ''));
+    if (keep) { keep.style.marginBottom = '8px'; root.insertBefore(keep, null); }
+    root.appendChild(det);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { var t = document.querySelector('.tabs [data-d="' + b.dataset.tab + '"]'); if (t) t.click(); }; });
+  };
+
+  /* keyboard: Enter or Space on a story card / signal opens it */
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.scard,.signal.link')) { e.preventDefault(); e.target.click(); }
+  });
+})(window.G5 = window.G5 || {});

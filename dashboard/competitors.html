@@ -7,11 +7,11 @@
 <meta name="description" content="Benchmark share of voice, creators and content against rivals on Instagram and YouTube.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -49,11 +49,19 @@
     var activeAll = D.competitors.filter(function (c) { return c.status === 'active'; }).length;
     var ref = act[0] || mine[0] || D.competitors[0], main = stats(ref), sorted = main.slice().sort(function (a, z) { return z.sov - a.sov; });
     var you = main[0], leader = sorted[0];
-    host.innerHTML = G5.head({ crumbs: 'Listen & track · Competitor Insights', title: 'Competitor Insights', sub: 'Each dashboard compares your brand with a set of rivals on one platform. See who is winning attention in your category, which creators they rely on, and how much of it is paid.', actions: '<span class="pill">Usage ' + activeAll + ' / ' + MAXQ2 + '</span>' }) +
+    var yr = sorted.indexOf(you) + 1, mover = P === 'ig' ? 'Petal & Co' : 'Nuvo Skin', gain = P === 'ig' ? '+5.1' : '+3.8';
+    var say = 'You rank <b>#' + yr + ' of ' + main.length + '</b> on ' + G5.platName(P) + ' with <b>' + F.pct(you.sov, 0) + '</b> of the attention. ' + (yr === 1 ? 'You lead the category.' : '<b>' + esc(leader.b.name) + '</b> leads at ' + F.pct(leader.sov, 0) + '.') + ' <b>' + mover + '</b> is gaining fastest (' + gain + ' pts this week).';
+    var cards = rows.length ? G5.scards(rows.map(function (c) {
+      var st = stats(c), me = st[0], so = st.slice().sort(function (a, z) { return z.sov - a.sov; }), rk = so.indexOf(me) + 1, ld = so[0];
+      return { attrs: 'data-id="' + c.id + '"', title: esc(c.name), flag: rk === 1 ? { text: 'You lead', cls: 'good' } : rk === so.length ? { text: 'Last place', cls: 'warn' } : { text: '#' + rk + ' of ' + so.length }, attn: rk === so.length,
+        say: rk === 1 ? 'You lead with <b>' + F.pct(me.sov, 0) + '</b> of the attention.' : 'You hold <b>' + F.pct(me.sov, 0) + '</b>. <b>' + esc(ld.b.name) + '</b> leads at ' + F.pct(ld.sov, 0) + '.',
+        bar: { pct: me.sov / ld.sov * 100, color: rk === 1 ? 'var(--accent)' : 'var(--text)' }, meta: [c.brands.map(function (b) { return esc(b.name); }).join(', '), c.platforms.map(function (x) { return G5.platName(x); }).join(' + ')] };
+    })) : '<div class="empty"><b>' + (listTab === 'active' ? 'No dashboards yet' : 'Nothing completed yet') + '</b></div>';
+    host.innerHTML = G5.head({ title: 'Competitors' }) +
       '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Competitor Dashboard</h3><p class="muted" style="margin-top:2px">Name a dashboard, pick the rivals to benchmark and group the handles and hashtags to track on ' + G5.platName(P) + ' or YouTube. We build share of voice, rival creators, content teardown and gaps.</p></div></div>' +
-      '<div class="kpis" style="margin-top:18px">' + G5.kpi({ label: 'Your share of voice', value: F.pct(you.sov), note: 'rank #' + (sorted.indexOf(you) + 1) + ' of ' + main.length + ' · ' + esc(ref.name), alert: 'sov_drop' }) + G5.kpi({ label: 'Category leader', value: esc(leader.b.name), note: F.pct(leader.sov) + ' share of voice' }) + G5.kpi({ label: 'Fastest mover', value: P === 'ig' ? 'Petal & Co' : 'Nuvo Skin', note: (P === 'ig' ? '+5.1' : '+3.8') + ' pts this week on ' + G5.platName(P), alert: 'rival_sov' }) + G5.kpi({ label: 'Dashboards', value: mine.length, note: 'on ' + G5.platName(P) + ' · ' + act.length + ' active' }) + '</div>' +
+      G5.status(say) +
       '<div class="tabs" style="margin-top:24px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active (' + act.length + ')</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed (' + done.length + ')</button></div>' +
-      '<div class="card flush"><div id="tbl"></div></div>' +
+      cards + G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>') +
       '<p class="muted" style="margin-top:12px;font-size:12.5px">Share of voice is calculated on ' + G5.platName(P) + ' only.' + (other ? ' ' + other + ' dashboard' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + ' — switch platform to see ' + (other > 1 ? 'them' : 'it') + '.' : '') + '</p>';
     var open = function () { openWizard(); };
     G5.$('#create').onclick = open; G5.$('#create').onkeydown = function (e) { if (e.key === 'Enter') open(); };
@@ -61,6 +69,8 @@
     G5.quickStart(G5.$('#create').nextElementSibling, { t: 'Quick start: ' + D.brand.name + ' vs ' + names.join(', '), s: 'One click. We pick the rivals for your category and track the core skincare hashtags on ' + G5.platName(G5.state.platform) + '. Edit anything later in Settings.', label: 'Create with suggested rivals', fn: function () {
       var id = 'cmpt_u' + Date.now().toString(36), c = D.buildCompetitor(D.brand.name + ' vs ' + names.join(', '), { id: id, platforms: [G5.state.platform], rivals: D.rivals, groups: [{ name: 'Core', tags: ['#serum', '#skincareindia'] }] });
       c.custom = true; c.created = new Date(); D.competitors.unshift(c); persist(); G5.toast('Competitor dashboard created'); location.hash = 'd=' + id; } });
+    G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 'd=' + el.dataset.id; }; });
+    var hb = G5.$('.page-head .actions'); if (hb) hb.appendChild(G5.$('#create'));
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });
     G5.table('#tbl', [
       { key: 'name', label: 'Name', val: function (c) { return c.name; }, render: function (c) { return '<div class="who"><div class="av" style="background:var(--surface-3);color:var(--accent)">' + G5.ico('chart').replace('<svg', '<svg style="width:16px;height:16px"') + '</div><div><b>' + esc(c.name) + '</b><small>' + c.groups.length + ' groups · ' + c.groups.reduce(function (s, g) { return s + g.tags.length; }, 0) + ' handles/hashtags</small></div></div>'; } },
@@ -131,6 +141,14 @@
   }
 
   function tOverview(b, c) {
+    tOverviewRaw(b, c);
+    var st = stats(c), me = st[0], so = st.slice().sort(function (a, z) { return z.sov - a.sov; }), rk = so.indexOf(me) + 1, ld = so[0], gap = ld.sov - me.sov;
+    var h = rk === 1 ? 'You lead the category with <em>' + F.pct(me.sov, 0) + '</em> of the attention.' : 'You hold <em>' + F.pct(me.sov, 0) + '</em> of the attention, ranked ' + rk + ' of ' + so.length + '.';
+    var why = rk === 1 ? 'Your closest rival is <b>' + esc(so[1].b.name) + '</b> at ' + F.pct(so[1].sov, 0) + '.' : '<b>' + esc(ld.b.name) + '</b> leads at ' + F.pct(ld.sov, 0) + ', ' + gap.toFixed(1) + ' points ahead of you.';
+    var extra = '<div class="stage"><div class="cap"><b>Share of the attention</b><span>Last ' + G5.state.range + ' days on ' + G5.platName(G5.state.platform) + '</span></div>' + G5.rank(so.map(function (x) { return { name: x.b.name, value: x.sov, label: F.pct(x.sov, 0), you: !!x.b.you, color: x.b.you ? 'var(--accent)' : '' }; })) + '</div>';
+    G5.heroize(b, { eyebrow: esc(c.name), headline: h, because: why, extra: extra, actions: [{ label: 'See what rivals do', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How do I compare with ' + esc(ld.b.name) + '?"' }] });
+  }
+  function tOverviewRaw(b, c) {
     var S = stats(c), you = S[0], rank = S.slice().sort(function (a, z) { return z.sov - a.sov; }), r = rank.indexOf(you) + 1;
     var rv = S.slice(1), avgER = G5.avg(rv.map(function (x) { return x.er; })), best = rank[0];
     b.innerHTML = '<div class="ai" style="margin-bottom:16px"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'Competitive read-out</div><p>You hold <b>' + F.pct(you.sov) + '</b> share of voice, ranked <b>#' + r + '</b> of ' + S.length + '. ' + (best === you ? 'You lead the set.' : '<b>' + esc(best.b.name) + '</b> leads with ' + F.pct(best.sov) + '.') + ' Your engagement rate is <b class="' + (you.er >= avgER ? 'pos' : 'neg') + '">' + F.pct(you.er, 2) + '</b> vs a rival average of ' + F.pct(avgER, 2) + ' — ' + (you.er >= avgER ? 'you convert attention better than the category' : 'attention is not converting as well as rivals’ content') + '.</p><div class="next"><button class="btn sm primary" data-merlin="Who is winning share of voice?">Ask MIRO AI why</button><button class="btn sm" data-alert="rival_sov">Alert on SOV surge</button></div></div>' +

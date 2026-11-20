@@ -155,7 +155,7 @@
     var k = L.kpis(eng, range), f = L.flagged(), board = L.brandBoard(eng, range), lead = board[0];
     var acts = [];
     var gemFlag = f.filter(function (x) { return x.e.id === 'gem'; })[0];
-    if (gemFlag) acts.push({ t: 'Correct the Gemini errors', d: 'Gemini says ' + gemFlag.c.claim.charAt(0).toLowerCase() + gemFlag.c.claim.slice(1) + ' Publish a clear FAQ and product page schema, and cite certification pages.', sev: 'critical' });
+    if (gemFlag) acts.push({ t: 'Correct the Gemini errors', d: 'Gemini ' + gemFlag.c.claim.charAt(0).toLowerCase() + gemFlag.c.claim.slice(1) + ' Publish a clear FAQ and product page schema, and cite certification pages.', sev: 'critical' });
     if (!lead.brand.you) acts.push({ t: 'Close the gap to ' + lead.brand.name, d: lead.brand.name + ' appears in ' + lead.share.toFixed(0) + '% of answers vs your ' + L.share(eng, 'Lumera', range).toFixed(0) + '%. Target the Discovery prompts where you are missing.', sev: 'warning' });
     acts.push({ t: 'Feed the sources AI trusts', d: 'Reddit threads, Nykaa reviews and creator YouTube videos are cited most. Brief two dermat creators on the unanswered prompts.', sev: 'info' });
     var miss = L.prompts.filter(function (p) { return cells(eng).filter(function (x) { return x.p.id === p.id && x.r.pos === 0; }).length >= (eng === 'all' ? 2 : 1); });

@@ -263,7 +263,7 @@
 
   G.mount = function (cfg) {
     var unread = 0;
-    var theme = G.store.get('theme', 'dark'); document.documentElement.dataset.theme = theme;
+    var theme = G.store.get('theme', 'light'); document.documentElement.dataset.theme = theme;
     var app = document.getElementById('app');
     app.className = 'app';
     app.innerHTML =

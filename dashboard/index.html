@@ -7,7 +7,7 @@
 <meta name="description" content="Your brand's own Instagram and YouTube channels: performance, audience, sentiment and what to do next.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/dash.css"><link rel="stylesheet" href="assets/refine.css">
 <style>
 .cta-card{border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-radius:var(--radius);padding:22px;display:flex;gap:18px;align-items:center;cursor:pointer}
 .cta-card:hover{border-color:var(--accent)}
@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 /* Brand Dashboard — built on the brand's own channel data (D.brand). The Top creators and Competitors tabs add a
    light, brand-scoped view (creators posting about the brand); competitors, campaigns, topics and
@@ -116,7 +116,7 @@
     X.sd = sentimentData(X); X.cr = creatorsData(X); X.biz = bizData(X);
 
     host.innerHTML = '<div class="crumbs">Overview · Brand Dashboard</div>' +
-      '<div class="page-head" style="margin-top:8px"><div><h1>' + greet + ', ' + esc(D.brand.name) + ' team</h1><p>Here’s how your own ' + pn + ' channel is doing — what changed, what needs you, and what to do next.</p><div class="tags" style="margin-top:10px"><span class="tag">' + esc(def.category) + '</span>' + marketTags(def) + G5.platPill(P) + '<span class="tag">' + esc(P === 'ig' ? def.handle : (def.yt || D.brand.ytHandle)) + '</span></div></div>' +
+      '<div class="page-head" style="margin-top:8px"><div><h1 class="greet">' + greet + ', ' + esc(D.brand.name) + ' team</h1><div class="tags" style="margin-top:10px"><span class="tag">' + esc(def.category) + '</span>' + marketTags(def) + G5.platPill(P) + '<span class="tag">' + esc(P === 'ig' ? def.handle : (def.yt || D.brand.ytHandle)) + '</span></div></div>' +
       '<div class="actions"><button class="btn" data-alert="sent_drop">' + G5.ico('bell') + 'Set alert</button><button class="btn primary" data-export="pulse">' + G5.ico('download') + 'Export weekly pulse</button></div></div>' +
       '<div class="tabs">' + TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div><div id="dbody"></div>';
     var go = function (t) { tab = t; renderBrand(host, def); G5.wire(host); window.scrollTo(0, 0); };
@@ -140,32 +140,60 @@
     var topC = X.cr[0];
     var worstTheme = sd.crit[0];
 
-    body.innerHTML = '<div class="ai"><div class="eyebrow">' + G5.ico('spark').replace('<svg', '<svg style="width:14px;height:14px"') + 'MIRO AI briefing · ' + pn + ' · last ' + G5.state.range + ' days</div>' +
-      '<div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap"><div style="text-align:center"><div class="ring" style="--p:' + (X.H * 10) + '"><b class="num">' + X.H.toFixed(1) + '</b></div><small class="muted" style="font-weight:600" data-metric="health">Brand health /10</small></div>' +
-      '<div style="flex:1;min-width:280px">' + goalLine(X) + '<p>' + S.text + '</p><ul>' + S.recs.map(function (r) { return '<li><b>' + esc(r.t) + '.</b> ' + esc(r.d) + '</li>'; }).join('') + '</ul>' +
-      '<div class="next"><button class="btn sm primary" data-merlin="What changed this week?">Ask MIRO AI to go deeper</button></div></div></div></div>' +
-      '<div class="kpis" style="margin-top:18px">' + kpiSet(X) + '</div>' +
-      '<div class="sect" style="margin-top:22px"><div class="sect-h"><h2>Business impact <span class="pill">Estimated</span></h2><p>What your social activity likely drove beyond the platform. Connect your analytics to replace these estimates with actual traffic and sales.</p></div><div class="kpis">' +
-      G5.kpi({ label: 'Profile visits', value: F.n(X.biz.pv), delta: X.biz.pvd }) + G5.kpi({ label: 'Link clicks', value: F.n(X.biz.lc), delta: X.biz.lcd }) + G5.kpi({ label: 'Est. site sessions', value: F.n(X.biz.ss), delta: X.biz.ssd }) +
-      G5.kpi({ label: 'Branded search lift', value: (X.biz.lift >= 0 ? '+' : '') + X.biz.lift.toFixed(1) + '%', note: 'vs previous ' + G5.state.range + ' days' }) + '</div></div>' +
-
-      '<div class="grid g2 sect" style="margin-top:16px">' +
-      '<div class="card"><div class="card-h"><h3>Sentiment snapshot</h3><button class="btn sm ghost" data-goto="sentiment">Open</button></div><div class="v" style="font-size:26px;font-weight:700">' + F.pct(b.sent.value, 0) + ' <span class="muted" style="font-size:13px;font-weight:500">net · ' + Math.round(sd.pos) + '% positive</span></div><p class="muted" style="margin-top:6px;font-size:13px">Most criticised: <b style="color:var(--text)">' + esc(worstTheme.theme) + '</b> (' + worstTheme.share + '% of negative talk)</p></div>' +
-      '<div class="card"><div class="card-h"><h3>Top creator</h3><button class="btn sm ghost" data-goto="creators">Open</button></div>' + (topC ? '<div class="who">' + G5.avatar(topC.c) + '<div><b>' + esc(topC.name) + '</b><small>' + F.n(topC.views) + ' views from ' + topC.posts + ' post' + (topC.posts > 1 ? 's' : '') + '</small></div></div><p class="muted" style="margin-top:8px;font-size:13px">' + X.cr.length + ' creators posted about ' + esc(D.brand.name) + '</p>' : '<p class="muted">No creators found.</p>') + '</div>' +
-      '</div>' +
-      '<div class="grid g-21 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3><div class="sub">What is working on your ' + pn + ' channel</div></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
-      '<div class="card"><div class="card-h"><div><h3>Needs your attention</h3><div class="sub">From your own channel data</div></div></div><div class="list">' + attention.slice(0, 4).map(function (a) { return '<div class="li"><div class="ic ' + a.ic + '">' + G5.ico(a.ic === 'critical' ? 'shield' : a.ic === 'warning' ? 'bolt' : 'flag') + '</div><div class="b"><div class="t">' + esc(a.t) + '</div><div class="s">' + esc(a.s) + '</div></div></div>'; }).join('') + '</div></div></div>' +
-      '<div class="sect"><div class="sect-h"><h2>Go deeper</h2><p>Each of these is its own dashboard with its own data</p></div><div class="xs">' +
-      [['target', 'Campaign Insights', 'Track creator campaigns: delivery vs goal, cost per view and return.', 'campaigns.html'], ['chart', 'Competitor Insights', 'Benchmark your brand against rivals and see who they work with.', 'competitors.html'], ['ear', 'Topic Insights', 'Listen to topics and hashtags in your category.', 'topics.html'], ['bolt', 'Trend Insights', 'See which trends to join, ride or leave.', 'trends.html'], ['search', 'Creator Discovery', 'Find, score and shortlist creators for your next campaign.', 'creators.html'], ['spark', 'LLM Insights', 'How AI assistants describe your brand.', 'llm.html']].map(function (x) { return '<a href="' + x[3] + '"><b>' + G5.ico(x[0]) + x[1] + (x[1] === 'LLM Insights' ? '<span class="soon">Soon</span>' : '') + '</b><span class="muted" style="font-size:13px">' + x[2] + '</span></a>'; }).join('') + '</div></div>';
-
+    var H = brandHero(X), sig = brandSignals(X), mv = brandActions(X).slice(0, 3);
     var labels = G5.rangeLabels(), full = G5.rangeLabelsFull();
     var cur = G5.ser(D.brand.daily, metric).data, prv = G5.ser(D.brand.daily, metric, null, G5.state.range).data;
-    G5.chart.line('#trend', { series: [{ name: pn, color: G5.color(P), data: cur }, { name: 'Previous period', color: 'var(--dim)', data: prv, fill: false, dash: '5 4' }], labels: labels, labelsFull: full, h: 270, label: 'Performance trend' });
-    G5.$$('#mseg button').forEach(function (bt) { bt.onclick = function () { metric = bt.dataset.m; renderBrand(host, def); G5.wire(host); }; });
-    var cols = P === 'ig' ? ['#C77DFF', '#A25BE0', '#8546C4', '#6B38A0'] : ['#FF5A4D', '#E0443A', '#BA352D', '#8f2a24'];
-    G5.chart.donut('#mix', { items: fm.map(function (x, i) { return { label: x.format, value: x.views, color: cols[i % cols.length] }; }), center: { v: F.n(fm.reduce(function (a, c) { return a + c.views; }, 0)), l: 'views' } });
+    var pk = cur.indexOf(Math.max.apply(null, cur));
+    var detail = '<div class="kpis">' + kpiSet(X) + '</div>' +
+      '<div class="sect" style="margin-top:34px"><div class="sect-h"><h2>Business impact <span class="pill">Estimated</span></h2><p>Connect your analytics to replace these estimates with real traffic and sales.</p></div><div class="kpis">' +
+      G5.kpi({ label: 'Profile visits', value: F.n(X.biz.pv), delta: X.biz.pvd }) + G5.kpi({ label: 'Link clicks', value: F.n(X.biz.lc), delta: X.biz.lcd }) + G5.kpi({ label: 'Est. site sessions', value: F.n(X.biz.ss), delta: X.biz.ssd }) +
+      G5.kpi({ label: 'Branded search lift', value: (X.biz.lift >= 0 ? '+' : '') + X.biz.lift.toFixed(1) + '%', note: 'vs previous ' + G5.state.range + ' days' }) + '</div></div>' +
+      '<div class="grid g-21 sect" style="margin-top:34px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3><div class="sub">What is working on your ' + pn + ' channel</div></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
+      '<div class="card"><div class="card-h"><div><h3>Needs your attention</h3></div></div><div class="list">' + attention.slice(0, 4).map(function (a) { return '<div class="li"><div class="ic ' + a.ic + '">' + G5.ico(a.ic === 'critical' ? 'shield' : a.ic === 'warning' ? 'bolt' : 'flag') + '</div><div class="b"><div class="t">' + esc(a.t) + '</div><div class="s">' + esc(a.s) + '</div></div></div>'; }).join('') + '</div></div></div>';
+    var deeper = [['target', 'Campaigns', 'campaigns.html'], ['chart', 'Competitors', 'competitors.html'], ['ear', 'Topics', 'topics.html'], ['bolt', 'Trends', 'trends.html'], ['search', 'Creators', 'creators.html'], ['spark', 'LLM Insights', 'llm.html']];
+    body.innerHTML = G5.hero(H) +
+      G5.stage({ id: 'hero-trend', title: 'Your views, day by day', note: 'Solid is ' + G5.say.period() + ', dashed is ' + G5.say.prevPeriod(), annot: 'Best day: <b>' + esc(full[pk]) + '</b>, ' + F.n(cur[pk]) + ' views' }) +
+      G5.signals(sig) +
+      '<div class="sect"><div class="sect-h"><h2>What to do next</h2></div>' + G5.moves(mv.map(function (m, i) { return { t: m.t, w: m.why, btn: m.btn ? { label: m.btn.label, attrs: 'data-mv="' + i + '"' } : null }; })) + '</div>' +
+      G5.more('See the numbers', detail, 'every metric, format and creator') +
+      '<div class="sect" style="margin-top:44px"><div class="tags">' + deeper.map(function (x) { return '<a class="btn ghost" href="' + x[2] + '">' + G5.ico(x[0]) + x[1] + '</a>'; }).join('') + '</div></div>';
+    G5.chart.line('#hero-trend', { series: [{ name: pn, color: G5.color(P), data: cur }, { name: G5.say.prevPeriod(), color: 'var(--dim)', data: prv, fill: false, dash: '5 4' }], labels: labels, labelsFull: full, h: 240, label: 'Views over time' });
+    G5.$$('[data-mv]', body).forEach(function (bt) { bt.onclick = function () { var it = mv[+bt.dataset.mv]; if (it.btn.href) location.href = it.btn.href; else it.btn.fn(); }; });
+    G5.$$('[data-goto]', body).forEach(function (el) { el.onclick = function () { X.go(el.dataset.goto); }; });
     G5.table('#cmp', formatCols(P), fm, { sort: 'views' });
-    G5.actionStrip(body, brandActions(X));
+  }
+
+  /* ---- the one thing worth saying, from real numbers (same rule as Miro: no invented causes) ---- */
+  function brandHero(X) {
+    var b = X.b, S = X.S, P = X.P, pn = X.pn, posts = X.posts, sd = X.sd, R = G5.state.range, per = G5.say.period(), prev = G5.say.prevPeriod(), brand = esc(D.brand.name);
+    var i0 = D.days.length - R, i1 = D.days.length - 2 * R;
+    var prevN = i1 >= 0 ? D.brand.posts.filter(function (p) { return p.platform === P && +p.date >= +D.days[i1] && +p.date < +D.days[i0]; }).length : null;
+    var top = S.top, w = sd.crit[0], c = [];
+    var content = { label: 'See what’s working', go: 'content' };
+    if (S.last != null && S.last >= 4) c.push({ w: S.last >= 7 ? 100 : 70, h: 'You’ve gone quiet on ' + pn + ': no post in <em>' + S.last + ' days</em>.', b: 'Your usual rhythm is about <b>' + Math.max(1, Math.round(S.perWeek)) + ' posts a week</b>. Gaps like this tend to drag reach down.', a: content });
+    if (b.sent.diff <= -1.5) c.push({ w: Math.abs(b.sent.diff) * 14, h: 'People are cooling on ' + brand + ': sentiment slipped <em>' + Math.abs(b.sent.diff).toFixed(1) + ' points</em>.', b: 'Most criticised: <b>' + esc(w.theme.toLowerCase()) + '</b>, ' + w.share + '% of the negative talk.', a: { label: 'Read the comments', go: 'sentiment' } });
+    if (b.views.delta <= -8) c.push({ w: Math.abs(b.views.delta) * 3, h: 'Views are <em>' + G5.say.move(b.views.delta) + '</em> ' + per + '.', b: prevN != null && posts.length < prevN ? 'You posted <b>' + posts.length + ' times</b> versus ' + prevN + ' ' + prev + ', which is the likeliest reason.' : 'Engagement is holding at <b>' + F.pct(b.er.value, 1) + '</b>, so the people who do see you still respond.', a: content });
+    if (b.views.delta >= 8) c.push({ w: b.views.delta * 2.5, h: pn + ' is picking up speed: views are <em>' + G5.say.move(b.views.delta) + '</em> ' + per + '.', b: top ? '<b>' + esc(top.format) + 's</b> are carrying it, with ' + Math.round(top.share) + '% of your views.' : 'Keep going with what you posted this period.', a: content });
+    if (top && top.share >= 85 && posts.length <= 6) c.push({ w: 45, h: esc(top.format) + 's are doing the heavy lifting, but you only posted <em>' + posts.length + ' time' + (posts.length === 1 ? '' : 's') + '</em>.', b: 'They bring <b>' + Math.round(top.share) + '%</b> of your views at ' + F.pct(top.er, 1) + ' engagement. More of them should help.', a: { label: 'Plan more ' + esc(top.format) + 's', go: 'content' } });
+    c.push({ w: 10, h: pn + ' is steady, and people like what they see.', b: 'Sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> and engagement is <b>' + F.pct(b.er.value, 1) + '</b>.', a: content });
+    c.sort(function (x, z) { return z.w - x.w; });
+    var t = c[0];
+    return { eyebrow: 'Your ' + pn + ', ' + per, headline: t.h, because: t.b, actions: [{ label: t.a.label, attrs: 'data-goto="' + t.a.go + '"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What changed this week?"' }] };
+  }
+
+  /* ---- three signals, led by the brand's own goal ---- */
+  function brandSignals(X) {
+    var b = X.b, P = X.P, bm = G5.bench[P], sd = X.sd, biz = X.biz, yt = X.isYT, col = G5.color(P), w = sd.crit[0], gp = G5.say;
+    var S = {
+      eng: { k: 'How strongly people react', info: 'er', big: F.pct(b.er.value, 1), goto: 'content', spark: b.er.series, color: col, story: (b.er.value >= bm.er ? gp.span('Above', 'good') : gp.span('Below', 'bad')) + ' the usual ' + F.pct(bm.er, 1) + ' for brands like yours' + (Math.abs(b.er.diff) < .05 ? ', and holding steady.' : ', ' + (b.er.diff > 0 ? 'and rising.' : 'and slipping.')) },
+      sent: { k: 'How people feel', info: 'sent', big: F.pct(b.sent.value, 0), unit: 'positive', goto: 'sentiment', spark: b.sent.series, color: col, story: 'Most criticised: <b>' + esc(w.theme.toLowerCase()) + '</b>, ' + w.share + '% of the negative talk.' },
+      aud: { k: 'Your audience', big: F.n(X.base), unit: yt ? 'subscribers' : 'followers', goto: 'audience', story: gp.span('+' + F.n(X.fg), 'good') + ' ' + gp.period() + '. ' + Math.round(X.audience.female) + '% are women.' },
+      reach: { k: 'People you reached', info: 'reach', big: F.n(b.reach.value), goto: 'content', spark: b.reach.series, color: col, story: 'Reach is <b>' + gp.move(b.reach.delta) + '</b> versus ' + gp.prevPeriod() + '.' },
+      clicks: { k: 'Visits from social (estimated)', big: F.n(biz.lc), unit: 'link clicks', story: 'That is <b>' + gp.move(biz.lcd) + '</b> versus ' + gp.prevPeriod() + '.' }
+    };
+    var lead = { 'Engagement': 'eng', 'Community sentiment': 'sent', 'Follower growth': 'aud', 'Awareness': 'reach', 'Conversions': 'clicks' }[goalsOf(X.def)[0]] || 'eng';
+    var order = [lead].concat(['eng', 'sent', 'aud']).filter(function (k, i, a) { return a.indexOf(k) === i; }).slice(0, 3);
+    return order.map(function (k) { return S[k]; });
   }
   function formatCols(P) {
     return [
