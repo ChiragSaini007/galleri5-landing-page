@@ -209,10 +209,10 @@
     };
   }
   var campaigns = [
-    buildCampaign('Glow Serum Launch', { id: 'cmp_glow', hashtags: ['#GlowWithLumera', '#LumeraSerum'], creators: 10, startAgo: 18, len: 30, pacing: .78 }),
+    buildCampaign('Glow Serum Launch', { id: 'cmp_glow', hashtags: ['#GlowWithLumera', '#LumeraSerum'], creators: 10, startAgo: 18, len: 30, platforms: ['ig'], pacing: .78 }),
     buildCampaign('Monsoon SPF Push', { id: 'cmp_spf', hashtags: ['#SPFEveryDay', '#LumeraSPF'], creators: 8, startAgo: 9, len: 21, platforms: ['ig'], pacing: 1.1 }),
-    buildCampaign('Diwali Gift Edit', { id: 'cmp_diwali', hashtags: ['#LumeraDiwali'], creators: 9, startAgo: 4, len: 24, status: 'active', pacing: 1.2 }),
-    buildCampaign('Haircare Reset', { id: 'cmp_hair', hashtags: ['#HairResetWithLumera'], creators: 7, startAgo: 70, len: 28, status: 'completed', pacing: 1.0 }),
+    buildCampaign('Diwali Gift Edit', { id: 'cmp_diwali', hashtags: ['#LumeraDiwali'], creators: 9, startAgo: 4, len: 24, status: 'active', platforms: ['yt'], pacing: 1.2 }),
+    buildCampaign('Haircare Reset', { id: 'cmp_hair', hashtags: ['#HairResetWithLumera'], creators: 7, startAgo: 70, len: 28, status: 'completed', platforms: ['ig'], pacing: 1.0 }),
     buildCampaign('Retail Store Launch Delhi', { id: 'cmp_store', hashtags: ['#LumeraDelhi'], creators: 6, startAgo: 52, len: 14, status: 'completed', platforms: ['ig'], pacing: 1.05 }),
     buildCampaign('Creator Summit Series', { id: 'cmp_summit', hashtags: ['#LumeraLive'], creators: 6, startAgo: 40, len: 20, status: 'completed', platforms: ['yt'], pacing: .95 })
   ];
@@ -246,11 +246,11 @@
     return { id: o.id || ('cmpt_' + seed.toString(36)), name: name, category: o.category || 'Skincare & Beauty', upToDate: (o.status || 'active') === 'active' && !o.end, platforms: plats, status: o.status || 'active', start: o.start || new Date(today.getTime() - 30 * 864e5), end: o.end || new Date(today.getTime() + 30 * 864e5), brands: brands, groups: o.groups || [{ name: 'Skincare', tags: ['#serum', '#skincareindia'] }, { name: 'Launches', tags: ['#newlaunch', '@auréa.in'] }], created: new Date(today.getTime() - 35 * 864e5) };
   }
   var competitors = [
-    buildCompetitor('Lumera vs Auréa vs Nuvo', { id: 'cmpt_main' }),
+    buildCompetitor('Lumera vs Auréa vs Nuvo', { id: 'cmpt_main', platforms: ['ig'] }),
     buildCompetitor('Serum category — Q4', { id: 'cmpt_serum', platforms: ['ig'], rivals: rivals.slice(0, 2), category: 'Serums & Treatments' }),
     buildCompetitor('YouTube creator war-room', { id: 'cmpt_yt', platforms: ['yt'], rivals: rivals.slice(1) }),
     buildCompetitor('Sunscreen showdown', { id: 'cmpt_spf', platforms: ['ig'], rivals: [rivals[1], rivals[2]], category: 'Sun care', groups: [{ name: 'SPF', tags: ['#sunscreen', '#spfeveryday'] }, { name: 'Handles', tags: ['@nuvoskin', '@petalandco'] }] }),
-    buildCompetitor('Hair care rivals — Q3', { id: 'cmpt_hair', platforms: ['ig', 'yt'], status: 'completed', category: 'Hair care', start: new Date(today.getTime() - 150 * 864e5), end: new Date(today.getTime() - 60 * 864e5), groups: [{ name: 'Oils', tags: ['#hairoil', '#rosemaryoil'] }, { name: 'Handles', tags: ['@aurea.in'] }] }),
+    buildCompetitor('Hair care rivals — Q3', { id: 'cmpt_hair', platforms: ['yt'], status: 'completed', category: 'Hair care', start: new Date(today.getTime() - 150 * 864e5), end: new Date(today.getTime() - 60 * 864e5), groups: [{ name: 'Oils', tags: ['#hairoil', '#rosemaryoil'] }, { name: 'Handles', tags: ['@aurea.in'] }] }),
     buildCompetitor('Festive gifting watch — 2025', { id: 'cmpt_gift', platforms: ['yt'], status: 'completed', category: 'Gifting', rivals: rivals.slice(0, 2), start: new Date(today.getTime() - 330 * 864e5), end: new Date(today.getTime() - 270 * 864e5), groups: [{ name: 'Gifting', tags: ['#giftingideas', '#diwaligifts'] }] })
   ];
 
@@ -275,9 +275,9 @@
     };
   }
   var topics = [
-    buildTopic('K-beauty', { id: 'top_kbeauty', hashtags: ['#kbeauty', '#koreanskincare', '#glassskin'], themes: ['Ingredient science', 'Glass skin routine', 'Price vs dupes', 'Sensitive skin', 'Sheet masks', 'Sunscreen layering', 'Dermat reactions', 'Fake product warnings'], ai: 'K-beauty continues to dominate education-led skincare content, driven by routine breakdowns and ingredient explainers. Audience trust is highest where creators show before/after and name actives. The main risk is dupe fatigue and counterfeit chatter. Recommended action: partner with 2-3 dermat-adjacent creators for an ingredient-led series and monitor counterfeit mentions weekly.' }),
-    buildTopic('Sunscreen season', { id: 'top_spf', hashtags: ['#sunscreen', '#spfeveryday', '#whitecast'], themes: ['White cast', 'Reapplication hacks', 'Tinted SPF', 'Gym & sweat tests', 'Dermat debunks', 'Price per ml', 'Kids SPF'], ai: 'Sunscreen conversation is climbing ahead of summer with "white cast" as the single biggest friction theme. Tinted and gel formats are winning share. Opportunity: own the "no white cast on deeper skin tones" angle with creator swatch tests.' }),
-    buildTopic('Hair fall', { id: 'top_hair', hashtags: ['#hairfall', '#hairgrowth', '#rosemaryoil'], themes: ['Rosemary oil', 'Scalp serums', 'Diet and hair', 'Salon vs home', 'Hormonal hair loss', 'Minoxidil debate'], ai: 'Hair fall talk is rising on YouTube long-form more than Instagram. Rosemary oil is the breakout theme with polarised sentiment. Opportunity: educational long-form with a trichologist; risk: unverified claims drawing negative comment threads.' })
+    buildTopic('K-beauty', { id: 'top_kbeauty', platforms: ['ig'], hashtags: ['#kbeauty', '#koreanskincare', '#glassskin'], themes: ['Ingredient science', 'Glass skin routine', 'Price vs dupes', 'Sensitive skin', 'Sheet masks', 'Sunscreen layering', 'Dermat reactions', 'Fake product warnings'], ai: 'K-beauty continues to dominate education-led skincare content, driven by routine breakdowns and ingredient explainers. Audience trust is highest where creators show before/after and name actives. The main risk is dupe fatigue and counterfeit chatter. Recommended action: partner with 2-3 dermat-adjacent creators for an ingredient-led series and monitor counterfeit mentions weekly.' }),
+    buildTopic('Sunscreen season', { id: 'top_spf', platforms: ['ig'], hashtags: ['#sunscreen', '#spfeveryday', '#whitecast'], themes: ['White cast', 'Reapplication hacks', 'Tinted SPF', 'Gym & sweat tests', 'Dermat debunks', 'Price per ml', 'Kids SPF'], ai: 'Sunscreen conversation is climbing ahead of summer with "white cast" as the single biggest friction theme. Tinted and gel formats are winning share. Opportunity: own the "no white cast on deeper skin tones" angle with creator swatch tests.' }),
+    buildTopic('Hair fall', { id: 'top_hair', platforms: ['yt'], hashtags: ['#hairfall', '#hairgrowth', '#rosemaryoil'], themes: ['Rosemary oil', 'Scalp serums', 'Diet and hair', 'Salon vs home', 'Hormonal hair loss', 'Minoxidil debate'], ai: 'Hair fall talk is rising on YouTube long-form more than Instagram. Rosemary oil is the breakout theme with polarised sentiment. Opportunity: educational long-form with a trichologist; risk: unverified claims drawing negative comment threads.' })
   ];
 
   /* ---------- alerts catalogue ---------- */
@@ -354,6 +354,8 @@
     { id: 'e13', cat: 'eng_drop', sev: 'warning', title: 'Haircare Reset engagement −34% day-on-day', body: 'Comment volume fell after the review video peaked. Pin a comment and reply to the top 20.', platform: 'yt', t: rel(1800), ch: ['email'], link: 'campaigns.html#c=cmp_hair', status: 'new' }
   ];
 
-  G.data = { N: N, days: days, brand: brand, creators: creators, campCreators: campCreators, rivalCreators: rivalCreators, topicCreators: topicCreators, trendCreators: trendCreators, cById: cById, campaigns: campaigns, competitors: competitors, topics: topics, rivals: rivals, catalog: catalog, catById: catById, inbox: inbox, cities: cities, genres: genres, interests: interests,
+  /* behind-the-scenes both-platform comparison for summaries and reports (not a listed dashboard) */
+  var brandComp = buildCompetitor('Lumera vs rivals', { id: 'cmpt_brand', platforms: ['ig', 'yt'] });
+  G.data = { brandComp: brandComp, N: N, days: days, brand: brand, creators: creators, campCreators: campCreators, rivalCreators: rivalCreators, topicCreators: topicCreators, trendCreators: trendCreators, cById: cById, campaigns: campaigns, competitors: competitors, topics: topics, rivals: rivals, catalog: catalog, catById: catById, inbox: inbox, cities: cities, genres: genres, interests: interests,
     makeBrand: makeBrand, buildCampaign: buildCampaign, buildCompetitor: buildCompetitor, buildTopic: buildTopic, hash: hash, today: today, mulberry: mulberry, shuffle: shuffle, fmts: fmts };
 })(window.G5 = window.G5 || {});
