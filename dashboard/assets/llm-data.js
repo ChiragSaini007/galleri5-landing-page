@@ -71,7 +71,7 @@
   /* mean share over the last `range` days (or the window before it when `prev`) */
   L.share = function (eng, brand, range, prev) {
     var ids = eng === 'all' ? L.engines.map(function (e) { return e.id; }) : [eng];
-    var to = prev ? n - range : n, from = Math.max(0, to - range);
+    var to = (prev ? n - range : n) - (G.state.endOff || 0), from = Math.max(0, to - range);
     return avg(ids.map(function (id) { return avg(L.series[id][brand].slice(from, to)); }));
   };
   L.shareSeries = function (eng, brand) {

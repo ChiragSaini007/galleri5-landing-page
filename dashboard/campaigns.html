@@ -151,8 +151,7 @@
     })) : '<div class="empty"><b>' + (listTab === 'active' ? 'No campaigns yet' : 'Nothing completed yet') + '</b>' + (listTab === 'active' ? 'Create a campaign to start tracking.' : '') + '</div>';
     host.innerHTML = G5.head({ title: 'Campaigns', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New campaign</button>' }) + G5.status(say) +
       '<div class="tabs" style="margin-top:22px"><button data-t="active" class="' + (listTab === 'active' ? 'on' : '') + '">Active</button><button data-t="completed" class="' + (listTab === 'completed' ? 'on' : '') + '">Completed</button><span style="flex:1"></span><div style="width:260px;padding:4px 0"><input id="q" placeholder="Search campaigns…" value="' + esc(q) + '" aria-label="Search campaigns"></div></div>' +
-      (other ? '<p class="muted" style="margin:0 0 14px;font-size:12.5px">' + other + ' campaign' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + '. Switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '') + cards +
-      G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>');
+      (other ? '<p class="muted" style="margin:0 0 14px;font-size:12.5px">' + other + ' campaign' + (other > 1 ? 's are' : ' is') + ' tracked only on ' + G5.platName(P === 'ig' ? 'yt' : 'ig') + '. Switch platform to see ' + (other > 1 ? 'them' : 'it') + '.</p>' : '') + cards;
     G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 'c=' + el.dataset.id; }; });
     G5.$('#new').onclick = openWizard;
     G5.$$('.tabs [data-t]', host).forEach(function (b) { b.onclick = function () { listTab = b.dataset.t; renderList(host); G5.wire(host); }; });

@@ -33,8 +33,8 @@
 
   /* ---------- own-channel helpers ---------- */
   function ownPosts() {
-    var P = G5.state.platform, from = +D.days[D.days.length - G5.state.range];
-    return D.brand.posts.filter(function (p) { return p.platform === P && +p.date >= from; });
+    var P = G5.state.platform;
+    return D.brand.posts.filter(function (p) { return p.platform === P && G5.inWin(p.date); });
   }
   function fmtAgg(posts) {
     var m = {}; posts.forEach(function (p) { var o = m[p.format] = m[p.format] || { format: p.format, posts: 0, views: 0, eng: 0 }; o.posts++; o.views += p.views; o.eng += p.likes + p.comments + p.shares; });
@@ -51,8 +51,8 @@
   function insights(b, posts, fm) {
     var P = G5.state.platform, pn = G5.platName(P), top = fm[0], perWeek = posts.length / (G5.state.range / 7);
     var best = fm.slice().sort(function (a, z) { return z.er - a.er; })[0];
-    var last = posts.length ? Math.round((D.today - Math.max.apply(null, posts.map(function (p) { return +p.date; }))) / 864e5) : null;
-    var text = 'On <b>' + pn + '</b>, ' + esc(D.brand.name) + ' earned <b>' + F.n(b.views.value) + '</b> views (' + F.delta(b.views.delta) + ') over the last ' + G5.state.range + ' days at a <b>' + F.pct(b.er.value, 2) + '</b> engagement rate' + (Math.abs(b.er.diff) < .05 ? ' (holding steady)' : ' (' + (b.er.diff >= 0 ? '+' : '') + b.er.diff.toFixed(2) + ' pts)') + '. Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> and you published <b>' + posts.length + '</b> posts (' + perWeek.toFixed(1) + ' per week).' + (top ? ' <b>' + esc(top.format) + 's</b> carry ' + Math.round(top.share) + '% of your views.' : '');
+    var last = posts.length ? Math.round((+G5.win().to - Math.max.apply(null, posts.map(function (p) { return +p.date; }))) / 864e5) : null;
+    var text = 'On <b>' + pn + '</b>, ' + esc(D.brand.name) + ' earned <b>' + F.n(b.views.value) + '</b> views (' + F.delta(b.views.delta) + ') over ' + G5.rangeText(true) + ' at a <b>' + F.pct(b.er.value, 2) + '</b> engagement rate' + (Math.abs(b.er.diff) < .05 ? ' (holding steady)' : ' (' + (b.er.diff >= 0 ? '+' : '') + b.er.diff.toFixed(2) + ' pts)') + '. Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> and you published <b>' + posts.length + '</b> posts (' + perWeek.toFixed(1) + ' per week).' + (top ? ' <b>' + esc(top.format) + 's</b> carry ' + Math.round(top.share) + '% of your views.' : '');
     var recs = [];
     if (top) recs.push({ t: 'Lean into ' + top.format + 's', d: top.format + 's deliver ' + Math.round(top.share) + '% of your ' + pn + ' views at ' + F.pct(top.er, 1) + ' engagement. Plan the next two weeks around this format.' });
     if (best && top && best.format !== top.format) recs.push({ t: 'Try more ' + best.format + 's', d: best.format + 's earn your highest engagement rate (' + F.pct(best.er, 1) + ') but only ' + Math.round(best.posts / Math.max(posts.length, 1) * 100) + '% of posts.' });
@@ -190,7 +190,7 @@
   /* ---- the one thing worth saying, from real numbers (same rule as Miro: no invented causes) ---- */
   function brandHero(X) {
     var b = X.b, S = X.S, P = X.P, pn = X.pn, posts = X.posts, sd = X.sd, R = G5.state.range, per = G5.say.period(), prev = G5.say.prevPeriod(), brand = esc(D.brand.name);
-    var i0 = D.days.length - R, i1 = D.days.length - 2 * R;
+    var E0 = G5.state.endOff || 0, i0 = D.days.length - R - E0, i1 = D.days.length - 2 * R - E0;
     var prevN = i1 >= 0 ? D.brand.posts.filter(function (p) { return p.platform === P && +p.date >= +D.days[i1] && +p.date < +D.days[i0]; }).length : null;
     var top = S.top, w = sd.crit[0], c = [];
     var content = { label: 'See what’s working', go: 'content' };
@@ -243,7 +243,7 @@
       '<div class="card"><div class="card-h"><div><h3>Avg. views by weekday</h3><div class="sub">When your posts perform</div></div></div>' + G5.chart.hbars(wd.map(function (w) { return { label: w.d + ' · ' + w.n + ' post' + (w.n === 1 ? '' : 's'), value: Math.round(w.v), color: w.d === bestD.d ? 'var(--accent)' : 'var(--surface-3)' }; }), { max: mx, fmt: function (v) { return F.n(v); } }) + '</div></div>' +
       '<div class="grid g2 sect" style="margin-top:16px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
       '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Hashtags you use</h3><div class="sub">Performance of the tags on your own posts</div></div>' + csvBtn('tg') + '</div><div id="tg"></div></div></div>' +
-      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>All posts</h3><div class="sub">' + posts.length + ' posts in the last ' + G5.state.range + ' days</div></div>' + csvBtn('allp') + '</div><div id="allp"></div></div>';
+      '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>All posts</h3><div class="sub">' + posts.length + ' posts in ' + G5.rangeText(true) + '</div></div>' + csvBtn('allp') + '</div><div id="allp"></div></div>';
     var cols = function (n) { return [
       { key: 'title', label: 'Post', sort: false, val: function (p) { return p.title; }, render: function (p) { return '<div><b>' + esc(p.title) + '</b><div class="muted" style="font-size:12px">' + F.dy(p.date) + ' · ' + p.tags.join(' ') + '</div></div>'; } },
       { key: 'format', label: 'Format', render: function (p) { return G5.platPill(p.platform) + ' <span class="muted">' + p.format + '</span>'; }, val: function (p) { return p.format; } },
@@ -323,7 +323,7 @@
   function tCreators(body, X) {
     var cr = X.cr, pn = X.pn, tv = cr.reduce(function (s, c) { return s + c.views; }, 0), val = cr.reduce(function (s, c) { return s + c.value; }, 0), top = cr[0];
     var paid = G5.avg(cr.map(function (c) { return c.paid; }));
-    body.innerHTML = aiBox('Creator read-out · ' + pn, cr.length + ' creators posted about <b>' + esc(D.brand.name) + '</b> and drove <b>' + F.n(tv) + '</b> views in the last ' + G5.state.range + ' days. ' + (top ? '<b>' + esc(top.name) + '</b> led with ' + F.n(top.views) + ' views at ' + F.pct(top.er, 1) + ' engagement.' : '') + ' About <b>' + Math.round(paid) + '%</b> of their content is paid, the rest is organic love.') +
+    body.innerHTML = aiBox('Creator read-out · ' + pn, cr.length + ' creators posted about <b>' + esc(D.brand.name) + '</b> and drove <b>' + F.n(tv) + '</b> views in ' + G5.rangeText(true) + '. ' + (top ? '<b>' + esc(top.name) + '</b> led with ' + F.n(top.views) + ' views at ' + F.pct(top.er, 1) + ' engagement.' : '') + ' About <b>' + Math.round(paid) + '%</b> of their content is paid, the rest is organic love.') +
       '<div class="kpis">' + G5.kpi({ label: 'Creators mentioning you', value: cr.length, note: 'on ' + pn }) + G5.kpi({ label: 'Views driven', value: F.n(tv), note: 'by creator content' }) + G5.kpi({ label: 'Avg. engagement rate', value: F.pct(G5.avg(cr.map(function (c) { return c.er; })), 2), note: 'across creators' }) + G5.kpi({ label: 'Avg. sentiment', value: Math.round(G5.avg(cr.map(function (c) { return c.sent; }))) + '%', note: 'positive tone' }) + G5.kpi({ label: 'Est. media value', value: '₹' + F.n(val), note: 'equivalent paid reach' }) + '</div>' +
       '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><div><h3>Top creators</h3><div class="sub">Ranked by views on content that mentions ' + esc(D.brand.name) + '</div></div><div class="card-tools"><button class="btn sm" id="sl5">' + G5.ico('plus') + 'Add top 5 to shortlist</button><a class="btn sm primary" href="' + G5.campaignUrl(D.brand.name + ' creator push', D.brand.hashtags) + '">Start a campaign</a>' + csvBtn('crt') + '</div></div><div id="crt"></div></div>' +
       '<div class="grid g2 sect" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Views by creator</h3><div class="sub">Top 5</div></div></div>' + G5.chart.hbars(cr.slice(0, 5).map(function (c) { return { label: c.name, value: c.views, color: 'var(--accent)' }; }), { fmt: function (v) { return F.n(v); } }) + '</div><div class="card"><div class="card-h"><h3>Paid vs organic</h3></div><div id="po"></div></div></div>' +

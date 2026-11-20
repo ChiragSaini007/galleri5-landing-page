@@ -58,7 +58,7 @@
   }
 
   /* ---------- per-dashboard answerers (each reads only its own data) ---------- */
-  function brandPosts() { var from = +D.days[D.days.length - G.state.range]; return D.brand.posts.filter(function (p) { return p.platform === plat() && +p.date >= from; }); }
+  function brandPosts() { return D.brand.posts.filter(function (p) { return p.platform === plat() && G.inWin(p.date); }); }
   function fmtAgg(posts) {
     var m = {}; posts.forEach(function (p) { var o = m[p.format] = m[p.format] || { format: p.format, posts: 0, views: 0, eng: 0 }; o.posts++; o.views += p.views; o.eng += p.likes + p.comments + p.shares; });
     var a = Object.keys(m).map(function (k) { var o = m[k]; o.er = o.views ? o.eng / o.views * 100 : 0; return o; }).sort(function (x, z) { return z.views - x.views; });
@@ -70,7 +70,7 @@
     var posts = brandPosts(), fm = fmtAgg(posts);
     if (has(t, /why|drop|dip|fell|decline|down|worse|reason|happen|sentiment|negative|comment/)) {
       /* only signals that are computed from the data; no invented causes */
-      var R = G.state.range, i0 = D.days.length - R, i1 = D.days.length - 2 * R;
+      var R = G.state.range, E0 = G.state.endOff || 0, i0 = D.days.length - R - E0, i1 = D.days.length - 2 * R - E0;
       var prevPosts = i1 >= 0 ? D.brand.posts.filter(function (p) { return p.platform === P && +p.date >= +D.days[i1] && +p.date < +D.days[i0]; }) : null;
       var sd = b.sent.diff, drv = [];
       drv.push('Net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b> and moved <b>' + (sd >= 0 ? '+' : '') + sd.toFixed(1) + ' pts</b>' + (sd >= 0 ? ', so it has <b>not</b> dropped.' : '.'));
@@ -89,7 +89,7 @@
       return { text: 'Your ' + pn() + ' audience is <b>' + a.female + '% female</b>, with most people aged 18–34. Top cities: ' + a.cities.slice(0, 3).map(function (c) { return c.city; }).join(', ') + '.', src: 'Brand Dashboard · audience' };
     }
     if (has(t, /need|attention|urgent|priority|today|risk/)) {
-      var last = posts.length ? Math.round((D.today - Math.max.apply(null, posts.map(function (p) { return +p.date; }))) / 864e5) : null;
+      var last = posts.length ? Math.round((+G.win().to - Math.max.apply(null, posts.map(function (p) { return +p.date; }))) / 864e5) : null;
       var items = []; if (last != null && last >= 4) items.push('No post on ' + pn() + ' in ' + last + ' days'); if (b.er.diff < -.05) items.push('Engagement rate down ' + Math.abs(b.er.diff).toFixed(2) + ' pts'); if (b.sent.diff < -1.5) items.push('Net sentiment down ' + Math.abs(b.sent.diff).toFixed(1) + ' pts'); items.push('Post inside your best window (Sat–Sun, 8–10 PM)');
       return { text: 'What I would look at first on your own channel:<ul style="margin:8px 0 0 18px">' + items.slice(0, 4).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>', src: 'Brand Dashboard · needs attention' };
     }

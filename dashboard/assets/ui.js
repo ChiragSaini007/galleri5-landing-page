@@ -1,7 +1,7 @@
 /* UI kit for answer-first pages: hero insight, signals, moves, "see the numbers", status line, story cards, ranked bars.
    Plain HTML builders (they return strings) so existing page scripts can drop them in. */
 (function (G) {
-  var esc = G.esc, F = G.fmt;
+  var esc = G.esc, F = G.fmt, D = G.data;
 
   /* ---------- say it like a person ---------- */
   var S = G.say = {};
@@ -13,8 +13,8 @@
   S.tone = function (pct, invert) { if (pct == null || Math.abs(pct) < 1) return ''; var good = invert ? pct < 0 : pct > 0; return good ? 'good' : 'bad'; };
   S.span = function (txt, cls) { return '<span class="' + cls + '">' + txt + '</span>'; };
   S.list = function (a) { a = a.filter(Boolean); return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
-  S.period = function () { var r = G.state.range; return r === 7 ? 'this week' : r === 30 ? 'this month' : 'this quarter'; };
-  S.prevPeriod = function () { var r = G.state.range; return r === 7 ? 'last week' : r === 30 ? 'last month' : 'last quarter'; };
+  S.period = function () { var r = G.state.range; if (G.state.custom) return 'this period'; return r === 7 ? 'this week' : r === 30 ? 'this month' : 'this quarter'; };
+  S.prevPeriod = function () { var r = G.state.range; if (G.state.custom) return 'the period before'; return r === 7 ? 'last week' : r === 30 ? 'last month' : 'last quarter'; };
 
   /* chart palette checked with the dataviz validator (colour-blind safe on cream and on dark); the 4th series is also dashed */
   G.palette = function () { return document.documentElement.dataset.theme === 'dark' ? ['#F5C400', '#6AA8FF', '#FF7A6B', '#4FBF7A'] : ['#B58500', '#2F6FD6', '#C2412D', '#2E8F58']; };
@@ -37,6 +37,13 @@
 
   /* In-report filter: a slim strip under the top bar that belongs to the page, not to the whole tool.
      conf: { platform: bool, range: bool, detail: { ... } } where detail overrides the controls when an item is open (#c= #d= #t=). */
+  var isoOf = function (d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  /* a custom window must sit inside the days we have data for */
+  G.setCustom = function (fromIso, toIso) {
+    var idx = function (iso) { for (var i = 0; i < D.days.length; i++) if (isoOf(D.days[i]) === iso) return i; return -1; };
+    var a = idx(fromIso), b = idx(toIso); if (a < 0) a = 0; if (b < 0) b = D.days.length - 1; if (a > b) { var t = a; a = b; b = t; }
+    G.set({ custom: true, range: b - a + 1, endOff: D.days.length - 1 - b });
+  };
   G.scopeBar = function (conf) {
     var bar = document.createElement('div'); bar.className = 'scopebar'; bar.id = 'scopebar';
     var content = document.getElementById('content'); if (!content) return;
@@ -45,10 +52,15 @@
     function paint() {
       var c = isDetail() && conf.detail ? conf.detail : conf, st = G.state, h = '';
       if (c.platform) h += '<div class="seg" role="group" aria-label="Platform">' + [['ig', 'Instagram', 'var(--ig)'], ['yt', 'YouTube', 'var(--yt)']].map(function (p) { return '<button type="button" data-p="' + p[0] + '" class="' + (st.platform === p[0] ? 'on' : '') + '" aria-pressed="' + (st.platform === p[0]) + '"><span class="dot" style="background:' + p[2] + '"></span>' + p[1] + '</button>'; }).join('') + '</div>';
-      if (c.range) h += '<select class="chip-select" id="sc-range" aria-label="Date range">' + [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(function (x) { return '<option value="' + x[0] + '"' + (st.range === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+      if (c.range) {
+        h += '<select class="chip-select" id="sc-range" aria-label="Date range">' + [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].map(function (x) { return '<option value="' + x[0] + '"' + (!st.custom && st.range === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '<option value="custom"' + (st.custom ? ' selected' : '') + '>Custom range</option></select>';
+        if (st.custom) { var w = G.win(); h += '<span class="sc-dates"><input type="date" id="sc-from" aria-label="From" value="' + isoOf(w.from) + '" min="' + isoOf(D.days[0]) + '" max="' + isoOf(D.days[D.days.length - 1]) + '"><span>to</span><input type="date" id="sc-to" aria-label="To" value="' + isoOf(w.to) + '" min="' + isoOf(D.days[0]) + '" max="' + isoOf(D.days[D.days.length - 1]) + '"></span><span class="sc-hint">Data is available for the last ' + D.days.length + ' days.</span>'; }
+      }
       bar.innerHTML = h; bar.style.display = h ? '' : 'none';
       Array.prototype.forEach.call(bar.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { G.set({ platform: b.dataset.p }); }; });
-      var rs = bar.querySelector('#sc-range'); if (rs) rs.onchange = function (e) { G.set({ range: +e.target.value }); };
+      var rs = bar.querySelector('#sc-range'); if (rs) rs.onchange = function (e) { if (e.target.value === 'custom') G.set({ custom: true }); else G.set({ custom: false, range: +e.target.value, endOff: 0 }); };
+      var f1 = bar.querySelector('#sc-from'), t1 = bar.querySelector('#sc-to');
+      if (f1 && t1) { var apply = function () { G.setCustom(f1.value, t1.value); }; f1.onchange = apply; t1.onchange = apply; }
     }
     G.on(paint); window.addEventListener('hashchange', paint); paint();
   };

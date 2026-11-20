@@ -26,7 +26,7 @@
   });
   function persist() { G5.store.set('tops', D.topics.filter(function (t) { return t.custom; }).map(function (t) { return { id: t.id, name: t.name, hashtags: t.hashtags, keywords: t.keywords, platforms: t.platforms, created: t.created }; })); }
   function pl(t) { return t.platforms.indexOf(G5.state.platform) > -1 ? [G5.state.platform] : [t.platforms[0]]; }
-  function volume(t) { var p = pl(t), cur = 0, prv = 0, ser = new Array(G5.state.range).fill(0); p.forEach(function (k) { var a = t.vol[k], n = G5.state.range; for (var i = 0; i < n; i++) { ser[i] += a[a.length - n + i]; } cur += G5.sum(a.slice(-n)); prv += G5.sum(a.slice(-2 * n, -n)); }); return { cur: cur, prv: prv, d: prv ? (cur - prv) / prv * 100 : 0, series: ser }; }
+  function volume(t) { var p = pl(t), cur = 0, prv = 0, n = G5.state.range, E = G5.state.endOff || 0, ser = new Array(n).fill(0); p.forEach(function (k) { var a = t.vol[k], e = a.length - E; for (var i = 0; i < n; i++) { ser[i] += a[e - n + i] || 0; } cur += G5.sum(a.slice(Math.max(0, e - n), e)); prv += G5.sum(a.slice(Math.max(0, e - 2 * n), Math.max(0, e - n))); }); return { cur: cur, prv: prv, d: prv ? (cur - prv) / prv * 100 : 0, series: ser }; }
   var healthColor = function (h) { return h >= 8 ? 'pos' : h >= 6.5 ? 'warn' : 'neg'; };
 
   function renderList(host) {
@@ -41,8 +41,7 @@
         say: '<b>' + F.n(v.cur) + '</b> mentions, ' + (up ? G5.say.span(G5.say.move(v.d), 'good') : down ? G5.say.span(G5.say.move(v.d), 'bad') : G5.say.move(v.d)) + '. The conversation is ' + (t.health >= 8 ? 'healthy' : t.health >= 7 ? 'mostly healthy' : 'mixed') + '.',
         spark: v.series, sparkColor: G5.color(P), meta: [t.hashtags.slice(0, 2).join(' '), t.platforms.map(function (p) { return G5.platName(p); }).join(' + ')] };
     })) + '</div>' : '<div class="empty" id="cards"><b>No topics yet</b>Start listening to a topic.</div>';
-    host.innerHTML = G5.head({ title: 'Topics', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) + G5.status(say) + cards +
-      G5.more('See as a table', '<div class="card flush"><div id="tbl"></div></div>');
+    host.innerHTML = G5.head({ title: 'Topics', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New topic</button>' }) + G5.status(say) + cards;
     G5.$$('.scard', host).forEach(function (el) { el.onclick = function () { location.hash = 't=' + el.dataset.id; }; });
     G5.$('#new').onclick = openWizard;
     G5.quickStart(G5.$('#cards'), { t: 'Quick start: listen to “Vitamin C serum”', s: 'One click. We track the main vitamin C and skincare hashtags on ' + G5.platName(G5.state.platform) + ' and surface rising themes. Edit the keywords anytime.', label: 'Start listening', fn: function () {
@@ -130,7 +129,7 @@
       '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Conversation volume</h3><div class="sub">Mentions per day</div></div></div><div id="vol"></div></div><div class="card"><div class="card-h"><h3>Who owns the conversation</h3><div class="sub">Brand share of mentions</div></div>' + G5.chart.hbars(t.brandsMentioned.map(function (x) { return { label: x.name, value: x.sov, color: x.name === 'Lumera' ? 'var(--accent)' : undefined }; }), { fmt: function (v) { return v + '%'; } }) + '<div class="next"><button class="btn sm" data-merlin="How do we win more share in ' + esc(t.name) + '?">How do we win more?</button></div></div></div>' +
       '<div class="card flush" style="margin-top:16px"><div class="card-h" style="padding:18px 18px 0"><h3>Top handles by engagement</h3><button class="btn sm" id="seeall">See all</button></div><div id="th"></div></div>';
     var p = pl(t), pals = { ig: 'var(--ig)', yt: 'var(--yt)' };
-    G5.chart.line('#vol', { series: p.map(function (k) { return { name: G5.platName(k), color: pals[k], data: t.vol[k].slice(-G5.state.range) }; }), labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 250, stacked: p.length > 1 });
+    G5.chart.line('#vol', { series: p.map(function (k) { return { name: G5.platName(k), color: pals[k], data: t.vol[k].slice(Math.max(0, t.vol[k].length - (G5.state.endOff || 0) - G5.state.range), t.vol[k].length - (G5.state.endOff || 0)) }; }), labels: G5.rangeLabels(), labelsFull: G5.rangeLabelsFull(), h: 250, stacked: p.length > 1 });
     handleTable('#th', t, 5);
     G5.$('#seeall').onclick = function () { dtab = 'handles'; renderDetail(G5.$('#content'), t.id); G5.wire(G5.$('#content')); };
   }

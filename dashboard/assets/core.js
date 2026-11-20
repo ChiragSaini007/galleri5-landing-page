@@ -69,9 +69,14 @@
   G.set = function (patch) { Object.assign(st, patch); G.store.set('state', st); listeners.forEach(function (f) { f(); }); };
   G.plats = function () { return [st.platform]; };
 
+  /* the date window: `range` days ending `endOff` days before the last day of data (0 for the 7/30/90 presets) */
+  G.win = function () { var n = D.days.length, e = n - (st.endOff || 0), s0 = Math.max(0, e - st.range); return { s: s0, e: e, from: D.days[s0], to: D.days[e - 1] }; };
+  G.inWin = function (date) { var w = G.win(); return +date >= +w.from && +date < +w.to + 864e5; };
+  G.rangeText = function (the) { if (!st.custom) return (the ? 'the ' : '') + 'last ' + st.range + ' days'; var w = G.win(); return (the ? 'the period ' : '') + F.d(w.from) + ' – ' + F.d(w.to); };
+  G.rangeTextCap = function () { var t = G.rangeText(); return t.charAt(0).toUpperCase() + t.slice(1); };
   /* labels for current range */
-  G.rangeLabels = function () { return D.days.slice(-st.range).map(F.d); };
-  G.rangeLabelsFull = function () { return D.days.slice(-st.range).map(function (d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }); };
+  G.rangeLabels = function () { var w = G.win(); return D.days.slice(w.s, w.e).map(F.d); };
+  G.rangeLabelsFull = function () { var w = G.win(); return D.days.slice(w.s, w.e).map(function (d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }); };
 
   var sum = function (a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; };
   G.sum = sum;
@@ -79,7 +84,7 @@
 
   /* daily series for a platform-keyed dataset ({ig:{views:[],..}, yt:{...}}), current platform, offset days from end */
   G.ser = function (daily, metric, plats, off, len) {
-    plats = plats || G.plats(); len = len || st.range; off = off || 0;
+    plats = plats || G.plats(); len = len || st.range; off = (off || 0) + (st.endOff || 0);
     var out = new Array(len).fill(0), cnt = 0;
     plats.forEach(function (p) { var s = daily[p]; if (!s || !s[metric]) return; cnt++; var a = s[metric], end = a.length - off, start = end - len; for (var i = 0; i < len; i++) out[i] += a[start + i] || 0; });
     return { data: out, n: cnt };
@@ -168,6 +173,7 @@
   /* generic sortable table */
   G.table = function (host, cols, rows, o) {
     o = o || {}; host = typeof host === 'string' ? G.$(host) : host;
+    if (!host) return;
     var sortKey = o.sort, dir = o.dir || -1;
     function draw() {
       var data = rows.slice();

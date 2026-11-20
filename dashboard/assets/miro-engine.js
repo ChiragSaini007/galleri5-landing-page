@@ -95,11 +95,11 @@
 
   /* ---------- scope: run an answerer under a temporary platform / range ---------- */
   function withScope(p, fn) {
-    var keep = { platform: G.state.platform, range: G.state.range };
+    var keep = { platform: G.state.platform, range: G.state.range, endOff: G.state.endOff, custom: G.state.custom };
     if (p.platform === 'ig' || p.platform === 'yt') G.state.platform = p.platform;
-    if (p.range) G.state.range = p.range;
+    if (p.range) { G.state.range = p.range; G.state.endOff = 0; G.state.custom = false; }
     var scope = { platform: G.state.platform, range: G.state.range };
-    try { var r = fn(); if (r) r.scope = r.scope || scope; return r; } finally { G.state.platform = keep.platform; G.state.range = keep.range; }
+    try { var r = fn(); if (r) r.scope = r.scope || scope; return r; } finally { G.state.platform = keep.platform; G.state.range = keep.range; G.state.endOff = keep.endOff; G.state.custom = keep.custom; }
   }
   function both(p, fn) {
     if (p.platform !== 'both') return withScope(p, fn);
