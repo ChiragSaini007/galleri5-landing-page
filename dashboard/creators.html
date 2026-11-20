@@ -67,7 +67,7 @@
     var saved = Object.keys(lists());
     host.innerHTML = G5.head({ crumbs: 'Find creators · Creator Discovery', title: 'Creator Discovery', sub: 'Find the right creators. Each one gets a single fit score.',
       actions: '<a class="btn" href="#list=' + encodeURIComponent(saved[0] || '') + '"' + (saved.length ? '' : ' disabled') + '>' + G5.ico('list') + 'Creator lists' + (saved.length ? ' · ' + saved.length : '') + '</a><button class="btn" id="exp-sl">' + G5.ico('download') + 'Export shortlist</button>' }) +
-      aiBar() + '<div class="disc"><aside class="card filters flush" aria-label="Filters"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px"><b style="font-size:15px;color:var(--accent)">Filters' + (activeCount() ? ' <span class="pill accent">' + activeCount() + '</span>' : '') + '</b><button class="btn sm ghost" id="reset">Reset</button></div>' +
+      aiBar() + '<div class="disc"><aside class="card filters flush" aria-label="Filters"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px"><b style="font-size:15px;color:var(--text)">Filters' + (activeCount() ? ' <span class="pill accent">' + activeCount() + '</span>' : '') + '</b><button class="btn sm ghost" id="reset">Reset</button></div>' +
       chk('tiers', TIERS.map(function (t) { return t[0]; }), 'Follower count') + chk('gender', ['Female', 'Male'], 'Gender') + chk('cities', D.cities, 'Active locations') + chk('genres', D.genres, 'Genres') + chk('interests', D.interests, 'Interests') + chk('mentions', ['Mentions Lumera', 'Mentions other brands', 'No brand mentions'], 'Brand mentions') +
       slider('aFemale', 'Audience gender (min % female)', 0, 90, 5, function (v) { return v + '%+'; }) + chk('ages', ['13-17', '18-24', '25-34', '35-44', '45+'], 'Audience age (dominant)') + chk('aCities', D.cities, 'Audience locations') +
       slider('fit', 'Min brand-fit score', 0, 95, 5, function (v) { return v + '+'; }) + slider('maxCost', 'Max cost per post', 0, Math.ceil(MAXC / 10000) * 10000, 10000, function (v) { return '≤ ' + F.inr(v); }) + slider('auth', 'Min authenticity', 0, 95, 5, function (v) { return v + '+'; }) + slider('er', 'Min engagement rate', 0, 8, .5, function (v) { return v + '%+'; }) + '</aside>' +
@@ -90,6 +90,7 @@
       el.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openProfile(el.dataset.id); } };
       el.querySelector('input').onchange = function (e) { toggle(el.dataset.id, e.target.checked); el.classList.toggle('sel', e.target.checked); };
     });
+    G5.$$('input[type=range]', host).forEach(function (i) { var sm = i.closest('details') && i.closest('details').querySelector('summary'); if (sm) i.setAttribute('aria-label', sm.childNodes[0].textContent.trim()); });
     wireAI(shown);
     var ex = G5.$('#exp-sl'); if (ex) ex.onclick = exportShortlist;
     drawTray();

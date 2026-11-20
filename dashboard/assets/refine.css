@@ -403,3 +403,55 @@ details.more>summary:focus-visible{outline:2px solid var(--text);outline-offset:
 .tabs .tab-new{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px 14px;cursor:pointer;white-space:nowrap}
 .tabs .tab-new:hover{color:var(--text)}
 .tabs .tab-new:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+/* Campaign: add creators / posts */
+.pick-list{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto;border-radius:14px;background:var(--surface-2);padding:6px;margin-bottom:12px}
+.pick-row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;cursor:pointer}
+.pick-row:hover{background:var(--surface)}
+.pick-row input{width:18px;height:18px;flex:none}
+.pick-row .who{flex:1;min-width:0}
+.pick-row small{display:block;color:var(--muted)}
+.pick-fit{font-family:var(--serif);font-size:20px;line-height:1;text-align:center;flex:none}
+.pick-fit i{display:block;font-family:inherit;font-size:10.5px;color:var(--muted);font-style:normal;margin-top:2px}
+.g-4{display:grid;grid-template-columns:repeat(4,1fr)}
+.g-2{display:grid;grid-template-columns:repeat(2,1fr)}
+@media(max-width:640px){.g-4{grid-template-columns:repeat(2,1fr)}.g-2{grid-template-columns:1fr}}
+
+/* Slow data: first pull of a new dashboard */
+.fch{max-width:860px;margin:8px auto 0;display:flex;flex-direction:column;gap:22px}
+.fch-card{background:var(--surface);border-radius:22px;padding:28px;box-shadow:var(--lift)}
+.fch-k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fch-card h2{font-family:var(--serif);font-weight:400;font-size:clamp(26px,4vw,34px);margin:6px 0 10px;letter-spacing:-.01em}
+.fch-s{margin:0 0 20px;color:var(--muted);max-width:62ch}
+.fch-s.slow{color:var(--text);background:var(--surface-2);border-radius:14px;padding:12px 16px}
+.fch-rows{display:flex;flex-direction:column;gap:14px}
+.fch-row{display:grid;grid-template-columns:minmax(120px,200px) 1fr minmax(120px,260px);gap:6px 16px;align-items:center}
+.fch-n{display:flex;align-items:center;gap:8px;min-width:0}.fch-n i{width:10px;height:10px;border-radius:50%;flex:none}
+.fch-t{font-size:13px;color:var(--muted)}
+.fch-bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.fch-bar span{display:block;height:100%;border-radius:99px;background:var(--text);transition:width .5s var(--ease)}
+.fch-foot{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.fch-act{display:flex;gap:8px;flex-wrap:wrap}
+.fch-skl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fch-skl .wide{grid-column:1/-1}
+.skl{border-radius:18px;background:linear-gradient(100deg,var(--surface) 30%,var(--surface-2) 50%,var(--surface) 70%);background-size:300% 100%;animation:skl 1.6s linear infinite}
+@keyframes skl{from{background-position:100% 0}to{background-position:0 0}}
+.fch-banner{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface-2);border-radius:14px;padding:12px 16px;margin-bottom:16px}
+@media(max-width:700px){.fch-row{grid-template-columns:1fr}.fch-skl{grid-template-columns:1fr}.fch-card{padding:20px}}
+@media (prefers-reduced-motion:reduce){.skl{animation:none}.fch-bar span{transition:none}}
+
+/* ---- Whole-tool UI pass: contrast, targets, focus, motion ---- */
+:root[data-theme="light"]{--muted:#5E5849;--dim:#665F50;--warn:#8F5A06}
+:root[data-theme="dark"]{--dim:#9A968C}
+.rail .foot a{color:var(--muted)}
+.rail .foot a:hover{color:var(--text)}
+.soon{font-size:10.5px;color:var(--text)}
+.info{position:relative}
+.info::after{content:"";position:absolute;inset:-6px}
+.filters>div>b{color:var(--text)}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--text);outline-offset:2px}
+:where(button,.btn):active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+details.more>summary:focus-visible,.info:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+button[data-rn],button[data-rm]{min-width:28px;min-height:28px;display:inline-grid;place-items:center;border-radius:8px}
+:root[data-theme="light"]{--pos:#237A4B;--ig:#7A2FC0}

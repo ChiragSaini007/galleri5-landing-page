@@ -97,6 +97,43 @@
   G.more = function (title, html, sub) { return '<details class="more"><summary><span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></summary><div class="more-body">' + html + '</div></details>'; };
 
   /* ---------- list pages ---------- */
+
+  /* ---------- Slow data: a first pull that takes a while, shown honestly ----------
+     G.fetching(host, { title, kicker, platform, sources: [{ name, color }], onReady(partial) })
+     Phase 1 collects normally, phase 2 says it is slower than usual and offers choices. */
+  G.fetching = function (host, o) {
+    var t0 = Date.now(), TOTAL = o.total || 24, SLOW = o.slowAfter || 7, tm = null, ended = false, notified = false;
+    var src = (o.sources || []).slice(0, 5), P = o.platform === 'yt' ? 'YouTube' : 'Instagram';
+    function prog(i, s) {
+      var last = i === src.length - 1, st = i * 1.6;
+      if (!last) return Math.max(0, Math.min(1, (s - st) / (6 + i * 1.5)));
+      if (s < SLOW) return Math.min(.38, Math.max(0, (s - st) / (SLOW - st)) * .38);
+      if (s < SLOW + 4) return .38;
+      return Math.min(1, .38 + .62 * ((s - SLOW - 4) / (TOTAL - SLOW - 4)));
+    }
+    function mm(s) { return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+    function paint() {
+      var s = (Date.now() - t0) / 1000, slow = s >= SLOW, rows = src.map(function (x, i) {
+        var p = prog(i, s), pct = Math.round(p * 100), txt = p >= 1 ? 'Done' : (i === src.length - 1 && slow && p < .5) ? 'Waiting for ' + P + ' to allow more requests' : p > 0 ? 'Reading posts and comments' : 'Queued';
+        return '<div class="fch-row"><div class="fch-n"><i style="background:' + (x.color || 'var(--muted)') + '"></i><b>' + G.esc(x.name) + '</b></div><div class="fch-t">' + txt + '</div><div class="fch-bar" role="progressbar" aria-label="' + G.esc(x.name) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div></div>';
+      }).join('');
+      host.innerHTML = '<div class="fch"><div class="fch-card"><div class="fch-k">' + G.esc(o.kicker || 'Getting your data') + '</div><h2>' + G.esc(o.title || 'Collecting data') + '</h2>' +
+        '<p class="fch-s' + (slow ? ' slow' : '') + '" role="status" aria-live="polite">' + (slow ? '<b>This is taking longer than usual.</b> ' + P + ' limits how fast we can read public posts, so the first pull of a new dashboard can take a few minutes. Nothing is wrong with your setup.' : 'Collecting your rivals’ latest posts, comments and creators. This usually takes under a minute.') + '</p>' +
+        '<div class="fch-rows">' + rows + '</div>' +
+        '<div class="fch-foot"><span class="muted">Started ' + mm(Math.floor(s)) + ' ago</span>' + (slow ? '<div class="fch-act"><button class="btn primary" data-fch="partial">Show what we have so far</button><button class="btn" data-fch="notify" aria-pressed="' + notified + '">' + (notified ? '✓ We will notify you' : 'Notify me when it’s ready') + '</button></div>' : '') + '</div></div>' +
+        '<div class="fch-skl" aria-hidden="true"><div class="skl" style="height:110px"></div><div class="skl" style="height:110px"></div><div class="skl" style="height:110px"></div><div class="skl wide" style="height:200px"></div></div></div>';
+      if (s >= TOTAL) finish(false);
+    }
+    function finish(partial) { if (ended) return; ended = true; clearInterval(tm); host.removeEventListener('click', onClick); o.onReady && o.onReady(partial); }
+    function onClick(e) {
+      var b = e.target.closest && e.target.closest('[data-fch]'); if (!b) return;
+      if (b.dataset.fch === 'partial') finish(true);
+      else if (b.dataset.fch === 'notify') { notified = true; G.toast('Okay. We will notify you as soon as this dashboard is ready.'); paint(); }
+    }
+    host.addEventListener('click', onClick);
+    paint(); tm = setInterval(function () { if (!document.body.contains(host)) { clearInterval(tm); return; } paint(); }, 500);
+  };
+
   G.status = function (html) { return '<p class="status">' + html + '</p>'; };
   /* o: { title, flag: {text, cls}, say (html), meta: [text], bar: {pct, color}, attrs } */
   G.scard = function (o) {

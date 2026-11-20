@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/creator-ai.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -130,6 +130,22 @@
     var c = D.competitors.filter(function (x) { return x.id === id; })[0];
     if (!c) { location.hash = ''; return; }
     if (c.platforms.indexOf(G5.state.platform) < 0) { G5.toast('This dashboard tracks ' + G5.platName(c.platforms[0]) + ' — switched'); G5.set({ platform: c.platforms[0] }); return; }
+    /* first pull of a new dashboard (or #d=…&slow=1 to preview it): data takes a while to arrive */
+    var fkey = 'g5fetch:' + c.id, seen = ''; try { seen = sessionStorage.getItem(fkey) || ''; } catch (e) {}
+    var wantSlow = !seen && (G5.qs().slow || (c.custom && c.created && Date.now() - new Date(c.created).getTime() < 3 * 60e3));
+    if (wantSlow) {
+      G5.fetching(host, { title: c.name, kicker: 'Getting your competitor data', platform: c.platforms[0], sources: c.brands.filter(function (b) { return b.you; }).concat(c.brands.filter(function (b) { return !b.you; })), onReady: function (partial) {
+        try { sessionStorage.setItem(fkey, partial ? 'partial' : 'done'); } catch (e) {}
+        var q = G5.qs(); if (q.slow) history.replaceState(null, '', location.pathname + '#d=' + c.id);
+        renderDetail(host, id); G5.wire(host);
+        if (partial) {
+          var late = c.brands.filter(function (b) { return !b.you; }).slice(-1)[0];
+          host.insertAdjacentHTML('afterbegin', '<div class="fch-banner" role="status"><div><b>Showing partial data.</b> We are still collecting ' + esc(late ? late.name : 'one rival') + '. Select Check again to load it once it is done.</div><button class="btn sm" id="fch-again">Check again</button></div>');
+          G5.$('#fch-again').onclick = function () { try { sessionStorage.setItem(fkey, 'done'); } catch (e) {} G5.toast('All rivals are loaded now'); renderDetail(host, id); G5.wire(host); };
+        } else G5.toast('Your competitor data is ready');
+      } });
+      return;
+    }
     var tabs = [['overview', 'Overview', 'home'], ['creators', 'Rival creators', 'users'], ['content', 'Content', 'eye'], ['campaigns', 'Campaign teardown', 'flag'], ['sentiment', 'Sentiment', 'chart'], ['gaps', 'Gaps & opportunities', 'spark'], ['settings', 'Settings', 'settings']];
     host.innerHTML = '<div class="crumbs"><a href="competitors.html" style="text-decoration:underline">Competitor Insights</a> › ' + esc(c.name) + '</div>' +
       '<div class="page-head" style="margin-top:8px"><div><h1>' + esc(c.name) + '</h1><p>' + F.d(c.start) + ' – ' + F.dy(c.end) + ' · ' + c.platforms.map(function (p) { return G5.platPill(p); }).join(' ') + ' · ' + statusPill(c) + '</p><div class="tags" style="margin-top:10px">' + c.brands.map(function (b) { return '<span class="tag"><i style="width:8px;height:8px;border-radius:50%;background:' + b.color + ';display:inline-block"></i>' + esc(b.name) + (b.you ? ' (you)' : '') + '</span>'; }).join('') + '</div></div>' +
