@@ -132,7 +132,7 @@
       return { html: '<p>Across ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews, ' + esc(D.brand.name) + ' appears in <b>' + G.llm.kpis('all', R).share.toFixed(1) + '%</b> of tracked category answers. ' + (bad.length ? '<b>' + bad.length + ' inaccurate claim' + (bad.length > 1 ? 's' : '') + '</b> need correcting: ' + bad.slice(0, 2).map(function (x) { return esc(x.e.name) + ' — ' + esc(x.c.claim); }).join('; ') + '.' : 'No inaccurate claims found.') + '</p>' + tbl(cols, rows), csv: csvPack(cols, rows) };
     } }
   };
-  G.campPacing = function (c) { var t = c.goalType === 'eng' ? c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0) : c.goalType === 'orders' ? c.links.orders : c.posts.reduce(function (s, p) { return s + p.views; }, 0); return t / (c.goalViews || 1); };
+  G.campPacing = function (c) { if (c.hasTarget === false || !c.goalViews) return null; var t = c.goalType === 'eng' ? c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0) : c.goalType === 'orders' ? c.links.orders : c.posts.reduce(function (s, p) { return s + p.views; }, 0); return t / (c.goalViews || 1); };
   G.campViews = function (c) { return c.posts.reduce(function (s, p) { return p.platform === G.state.platform ? s + p.views : s; }, 0); };
 
   var TEMPLATES = {

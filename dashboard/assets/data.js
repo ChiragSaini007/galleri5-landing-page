@@ -185,7 +185,7 @@
     cr.forEach(function (x) { x.cpv = x.cost ? +(x.cost / x.views).toFixed(2) : 0; x.roi = x.cost ? +(x.views * 0.22 / x.cost).toFixed(1) : 0; });
     posts.sort(function (a, b) { return b.views - a.views; });
     var totalViews = posts.reduce(function (s, p) { return s + p.views; }, 0);
-    var goal = o.goalViews || Math.round(totalViews / ((o.pacing || 1.05) * rnd2(r, .97, 1.03)) / 10000) * 10000;
+    var goal = o.goalViews || (honest ? 0 : Math.round(totalViews / ((o.pacing || 1.05) * rnd2(r, .97, 1.03)) / 10000) * 10000);
     var elapsed = Math.max(0, Math.min(1, (today - start) / (end - start)));
     var daily = []; var k = 0; var wts = [];
     if (honest) { /* daily series is the real post dates, nothing after today */
@@ -200,7 +200,7 @@
     return {
       id: o.id || ('cmp_' + seed.toString(36)), name: name, status: o.status || 'active', platforms: plats,
       start: start, end: end, hashtags: o.hashtags || ['#' + name.toLowerCase().replace(/[^a-z0-9]+/g, '')], handles: o.handles || ['@lumera.beauty'],
-      budget: budget, hasBudget: honest ? !!o.budget : true, honest: honest, goalType: o.goal || 'views', goalViews: goal, creators: cr, posts: posts, daily: daily, elapsed: elapsed, brand: o.brand || 'Lumera',
+      budget: budget, hasBudget: honest ? !!o.budget : true, honest: honest, goalType: o.goal || 'views', goalViews: goal, hasTarget: honest ? !!o.goalViews : true, creators: cr, posts: posts, daily: daily, elapsed: elapsed, brand: o.brand || 'Lumera',
       sentiment: { pos: ri2(r, 64, 82), neu: ri2(r, 10, 20), neg: ri2(r, 3, 12) },
       links: { clicks: Math.round(totalViews * rnd2(r, .0055, .011)), atc: Math.round(totalViews * rnd2(r, .0009, .0021)), orders: Math.round(totalViews * rnd2(r, .00022, .0006)) },
       audience: { female: ri2(r, 62, 84), age: { '18-24': ri2(r, 30, 46), '25-34': ri2(r, 30, 42), '35-44': ri2(r, 8, 16), '45+': ri2(r, 3, 8) }, cities: shuffle(cities, r).slice(0, 5).map(function (x, i) { return { city: x, pct: Math.round(28 / (i + 1.3)) }; }) },

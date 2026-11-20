@@ -39,7 +39,7 @@
     if (!st.tags.length) e.tags = 'Add at least one hashtag';
     if (!st.plats.length) e.plat = 'Select a platform';
     if (!g) e.goal = 'Choose a goal';
-    else if (!(+st.target >= g.min)) e.target = 'Set a target of at least ' + F.full(g.min) + ' ' + g.unit;
+    else if (st.target !== '' && st.target != null && !(+st.target >= g.min)) e.target = 'A target must be at least ' + F.full(g.min) + ' ' + g.unit + ', or leave it empty';
     if (st.budget !== '' && st.budget != null && !(+st.budget >= 0)) e.budget = 'Enter a budget of zero or more, or leave it empty';
     if (!st.start || !st.end) e.dates = 'Set a start and end date';
     else if (st.end < st.start) e.dates = 'The end date must not be before the start date';
@@ -47,7 +47,7 @@
   }
   function defOf(st, id, status) {
     var sd = parseD(st.start), ed = parseD(st.end);
-    return { id: id, name: st.name.trim(), hashtags: st.tags.slice(), handles: st.handles.slice(), platforms: st.plats.slice(), goalViews: Math.round(+st.target), goal: st.goal, budget: st.budget === '' ? 0 : Math.round(+st.budget), honest: true,
+    return { id: id, name: st.name.trim(), hashtags: st.tags.slice(), handles: st.handles.slice(), platforms: st.plats.slice(), goalViews: (st.target === '' || st.target == null) ? 0 : Math.round(+st.target), goal: st.goal, budget: st.budget === '' ? 0 : Math.round(+st.budget), honest: true,
       startAgo: Math.round((D.today - sd) / 864e5), len: Math.max(3, Math.round((ed - sd) / 864e5)), status: status || 'active' };
   }
   function mk(d) { /* rebuild a campaign from its stored definition */
@@ -82,7 +82,7 @@
     goal: function (st) {
       var g = GOALS[st.goal];
       return '<div class="field"><label>Goal *</label><div class="tags" role="group" aria-label="Goal">' + Object.keys(GOALS).map(function (k) { return '<button type="button" class="tag ' + (st.goal === k ? 'on' : '') + '" data-goal="' + k + '" aria-pressed="' + (st.goal === k) + '">' + GOALS[k].label + '</button>'; }).join('') + '</div><div class="hint">' + esc(g.info) + '</div>' + eh(st, 'goal') + '</div>' +
-        '<div class="field"><label for="tv">Target (' + g.unit + ') *</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tv" type="number" min="' + g.min + '" step="' + g.min + '" placeholder="e.g. ' + g.chips[2][1] + '" value="' + (st.target || '') + '" style="max-width:200px">' + g.chips.map(function (x) { return '<button type="button" class="tag ' + (+st.target === x[1] ? 'on' : '') + '" data-tv="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div>' + eh(st, 'target') + '<div class="hint">Total ' + g.unit + ' you want this campaign to deliver. Pace is judged against the share of the campaign that has passed.</div></div>';
+        '<div class="field"><label for="tv">Target (' + g.unit + '), optional</label><div class="hint" style="margin-top:-2px">No target, or prefer not to share it? Leave it empty. We will track delivery, and you can add a target later in Settings.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tv" type="number" min="' + g.min + '" step="' + g.min + '" placeholder="e.g. ' + g.chips[2][1] + '" value="' + (st.target || '') + '" style="max-width:200px">' + g.chips.map(function (x) { return '<button type="button" class="tag ' + (+st.target === x[1] ? 'on' : '') + '" data-tv="' + x[1] + '">' + x[0] + '</button>'; }).join('') + '</div>' + eh(st, 'target') + '<div class="hint">Total ' + g.unit + ' you want this campaign to deliver. Pace is judged against the share of the campaign that has passed.</div></div>';
     },
     budget: function (st) { return '<div class="field"><label for="bd">Creator budget (₹), optional</label><input id="bd" type="number" min="0" step="1000" placeholder="e.g. 250000" value="' + (st.budget === '' || st.budget == null ? '' : st.budget) + '" style="max-width:200px">' + eh(st, 'budget') + '<div class="hint">Needed for spend, cost per view and return. Without it those show “–” instead of estimates.</div></div>'; },
     plat: function (st) { return '<div class="field"><label>Platform *</label><div class="tags" role="group" aria-label="Platform">' + [['ig', 'Instagram'], ['yt', 'YouTube']].map(function (p) { return '<button type="button" class="tag ' + (st.plats[0] === p[0] ? 'on' : '') + '" data-p="' + p[0] + '" aria-pressed="' + (st.plats[0] === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>' + eh(st, 'plat') + '<div class="hint">One platform per campaign. Run a second campaign for the other platform.</div></div>'; },
@@ -122,10 +122,11 @@
     var tot0 = c.posts.reduce(function (s, p) { return s + p.views; }, 0), tot = tot0 || 1;
     var allEng = c.posts.reduce(function (s, p) { return s + p.likes + p.comments + p.shares; }, 0);
     var gt = c.goalType || 'views', gtot = gt === 'eng' ? allEng : gt === 'orders' ? c.links.orders : tot0;
-    var pacing = gtot / c.goalViews, es = elShare(c);
-    var pace = c.honest ? (es > 0 && c.posts.length ? pacing / es : null) : pacing; /* delivered vs the share of time passed */
+    var hasT = c.hasTarget !== false && c.goalViews > 0;
+    var pacing = hasT ? gtot / c.goalViews : null, es = elShare(c);
+    var pace = !hasT ? null : c.honest ? (es > 0 && c.posts.length ? pacing / es : null) : pacing; /* delivered vs the share of time passed */
     var share = c.posts.length ? views / tot : 1;
-    return { gval: gtot * share, gratio: tot0 ? gtot / tot0 : 1, pace: pace, behind: pace != null && pace < .85, posts: posts, views: views, eng: eng, likes: likes, comments: com, shares: sh, er: views ? eng / views * 100 : 0, cr: cr, spend: spend, cpv: spend / Math.max(views, 1), pacing: pacing, share: share, pl: pl, goal: c.goalViews * share };
+    return { gval: gtot * share, gratio: tot0 ? gtot / tot0 : 1, pace: pace, noTarget: !hasT, behind: hasT && pace != null && pace < .85, posts: posts, views: views, eng: eng, likes: likes, comments: com, shares: sh, er: views ? eng / views * 100 : 0, cr: cr, spend: spend, cpv: spend / Math.max(views, 1), pacing: pacing, share: share, pl: pl, goal: c.goalViews * share };
   }
   var daysLeft = function (c) { return Math.round((c.end - D.today) / 864e5); };
   var statusPill = function (c) { return c.status === 'completed' ? '<span class="pill">Completed</span>' : '<span class="pill pos">Active</span>'; };
@@ -142,11 +143,11 @@
     var say = G5.insights.campaigns(P).say;
     var ordered = rows.slice().sort(function (a, z) { return (cm(z).behind ? 1 : 0) - (cm(a).behind ? 1 : 0) || +z.start - +a.start; });
     var cards = ordered.length ? G5.scards(ordered.map(function (c) {
-      var m = cm(c), p = Math.round(m.pacing * 100), done = c.status === 'completed', wait = waiting(c) || (c.honest && D.today < c.start), left = daysLeft(c);
+      var m = cm(c), p = m.noTarget ? null : Math.round(m.pacing * 100), nt = m.noTarget, done = c.status === 'completed', wait = waiting(c) || (c.honest && D.today < c.start), left = daysLeft(c);
       return { attrs: 'data-id="' + c.id + '"', attn: !done && m.behind, title: esc(c.name),
-        flag: done ? { text: 'Completed' } : wait ? { text: 'Starting' } : m.behind ? { text: 'Needs attention', cls: 'warn' } : { text: 'On track', cls: 'good' },
-        say: wait ? 'Waiting for the first data.' : done ? 'Finished at <b>' + p + '%</b> of its goal with <b>' + F.n(m.views) + '</b> views.' : m.behind ? '<b>' + p + '%</b> of its goal' + (left >= 0 ? ' with ' + left + ' days left' : '') + '. Add creators or boost the top posts.' : '<b>' + p + '%</b> of its goal' + (left >= 0 ? ', ' + left + ' days left' : '') + '. Nothing to do.',
-        bar: wait ? null : { pct: p, color: m.behind ? 'var(--warn)' : 'var(--text)' }, spark: wait ? null : c.daily.slice(0, Math.max(3, Math.min(c.daily.length, Math.round((D.today - c.start) / 864e5) + 1))), sparkColor: m.behind ? 'var(--warn)' : G5.color(P),
+        flag: done ? { text: 'Completed' } : wait ? { text: 'Starting' } : nt ? { text: 'No target' } : m.behind ? { text: 'Needs attention', cls: 'warn' } : { text: 'On track', cls: 'good' },
+        say: wait ? 'Waiting for the first data.' : nt ? (done ? 'Finished with <b>' + F.n(m.views) + '</b> views.' : '<b>' + F.n(m.views) + '</b> views so far from ' + m.cr.length + ' creators. Add a target to see if it is on track.') : done ? 'Finished at <b>' + p + '%</b> of its goal with <b>' + F.n(m.views) + '</b> views.' : m.behind ? '<b>' + p + '%</b> of its goal' + (left >= 0 ? ' with ' + left + ' days left' : '') + '. Add creators or boost the top posts.' : '<b>' + p + '%</b> of its goal' + (left >= 0 ? ', ' + left + ' days left' : '') + '. Nothing to do.',
+        bar: wait || nt ? null : { pct: p, color: m.behind ? 'var(--warn)' : 'var(--text)' }, spark: wait ? null : c.daily.slice(0, Math.max(3, Math.min(c.daily.length, Math.round((D.today - c.start) / 864e5) + 1))), sparkColor: m.behind ? 'var(--warn)' : G5.color(P),
         meta: [c.platforms.map(function (x) { return G5.platName(x); }).join(' + '), F.n(m.views) + ' views'] };
     })) : '<div class="empty"><b>' + (listTab === 'active' ? 'No campaigns yet' : 'Nothing completed yet') + '</b>' + (listTab === 'active' ? 'Create a campaign to start tracking.' : '') + '</div>';
     host.innerHTML = G5.head({ title: 'Campaigns', actions: '<button class="btn primary" id="new">' + G5.ico('plus') + 'New campaign</button>' }) + G5.status(say) +
@@ -231,27 +232,46 @@
   }
   function goalKpis(c, M) {
     var l = c.links, nb = 'add a budget in Settings', K = {
-      views: G5.kpi({ label: 'Views', value: F.n(M.views), note: c.goalType === 'views' || !c.goalType ? 'goal ' + F.n(M.goal) : 'tracked posts' }),
-      eng: G5.kpi({ label: 'Engagements', value: F.n(M.eng), note: F.n(M.likes) + ' likes · ' + F.n(M.shares) + ' shares' + (c.goalType === 'eng' ? ' · goal ' + F.n(M.goal) : '') }),
+      views: G5.kpi({ label: 'Views', value: F.n(M.views), note: !M.noTarget && (c.goalType === 'views' || !c.goalType) ? 'goal ' + F.n(M.goal) : 'tracked posts' }),
+      eng: G5.kpi({ label: 'Engagements', value: F.n(M.eng), note: F.n(M.likes) + ' likes · ' + F.n(M.shares) + ' shares' + (!M.noTarget && c.goalType === 'eng' ? ' · goal ' + F.n(M.goal) : '') }),
       er: G5.kpi({ label: 'Engagement rate', value: F.pct(M.er, 2), note: 'on views' }),
       cp: G5.kpi({ label: 'Creators / posts', value: M.cr.length + ' / ' + M.posts.length, note: 'live content' }),
       sp: G5.kpi({ label: 'Spend', value: c.hasBudget ? F.inr(M.spend) : '–', note: c.hasBudget ? 'of ' + F.inr(c.budget) + ' budget' : nb }),
       cpv: G5.kpi({ label: 'Cost per view', value: c.hasBudget ? '₹' + M.cpv.toFixed(2) : '–', alert: c.hasBudget ? 'cpv' : undefined, note: c.hasBudget ? 'blended' : nb }),
       clk: G5.kpi({ label: 'Link clicks', value: F.n(l.clicks), note: 'CTR ' + F.pct(l.clicks / Math.max(M.views, 1) * 100, 2) }),
-      ord: G5.kpi({ label: 'Orders', value: F.n(l.orders * M.share), note: 'goal ' + F.n(M.goal) }),
+      ord: G5.kpi({ label: 'Orders', value: F.n(l.orders * M.share), note: M.noTarget ? 'from creator links' : 'goal ' + F.n(M.goal) }),
       cpo: G5.kpi({ label: 'Cost per order', value: c.hasBudget ? F.inr(M.spend / Math.max(l.orders * M.share, 1)) : '–', note: c.hasBudget ? 'creator spend ÷ orders' : nb })
     };
     var order = c.goalType === 'eng' ? ['eng', 'er', 'views', 'cp', 'sp', 'cpv'] : c.goalType === 'orders' ? ['ord', 'clk', 'views', 'er', 'sp', 'cpo'] : ['views', 'eng', 'er', 'cp', 'sp', 'cpv'];
-    return order.map(function (k, i) { return i === 0 ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
+    return order.map(function (k, i) { return i === 0 && !M.noTarget ? K[k].replace('<div class="kpi">', '<div class="kpi goal">').replace('</span>', '</span><span class="gtag">Goal</span>') : K[k]; }).join('');
   }
   function campaignHero(c, M) {
     var pct = Math.round(M.pacing * 100), dl = daysLeft(c), done = c.status === 'completed';
     var best = M.cr.slice().sort(function (a, z) { return c.hasBudget ? z.roi - a.roi : z.er - a.er; })[0], nm = best ? esc(D.cById[best.id].name) : '';
+    if (M.noTarget) return { eyebrow: 'Campaign', headline: esc(c.name) + ' has delivered <em>' + F.n(M.views) + '</em> views so far.', because: (best ? '<b>' + nm + '</b> is your best performer' + (c.hasBudget ? ' at ' + best.roi.toFixed(1) + '× return' : ' on engagement') + '. ' : '') + 'No target is set, so we show delivery only. Add one to see whether it is on track.', actions: [{ label: 'See creators', attrs: 'data-tab="creators"', primary: true }, { label: 'Add a target', attrs: 'data-tab="settings"' }, { label: 'Ask Miro', attrs: 'data-merlin="How is ' + esc(c.name) + ' doing?"' }], keepChart: true };
     var h = done ? esc(c.name) + ' finished at <em>' + pct + '%</em> of its goal.' : M.behind ? esc(c.name) + ' is <em>behind plan</em>: ' + pct + '% of its goal' + (dl >= 0 ? ' with ' + dl + ' days left.' : '.') : esc(c.name) + ' is <em>on track</em>: ' + pct + '% of its goal' + (dl >= 0 ? ', ' + dl + ' days left.' : '.');
     var why = M.behind && !done ? 'Add two creators with the lowest cost per view to close most of the gap.' : best ? '<b>' + nm + '</b> is your best performer' + (c.hasBudget ? ' at ' + best.roi.toFixed(1) + '× return.' : ' on engagement.') : 'Keep going.';
     return { eyebrow: 'Campaign', headline: h, because: why, actions: [{ label: M.behind && !done ? 'See creators' : 'See what worked', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How is ' + esc(c.name) + ' doing?"' }], keepChart: true };
   }
   function tOverview(b, c, M) { tOverviewRaw(b, c, M); if (!waiting(c)) G5.heroize(b, campaignHero(c, M)); }
+  /* a campaign without a target: delivery only, no pacing, no "behind plan" */
+  function overviewNoTarget(b, c, M) {
+    var daysEl = Math.max(0, Math.min(c.daily.length - 1, Math.round((D.today - c.start) / 864e5))), len = c.status === 'completed' ? c.daily.length : daysEl + 1, cum = 0, actual = [], lab = [];
+    for (var i = 0; i < len && i < c.daily.length; i++) { cum += c.daily[i] * M.share; actual.push(cum); lab.push(F.d(new Date(+c.start + i * 864e5))); }
+    b.innerHTML = '<div class="kpis">' + goalKpis(c, M) + '</div>' +
+      '<div class="grid g-21" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Delivery so far</h3><div class="sub">Cumulative views since the campaign started</div></div></div><div id="dv"></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Track against a target</h3></div><p class="muted" style="margin-bottom:14px">No target is set, so we show delivery only. Add one any time to see whether the campaign is on track.</p><button class="btn primary" id="addt" type="button">Add a target</button></div></div>' +
+      '<div class="grid g2" style="margin-top:16px"><div class="card"><div class="card-h"><div><h3>Views by format</h3><div class="sub">' + G5.platName(G5.state.platform) + '</div></div></div><div id="spl"></div></div><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><h3>Top content</h3></div><div id="top"></div></div></div>';
+    G5.chart.line('#dv', { series: [{ name: 'Delivered', color: 'var(--accent)', data: actual }], labels: lab, h: 250, stacked: false });
+    var fv = {}; M.posts.forEach(function (p) { fv[p.format] = (fv[p.format] || 0) + p.views; });
+    var pal = G5.state.platform === 'ig' ? ['#C77DFF', '#A25BE0', '#8546C4', '#6B38A0'] : ['#FF5A4D', '#E0443A', '#BA352D', '#8f2a24'];
+    G5.chart.donut('#spl', { items: Object.keys(fv).sort(function (a, z) { return fv[z] - fv[a]; }).map(function (k, i) { return { label: k, value: fv[k], color: pal[i % pal.length] }; }), center: { v: F.n(M.views), l: 'views' } });
+    G5.table('#top', [
+      { key: 'c', label: 'Creator', sort: false, render: function (p) { var x = D.cById[p.creator]; return '<div class="who">' + G5.avatar(x) + '<div><b>' + esc(x.name) + '</b><small>' + G5.platName(p.platform) + ' · ' + p.format + '</small></div></div>'; } },
+      { key: 'views', label: 'Views', r: true, render: function (p) { return F.n(p.views); } }, { key: 'er', label: 'ER', r: true, render: function (p) { return F.pct(p.er, 1); } }
+    ], M.posts.slice(0, 5), { sort: 'views' });
+    var at = G5.$('#addt'); if (at) at.onclick = function () { var t = document.querySelector('.tabs [data-d="settings"]'); if (t) t.click(); };
+  }
   function campLede(t, c, M, body) {
     var h = '', why = '';
     if (t === 'creators') {
@@ -272,6 +292,7 @@
   function tOverviewRaw(b, c, M) {
     var behind = M.behind, dl = daysLeft(c), G = gOf(c);
     if (waiting(c)) { b.innerHTML = waitCard(c); return; }
+    if (M.noTarget) { overviewNoTarget(b, c, M); return; }
     var daysEl = Math.max(0, Math.min(c.daily.length - 1, Math.round((D.today - c.start) / 864e5)));
     var scale = M.share * M.gratio, cum = 0, actual = [], plan = [], lab = [];
     var plats = M.pl;
@@ -365,7 +386,7 @@
       G5.$('#s-del').onclick = del;
       return;
     }
-    var st = setSt[c.id] = setSt[c.id] || { name: c.name, handles: c.handles.slice(), tags: c.hashtags.slice(), plats: c.platforms.slice(), goal: c.goalType, target: c.goalViews, budget: c.budgetIn || '', start: isoD(c.start), end: isoD(c.end), err: {} };
+    var st = setSt[c.id] = setSt[c.id] || { name: c.name, handles: c.handles.slice(), tags: c.hashtags.slice(), plats: c.platforms.slice(), goal: c.goalType, target: c.goalViews || '', budget: c.budgetIn || '', start: isoD(c.start), end: isoD(c.end), err: {} };
     var draw = function () {
       b.innerHTML = '<div class="grid g2"><div class="card"><div class="card-h"><h3>Campaign</h3></div>' + fld.name(st) + fld.goal(st) + fld.budget(st) + '</div>' +
         '<div class="card"><div class="card-h"><h3>What is tracked</h3></div>' + fld.handles(st) + fld.tags(st) + fld.plat(st) + fld.dates(st) + '</div></div>' +
@@ -383,7 +404,7 @@
         if (!same(st.handles, c.handles)) changes.push('Handles changed from ' + c.handles.join(' ') + ' to ' + st.handles.join(' '));
         if (st.plats[0] !== c.platforms[0]) changes.push('Platform changed to ' + G5.platName(st.plats[0]));
         if (st.start !== isoD(c.start) || st.end !== isoD(c.end)) changes.push('Dates changed to ' + st.start + ' – ' + st.end);
-        if (st.goal !== c.goalType || Math.round(+st.target) !== c.goalViews) changes.push('Goal changed to ' + F.n(+st.target) + ' ' + GOALS[st.goal].unit);
+        if (st.goal !== c.goalType || Math.round(+st.target) !== c.goalViews) changes.push(st.target === '' ? 'Target removed' : 'Goal changed to ' + F.n(+st.target) + ' ' + GOALS[st.goal].unit);
         if ((st.budget === '' ? 0 : Math.round(+st.budget)) !== (c.budgetIn || 0)) changes.push('Budget changed to ' + (st.budget ? F.inr(+st.budget) : 'none'));
         if (!changes.length) { G5.toast('No changes to save'); return; }
         var apply = function () {
@@ -409,7 +430,7 @@
     _ovCamp.apply(this, arguments);
     try {
       var host = b.parentNode, go = function (t) { dtab = t; renderDetail(host, c.id); G5.wire(host); }, items = [], cr = M.cr.filter(function (x) { return D.cById[x.id]; });
-      if (waiting(c)) return;
+      if (waiting(c) || M.noTarget) return;
       var behind = M.behind, pc = Math.round(M.pacing * 100);
       items.push(behind ? { t: 'Get back on pace', why: 'Delivery is at <b>' + Math.round((M.pace || 0) * 100) + '%</b> of where it should be by now. Add creators or boost your top posts to reach the goal.', btn: { label: 'Find creators', href: 'creators.html' } }
         : { t: 'Hold your pace', why: 'Delivery is <b>' + pc + '%</b> of the goal' + (M.pace != null ? ', ' + Math.round(M.pace * 100) + '% of where it should be by now' : '') + '. Keep the posting schedule and review creators weekly.', btn: { label: 'See creators', fn: function () { go('creators'); } } });

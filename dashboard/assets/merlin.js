@@ -98,7 +98,7 @@
 
   function ansCampaigns(t) {
     var P = plat(), mine = D.campaigns.filter(function (c) { return c.platforms.indexOf(P) > -1; });
-    var rows = mine.filter(function (c) { return c.status === 'active'; }).map(function (c) { return { c: c, p: Math.round(G.campPacing(c) * 100) }; }).sort(function (a, z) { return a.p - z.p; });
+    var rows = mine.filter(function (c) { return c.status === 'active' && G.campPacing(c) != null; }).map(function (c) { return { c: c, p: Math.round(G.campPacing(c) * 100) }; }).sort(function (a, z) { return a.p - z.p; });
     if (has(t, /creator|roi|return|cost vs/)) {
       var m = {}; mine.forEach(function (c) { c.creators.forEach(function (x) { var o = m[x.id] = m[x.id] || { id: x.id, views: 0, cost: 0 }; o.views += x[P]; o.cost += x.cost * (x[P] / Math.max(x.views, 1)); }); });
       var list = Object.keys(m).map(function (k) { var o = m[k]; o.roi = o.views * 0.22 / Math.max(o.cost, 1); return o; }).filter(function (o) { return o.views > 0; }).sort(function (a, z) { return z.roi - a.roi; }).slice(0, 5);
@@ -178,7 +178,7 @@
     var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0], sov = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; });
     var you = sov.filter(function (r) { return r.brand.you; })[0];
     var td = G.trends.data(G.trends.current()), live = td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length;
-    var camp = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1 && G.campPacing(c) < .85; });
+    var camp = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1 && G.campPacing(c) != null && G.campPacing(c) < .85; });
     var rows = [
       ['Brand', 'Views ' + F.delta(b.v.delta) + ', net sentiment ' + F.pct(b.s.value, 0), 'index.html'],
       ['Competitors', 'You hold ' + F.pct(you.sov) + ' share of voice (rank #' + (sov.indexOf(you) + 1) + ' of ' + sov.length + ')', 'competitors.html'],
@@ -263,7 +263,7 @@
     var P = plat(), n = pn();
     try {
       if (pg === 'brand') { var b = { v: G.brandAgg('views'), s: G.brandAgg('sent') }; return ['Views on ' + n + ' are ' + F.delta(b.v.delta) + ' vs the previous period', 'Net sentiment is ' + F.pct(b.s.value, 0)]; }
-      if (pg === 'campaigns') { var mine = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1; }); var bh = mine.filter(function (c) { return G.campPacing(c) < .85; }); return [mine.length + ' active campaigns on ' + n, bh.length + ' behind plan']; }
+      if (pg === 'campaigns') { var mine = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1; }); var bh = mine.filter(function (c) { return G.campPacing(c) != null && G.campPacing(c) < .85; }); return [mine.length + ' active campaigns on ' + n, bh.length + ' behind plan']; }
       if (pg === 'competitors') { var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0]; var r = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; }); return ['Leader on ' + n + ': ' + r[0].brand.name + ' (' + F.pct(r[0].sov) + ')']; }
       if (pg === 'topics') { var t = D.topics.filter(function (x) { return x.platforms.indexOf(P) > -1; })[0]; return t ? ['“' + t.name + '” is your first tracked topic on ' + n] : []; }
       if (pg === 'trends') { var td = G.trends.data(G.trends.current()); return [td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length + ' emerging or accelerating trends in ' + td.dash.category]; }

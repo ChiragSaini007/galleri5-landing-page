@@ -173,7 +173,7 @@
 
   function campaignStats(c) {
     var spend = c.creators.reduce(function (s, x) { return s + x.cost; }, 0), views = c.posts.reduce(function (s, x) { return s + x.views; }, 0);
-    var delivered = G.campViews(c), pace = Math.round(G.campPacing(c) * 100);
+    var delivered = G.campViews(c), pace = G.campPacing(c) == null ? null : Math.round(G.campPacing(c) * 100);
     var tot = Math.max(1, (new Date(c.end) - new Date(c.start)) / 864e5), el = Math.max(1, Math.min(tot, (D.today - new Date(c.start)) / 864e5));
     return { spend: spend, views: views, delivered: delivered, pace: pace, cpv: views ? spend / views : 0, projected: c.status === 'active' ? views / el * tot : views };
   }
@@ -181,15 +181,15 @@
     var c = D.campaigns.filter(function (x) { return p.campaigns.indexOf(x.id) > -1; })[0];
     if (!c) {
       var act = D.campaigns.filter(function (x) { return x.status === 'active'; });
-      var bars = '<div class="vz-bars">' + act.map(function (x) { var s = campaignStats(x), behind = s.pace < 85; return '<div class="r"><span class="nm">' + esc(x.name) + '</span>' + meter(s.pace, behind ? 'warn' : '', s.pace + '%') + '</div>'; }).join('') + '</div>';
+      var bars = '<div class="vz-bars">' + act.map(function (x) { var s = campaignStats(x), behind = s.pace != null && s.pace < 85; return '<div class="r"><span class="nm">' + esc(x.name) + '</span>' + (s.pace == null ? '<span class="muted">No target set · ' + F.n(s.views) + ' views so far</span>' : meter(s.pace, behind ? 'warn' : '', s.pace + '%')) + '</div>'; }).join('') + '</div>';
       return { text: 'Here is how your <b>' + act.length + ' active campaigns</b> are pacing against their goals:', blocks: [vcap('Delivery vs goal', bars), block(miniTable(['Campaign', 'Spend', 'Views', 'Cost / view', 'Pacing'], act.map(function (x) { var s = campaignStats(x); return [esc(x.name), F.inr(s.spend), F.n(s.views), '₹' + s.cpv.toFixed(3), s.pace + '%']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights', suggest: ['Which campaign is behind plan?'] };
     }
     if (c.platforms.indexOf(plat()) < 0) G.state.platform = c.platforms[0];
-    var s = campaignStats(c), top = c.creators.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 3), behind = s.pace < 85;
-    var rows = [['Views delivered (' + G.platName(G.state.platform) + ')', F.n(s.delivered)], ['Views goal', F.n(c.goalViews)], ['Pacing', s.pace + '% of goal'], ['Creator spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(3)], ['Status', c.status]];
+    var s = campaignStats(c), top = c.creators.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 3), behind = s.pace != null && s.pace < 85, noT = s.pace == null;
+    var rows = [['Views delivered (' + G.platName(G.state.platform) + ')', F.n(s.delivered)]].concat(noT ? [] : [['Views goal', F.n(c.goalViews)], ['Pacing', s.pace + '% of goal']]).concat([['Creator spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(3)], ['Status', c.status]]);
     if (c.hasBudget) rows.splice(4, 0, ['Budget', F.inr(c.budget)]);
     if (c.links && c.links.orders) rows.push(['Orders from creator links', F.n(c.links.orders)]);
-    return { text: '<b>' + esc(c.name) + '</b> is ' + (behind ? '<b>behind plan</b>' : 'on track') + ', at <b>' + s.pace + '%</b> of its goal. Creators have cost <b>' + F.inr(s.spend) + '</b> so far.', blocks: [vcap('Delivery vs goal', meter(s.pace, behind ? 'warn' : '', s.pace + '%')), vstats([['Spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(2)], ['Creators', c.creators.length]]), block(miniTable(['', ''], rows)), block('<div class="lbl" style="margin-bottom:6px">Best creators by return</div>' + miniTable(['Creator', 'Views', 'Spend', 'Return'], top.map(function (x) { return [esc(D.cById[x.id].name), F.n(x.views), F.inr(x.cost), x.roi.toFixed(1) + '×']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights · ' + esc(c.name), suggest: ['Alert me if this campaign falls behind plan', 'Which creator should I rebook?'] };
+    return { text: noT ? '<b>' + esc(c.name) + '</b> has delivered <b>' + F.n(s.delivered) + '</b> views so far. No target is set, so I can’t say whether it is on track.' : '<b>' + esc(c.name) + '</b> is ' + (behind ? '<b>behind plan</b>' : 'on track') + ', at <b>' + s.pace + '%</b> of its goal. Creators have cost <b>' + F.inr(s.spend) + '</b> so far.', blocks: [noT ? '' : vcap('Delivery vs goal', meter(s.pace, behind ? 'warn' : '', s.pace + '%')), vstats([['Spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(2)], ['Creators', c.creators.length]]), block(miniTable(['', ''], rows)), block('<div class="lbl" style="margin-bottom:6px">Best creators by return</div>' + miniTable(['Creator', 'Views', 'Spend', 'Return'], top.map(function (x) { return [esc(D.cById[x.id].name), F.n(x.views), F.inr(x.cost), x.roi.toFixed(1) + '×']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights · ' + esc(c.name), suggest: [noT ? 'Which creator should I rebook?' : 'Alert me if this campaign falls behind plan', 'How do I compare with Auréa?'] };
   }
   function ansCreatorDetail(p) {
     var c = D.cById[p.creators[0]];

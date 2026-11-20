@@ -24,7 +24,7 @@
   I.campaigns = function (P) {
     P = P || plat();
     var mine = D.campaigns.filter(function (c) { return c.platforms.indexOf(P) > -1; }), act = mine.filter(function (c) { return c.status === 'active'; });
-    var behind = act.filter(function (c) { return G.campPacing(c) < .85; }).sort(function (a, z) { return G.campPacing(a) - G.campPacing(z); });
+    var behind = act.filter(function (c) { var p = G.campPacing(c); return p != null && p < .85; }).sort(function (a, z) { return G.campPacing(a) - G.campPacing(z); });
     var b0 = behind[0], pct = b0 ? Math.round(G.campPacing(b0) * 100) : 0;
     var say = !act.length ? 'No active campaigns on ' + pn(P) + ' yet.' : '<b>' + act.length + ' campaign' + (act.length > 1 ? 's' : '') + '</b> running on ' + pn(P) + '. ' + (b0 ? '<b>' + behind.length + (behind.length > 1 ? ' need' : ' needs') + ' attention</b>: ' + esc(b0.name) + ' is at ' + pct + '% of its goal.' : 'Every one is on track.');
     return { active: act, behind: behind, say: say, headline: b0 ? esc(b0.name) + ' is behind plan' : (act.length ? 'Every campaign is on track' : 'No active campaigns'), because: b0 ? 'It is at ' + pct + '% of its goal. Add creators or boost the top posts.' : '', q: b0 ? 'How is ' + b0.name + ' doing?' : 'Which campaign is behind plan?', href: 'campaigns.html', tone: b0 ? 'warn' : 'good' };
