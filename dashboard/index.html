@@ -151,7 +151,7 @@
       G5.kpi({ label: 'Branded search lift', value: (X.biz.lift >= 0 ? '+' : '') + X.biz.lift.toFixed(1) + '%', note: 'vs previous ' + G5.state.range + ' days' }) + '</div></div>' +
       '<div class="grid g-21 sect" style="margin-top:34px"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Performance by format</h3><div class="sub">What is working on your ' + pn + ' channel</div></div>' + csvBtn('cmp') + '</div><div id="cmp"></div></div>' +
       '<div class="card"><div class="card-h"><div><h3>Needs your attention</h3></div></div><div class="list">' + attention.slice(0, 4).map(function (a) { return '<div class="li"><div class="ic ' + a.ic + '">' + G5.ico(a.ic === 'critical' ? 'shield' : a.ic === 'warning' ? 'bolt' : 'flag') + '</div><div class="b"><div class="t">' + esc(a.t) + '</div><div class="s">' + esc(a.s) + '</div></div></div>'; }).join('') + '</div></div></div>';
-    var deeper = [['target', 'Campaigns', 'campaigns.html'], ['chart', 'Competitors', 'competitors.html'], ['ear', 'Topics', 'topics.html'], ['bolt', 'Trends', 'trends.html'], ['search', 'Creators', 'creators.html'], ['spark', 'LLM Insights', 'llm.html']];
+    var deeper = [['target', 'Campaigns', 'campaigns.html'], ['chart', 'Competitors', 'competitors.html'], ['ear', 'Topics', 'topics.html'], ['bolt', 'Trends', 'trends.html'], ['search', 'Creators', 'creators.html']];
     body.innerHTML = G5.hero(H) +
       G5.stage({ id: 'hero-trend', title: 'Your views, day by day', note: 'Solid is ' + G5.say.period() + ', dashed is ' + G5.say.prevPeriod(), annot: 'Best day: <b>' + esc(full[pk]) + '</b>, ' + F.n(cur[pk]) + ' views' }) +
       G5.signals(sig) +

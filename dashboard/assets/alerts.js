@@ -178,4 +178,6 @@
     b.innerHTML = '<div class="card flush"><div class="tbl-wrap"><table><thead><tr><th>Sent</th><th>Alert</th><th>Channel</th><th>To</th><th>Status</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + F.ago(r.t) + '</td><td class="wrap">' + esc(r.name) + '</td><td>' + chBadges(r.ch) + '</td><td class="wrap muted">' + esc(r.to) + '</td><td><span class="pill pos">' + esc(r.status) + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<p class="muted" style="margin-top:12px;font-size:12.5px">Demo workspace: delivery is simulated and logged here. Production delivery uses an email provider and approved WhatsApp Business templates.</p>';
   }
+  /* Alerts are coming soon: every entry point opens the preview instead of the builder */
+  A.builder = function () { G.soon('alerts'); };
 })(window.G5 = window.G5 || {});

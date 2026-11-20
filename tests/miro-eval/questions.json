@@ -102,7 +102,7 @@
  {
   "q": "Who is winning share of voice, and who is ahead in AI answers?",
   "reset": true,
-  "expect": "llm"
+  "expect": "rival"
  },
  {
   "q": "What changed this week across everything?",

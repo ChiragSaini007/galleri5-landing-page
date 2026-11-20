@@ -88,7 +88,7 @@
   }
   function empty(box) {
     var n = G.miroEngine ? G.miroEngine.noticed() : [], hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    var picks = [['What changed this week across everything?', 'spark'], ['Build a weekly exec report', 'file'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt'], ['How do AI assistants describe us?', 'chat']];
+    var picks = [['What changed this week across everything?', 'spark'], ['Build a weekly exec report', 'file'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt']];
     box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>' + greet + '.<br>What would you like to know?</h2><div id="mc-slot"></div>' +
       '<div class="mc-picks">' + picks.map(function (q) { return '<button data-q="' + esc(q[0]) + '"><i>' + G.ico(q[1]) + '</i>' + esc(q[0]) + '</button>'; }).join('') + '</div>' +
       (n.length ? '<div class="mc-lbl">Miro noticed</div><div class="mc-noticed">' + n.map(function (x) { return '<button class="' + (x.tone || '') + '" data-q="' + esc(x.q) + '"><i></i><em>' + esc(x.area) + '</em><b>' + x.t + '</b><span>' + (x.d || '') + '</span></button>'; }).join('') + '</div>' : '') + '</div>';

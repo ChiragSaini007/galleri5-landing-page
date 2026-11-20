@@ -124,7 +124,7 @@
 
   /* ---------- answerers ---------- */
   function ansHelp() {
-    var caps = [['chat', 'Answer questions', 'Why did sentiment dip? Which campaign is behind?'], ['swap', 'Compare', 'How do I compare with Auréa? Who leads AI answers?'], ['file', 'Build reports', 'Weekly exec report for YouTube, with share of voice'], ['chart', 'Draw charts', 'Chart my views by week'], ['bell', 'Set up alerts', 'Alert me if sentiment drops 5 points'], ['spark', 'Explain metrics', 'What is share of voice?']];
+    var caps = [['chat', 'Answer questions', 'Why did sentiment dip? Which campaign is behind?'], ['swap', 'Compare', 'How do I compare with Auréa? Who leads share of voice?'], ['file', 'Build reports', 'Weekly exec report for YouTube, with share of voice'], ['chart', 'Draw charts', 'Chart my views by week'], ['spark', 'Explain metrics', 'What is share of voice?']];
     return { text: 'I’m <b>Miro</b>. I read every dashboard and tell you what stands out. Here is what I can do:', blocks: [block('<div class="vz-caps">' + caps.map(function (c) { return '<div class="vz-cap2"><i>' + G.ico(c[0]) + '</i><b>' + c[1] + '</b><span>' + c[2] + '</span></div>'; }).join('') + '</div>'), block('<div class="muted" style="font-size:12.5px">I can’t change or delete anything, give budget advice, write captions, or answer outside your dashboards.</div>')],
       suggest: ['What changed this week across everything?', 'Build a weekly exec report', 'What is share of voice?', 'Chart my views by week'], src: 'Miro Chat' };
   }
@@ -157,13 +157,13 @@
     var P = plat(), R = G.state.range, cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0];
     var rows = G.compSov(cd), pick = function (n) { return rows.filter(function (r) { return r.brand.name === n; })[0]; };
     var names = ['Lumera'].concat(p.brands.filter(function (b) { return b !== 'Lumera'; }));
-    var data = names.map(function (n) { var r = pick(n); return r ? { n: n, r: r, ai: L.share('all', n, R), fol: r.brand[P] } : null; }).filter(Boolean);
+    var data = names.map(function (n) { var r = pick(n); return r ? { n: n, r: r, fol: r.brand[P] } : null; }).filter(Boolean);
     if (data.length < 2) return A.competitors(p.t);
     var you = data[0], other = data[1], ask = /engag/.test(p.t);
-    var tbl = miniTable(['Brand', 'Views', 'Share of voice', 'Followers', 'Share of AI answers'], data.map(function (x) { return [esc(x.n) + (x.n === 'Lumera' ? ' <span class="pill accent">you</span>' : ''), F.n(x.r.views), F.pct(x.r.sov), F.n(x.fol), x.ai.toFixed(1) + '%']; }));
+    var tbl = miniTable(['Brand', 'Views', 'Share of voice', 'Followers'], data.map(function (x) { return [esc(x.n) + (x.n === 'Lumera' ? ' <span class="pill accent">you</span>' : ''), F.n(x.r.views), F.pct(x.r.sov), F.n(x.fol)]; }));
     var bars = G.rank(rows.slice().sort(function (a, z) { return z.sov - a.sov; }).map(function (r) { return { name: r.brand.name, value: r.sov, label: F.pct(r.sov, 0), you: r.brand.name === 'Lumera', color: r.brand.name === 'Lumera' ? 'var(--accent)' : '' }; }));
     var ahead = you.r.sov >= other.r.sov, gap = Math.abs(you.r.sov - other.r.sov).toFixed(1);
-    return { text: ahead ? 'You are <b>ahead of ' + esc(other.n) + '</b> on ' + pn() + ' by ' + gap + ' points of attention.' : '<b>' + esc(other.n) + '</b> is ahead of you on ' + pn() + ' by <b>' + gap + ' points</b> of attention.' + (other.ai > you.ai ? ' They also show up more in AI answers (' + other.ai.toFixed(0) + '% vs your ' + you.ai.toFixed(0) + '%).' : ' You show up more in AI answers (' + you.ai.toFixed(0) + '% vs ' + other.ai.toFixed(0) + '%).') + (ask ? ' <span class="muted">Engagement rate per rival is in the Benchmark table on Competitor Insights.</span>' : ''), blocks: [vcap('Share of the attention on ' + pn(), bars), block(tbl)], actions: [go('competitors.html', 'Open Competitor Insights'), go('llm.html', 'Open LLM Insights')], cites: [{ label: 'Competitor Insights', href: 'competitors.html' }, { label: 'LLM Insights', href: 'llm.html' }], src: 'Competitor Insights + LLM Insights', suggest: ['Which rival is growing fastest?', 'Where are we behind rivals?'] };
+    return { text: ahead ? 'You are <b>ahead of ' + esc(other.n) + '</b> on ' + pn() + ' by ' + gap + ' points of attention.' : '<b>' + esc(other.n) + '</b> is ahead of you on ' + pn() + ' by <b>' + gap + ' points</b> of attention.' + (ask ? ' <span class="muted">Engagement rate per rival is in the Benchmark table on Competitor Insights.</span>' : ''), blocks: [vcap('Share of the attention on ' + pn(), bars), block(tbl)], actions: [go('competitors.html', 'Open Competitor Insights')], cites: [{ label: 'Competitor Insights', href: 'competitors.html' }], src: 'Competitor Insights', suggest: ['Which rival is growing fastest?', 'Where are we behind rivals?'] };
   }
 
   function campaignStats(c) {
@@ -208,6 +208,7 @@
   /* chart: views / engagement / sentiment / AI share, optionally by week */
   function ansChart(p) {
     var t = p.t, R = G.state.range, weekly = /week/.test(t), key = /sentiment/.test(t) ? 'sent' : /engag/.test(t) ? 'er' : /ai (answers|share)|share of ai|chatgpt|gemini|claude|perplexity/.test(t) ? 'ai' : 'views';
+    if (key === 'ai') return C.soonReply('LLM Insights', 'llm.html');
     var name = { views: 'Views', er: 'Engagement rate', sent: 'Net sentiment', ai: 'Share of AI answers' }[key], data, labels, fmt = key === 'views' ? F.n : function (v) { return v.toFixed(key === 'er' ? 2 : 0) + '%'; };
     if (key === 'ai') { data = L.shareSeries('all', 'Lumera').slice(-R); }
     else { data = series(key).slice(); }
@@ -234,20 +235,13 @@
   /* ---------- alerts from chat: parse metric + threshold, then hand to the setup form to confirm ---------- */
   var ALERT_MAP = [[/sentiment/, 'sent_drop'], [/claim|inaccura|wrong/, 'ai_claim'], [/\bai\b|chatgpt|gemini|claude|perplexity|ai overview/, 'ai_share'], [/share of voice|\bsov\b|rival.*(surge|gain)/, 'rival_sov'], [/trend/, 'trend_new'], [/pacing|behind plan|campaign/, 'pacing'], [/viral/, 'viral_post'], [/cost per view|cpv/, 'cpv'], [/disclos/, 'disclosure'], [/negative|crisis|spike/, 'neg_spike'], [/engagement/, 'eng_drop'], [/follower|subscriber/, 'sent_drop']];
   var LAST_PRESET = { rival: 'rival_sov', llm: 'ai_share', trends: 'trend_new', campaigns: 'pacing', campaign_detail: 'pacing', brand: 'sent_drop', creators: 'breakout', topics: 'topic_spike', creator_find: 'breakout' };
-  function ansAlertCreate(p, ctx) {
-    var pre = null; ALERT_MAP.forEach(function (m) { if (!pre && m[0].test(p.t)) pre = m[1]; });
-    if (!pre && ctx && ctx.last) pre = LAST_PRESET[ctx.last.intent];
-    if (!pre) pre = 'sent_drop';
-    var c = D.catById[pre], nm = p.t.match(/(\d+(?:\.\d+)?)\s*(points?|pts|%|percent|x|×|times)?/), val = nm ? +nm[1] : null;
-    var ch = /whatsapp/.test(p.t) ? 'WhatsApp' : /slack/.test(p.t) ? 'Slack' : /email|mail/.test(p.t) ? 'email' : null;
-    return { text: 'I’ll set up <b>' + esc(c.name) + '</b>: alert when <b>' + esc(c.metric.toLowerCase()) + ' ' + esc(c.cond) + ' ' + (val != null ? val : c.val) + ' ' + esc(c.unit) + '</b>' + (ch ? ', sent by ' + ch : '') + '. Nothing is saved until you confirm in the next step.' + (ch ? ' <span class="muted">Pick ' + ch + ' as the channel there.</span>' : ''), actions: [{ label: 'Review and save alert', fn: function () { G.alerts.builder({ preset: pre, prefillVal: val }); } }, go('alerts.html', 'Open Alerts')], cites: [{ label: 'Alerts', href: 'alerts.html' }], src: 'Alerts · catalogue', suggest: ['What needs attention right now?'] };
-  }
+  function ansAlertCreate() { return C.soonReply('Alerts', 'alerts.html'); }
 
   /* ---------- reports: parse a request into sections, scope, title, note, schedule ---------- */
-  var SEC_RE = [['summary', /summary|overview of/], ['kpis', /kpis?|headline|key numbers/], ['formats', /formats?|reels? vs|shorts? vs/], ['trend', /views (trend|over time)|trend line/], ['content', /top (content|posts)|best posts/], ['creators', /creators?/], ['campaigns', /campaigns?/], ['sov', /share of voice|\bsov\b/], ['rivals', /rival creators|paid vs organic/], ['topics', /topics?/], ['shortlist', /shortlist/], ['alerts', /alerts?|risks?/], ['recs', /recommend|next steps|actions/], ['ai_search', /\bai\b|chatgpt|gemini|claude|perplexity|ai overview/], ['trend_opps', /trend opportunit|opportunit/], ['trend_playbook', /playbook|hooks?/], ['trend_brand', /brand presence/]];
+  var SEC_RE = [['summary', /summary|overview of/], ['kpis', /kpis?|headline|key numbers/], ['formats', /formats?|reels? vs|shorts? vs/], ['trend', /views (trend|over time)|trend line/], ['content', /top (content|posts)|best posts/], ['creators', /creators?/], ['campaigns', /campaigns?/], ['sov', /share of voice|\bsov\b/], ['rivals', /rival creators|paid vs organic/], ['topics', /topics?/], ['shortlist', /shortlist/], ['recs', /recommend|next steps|actions/], ['trend_opps', /trend opportunit|opportunit/], ['trend_playbook', /playbook|hooks?/], ['trend_brand', /brand presence/]];
   function secsIn(t) { var out = []; SEC_RE.forEach(function (s) { if (s[1].test(t)) out.push(s[0]); }); return out; }
   function pickTemplate(t, fallback) {
-    return /competitor|rival|teardown|share of voice/.test(t) ? 'competitor' : /campaign|wrap-?up/.test(t) ? 'campaign' : /\btrend/.test(t) ? 'trends' : /shortlist|creator/.test(t) ? 'creators' : /\bai\b|llm|chatgpt|gemini|claude|perplexity|ai overview/.test(t) ? 'llm' : /\btopic/.test(t) ? 'topic' : /exec|ceo|leadership|one-?pager|board/.test(t) ? 'exec' : /pulse|weekly|week/.test(t) ? 'pulse' : (fallback || 'exec');
+    return /competitor|rival|teardown|share of voice/.test(t) ? 'competitor' : /campaign|wrap-?up/.test(t) ? 'campaign' : /\btrend/.test(t) ? 'trends' : /shortlist|creator/.test(t) ? 'creators' : /\btopic/.test(t) ? 'topic' : /exec|ceo|leadership|one-?pager|board/.test(t) ? 'exec' : /pulse|weekly|week/.test(t) ? 'pulse' : (fallback || 'exec');
   }
   function parseReport(p, prev) {
     var t = p.t, r = prev ? JSON.parse(JSON.stringify(prev)) : { template: pickTemplate(t), sections: null, platform: null, range: null, note: '', title: '', to: '', freq: '', channel: 'email' };
@@ -288,7 +282,7 @@
     if (r.freq) acts.splice(3, 0, { label: 'Schedule: ' + r.freq + (to ? ' to ' + to : ''), fn: function () { X.schedule({ name: name, freq: r.freq, ch: r.channel, to: to || 'You', plat: r.platform }); } });
     var secNames = r.sections.map(function (s) { return esc(X.sections[s].title); });
     var all = Object.keys(X.sections).filter(function (s) { return r.sections.indexOf(s) < 0; });
-    var sug = []; if (all.indexOf('sov') > -1) sug.push('Add share of voice'); if (all.indexOf('ai_search') > -1) sug.push('Add how AI describes us'); sug.push('Make it for ' + (r.platform === 'ig' ? 'YouTube' : 'Instagram')); sug.push('What should I highlight in this?');
+    var sug = []; if (all.indexOf('sov') > -1) sug.push('Add share of voice'); sug.push('Make it for ' + (r.platform === 'ig' ? 'YouTube' : 'Instagram')); sug.push('What should I highlight in this?');
     return {
       text: 'Here is your <b>' + esc(name) + '</b> for <b>' + G.platName(r.platform) + '</b>, last ' + r.range + ' days, with ' + r.sections.length + ' sections: ' + secNames.join(', ') + '.' + (r.note ? ' Note to reader: “' + esc(r.note) + '”.' : '') + (to && !r.freq ? ' <span class="muted">To send it to ' + esc(to) + ' on a schedule, say “send it to ' + (/@/.test(to) ? esc(to) : 'name@company.com') + ' every Monday”. Sending is simulated in this demo.</span>' : (to && r.freq ? ' <span class="muted">Ready to schedule to ' + esc(to) + '. Delivery is simulated in this demo.</span>' : '')),
       blocks: [block('<iframe title="Report preview" sandbox="" srcdoc="' + doc.html.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '" style="width:100%;height:340px;border:1px solid var(--border);border-radius:10px;background:#fff"></iframe>')],
@@ -367,10 +361,11 @@
       else {
         /* domain answers: the best one, plus up to two others that score nearly as high (cross-dashboard) */
         var picks = Object.keys(sc.s).filter(function (k) { return DOMAIN[k] && sc.s[k] >= 5 && sc.s[k] >= top - 2; }).sort(function (a, z) { return sc.s[z] - sc.s[a]; });
-        var fns = { rival: ansRival, llm: function (pp) { return pp.engines.length ? ansLlmEngine(pp) : C.ansLlm(pp.t); }, trends: function (pp) { return A.trends(pp.t); }, topics: function (pp) { return A.topics(pp.t); }, campaigns: function (pp) { return A.campaigns(pp.t); }, campaign_detail: ansCampaignDetail, creators: function (pp) { return A.creators(pp.t); }, creator_detail: ansCreatorDetail, creator_find: ansCreatorFind, rebook: function (pp) { return A.campaigns('creator roi ' + pp.t); }, brand: function (pp) { return A.brand(pp.t); } };
+        var fns = { rival: ansRival, llm: function () { return C.soonReply('LLM Insights', 'llm.html'); }, trends: function (pp) { return A.trends(pp.t); }, topics: function (pp) { return A.topics(pp.t); }, campaigns: function (pp) { return A.campaigns(pp.t); }, campaign_detail: ansCampaignDetail, creators: function (pp) { return A.creators(pp.t); }, creator_detail: ansCreatorDetail, creator_find: ansCreatorFind, rebook: function (pp) { return A.campaigns('creator roi ' + pp.t); }, brand: function (pp) { return A.brand(pp.t); } };
         /* a specific entity beats the general topic */
         ['creator_detail', 'campaign_detail', 'rival'].forEach(function (k) { if (picks.indexOf(k) > 0 && sc.s[k] >= 8) { picks.splice(picks.indexOf(k), 1); picks.unshift(k); } });
         if (!picks.length) picks = [best];
+        if (picks.length > 1) picks = picks.filter(function (k) { return k !== 'llm'; });
         picks = picks.slice(0, 3);
         if (picks.length === 1) reply = both(p, function () { return fns[picks[0]](p); });
         else {

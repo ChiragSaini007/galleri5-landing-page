@@ -136,13 +136,12 @@
   G.campViews = function (c) { return c.posts.reduce(function (s, p) { return p.platform === G.state.platform ? s + p.views : s; }, 0); };
 
   var TEMPLATES = {
-    exec: { name: 'Executive one-pager', desc: 'The 60-second view for leadership: KPIs, platform split, risks and next steps.', sections: ['summary', 'kpis', 'formats', 'trend', 'content', 'alerts', 'recs'] },
-    pulse: { name: 'Weekly brand pulse', desc: 'What changed this week and what to do about it.', sections: ['summary', 'kpis', 'formats', 'sov', 'alerts', 'recs'] },
+    exec: { name: 'Executive one-pager', desc: 'The 60-second view for leadership: KPIs, platform split, risks and next steps.', sections: ['summary', 'kpis', 'formats', 'trend', 'content', 'recs'] },
+    pulse: { name: 'Weekly brand pulse', desc: 'What changed this week and what to do about it.', sections: ['summary', 'kpis', 'formats', 'sov', 'recs'] },
     campaign: { name: 'Campaign wrap-up', desc: 'Delivery vs goal, creator cost-vs-return, top content and learnings.', sections: ['summary', 'campaigns', 'creators', 'content', 'recs'] },
     competitor: { name: 'Competitor teardown', desc: 'Share of voice, rival creators with paid-vs-organic split, and gaps.', sections: ['sov', 'rivals', 'formats', 'recs'] },
-    topic: { name: 'Topic brief', desc: 'Themes, growth, sentiment and how AI assistants describe the topic.', sections: ['topics', 'ai_search', 'recs'] },
+    topic: { name: 'Topic brief', desc: 'Themes, growth, sentiment and and what to do about it.', sections: ['topics', 'recs'] },
     trends: { name: 'Trend opportunity brief', desc: 'Lifecycle mix, top opportunities, brand presence and the content playbook for your category.', sections: ['trend_ai', 'trend_opps', 'trend_stages', 'trend_brand', 'trend_playbook', 'recs'] },
-    llm: { name: 'AI visibility brief', desc: 'How ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews describe and rank the brand, with claims to correct.', sections: ['ai_search', 'recs'] },
     creators: { name: 'Creator shortlist', desc: 'Shortlisted creators with brand-fit, cost and return.', sections: ['shortlist', 'creators'] }
   };
   X.templates = TEMPLATES; X.sections = SECTIONS;

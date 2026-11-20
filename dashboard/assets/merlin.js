@@ -26,9 +26,9 @@
     topics: ['Which themes are rising?', 'Who drives this topic?', 'What is the sentiment?', 'Where is it happening?'],
     trends: ['What are the top trend opportunities?', 'Which trends are we missing from?', 'Which hook should we use?', 'What should we avoid?'],
     creators: ['Best creators for skincare?', 'Who gives the best return?', 'Who has the most authentic audience?', 'Who is cheapest per view?'],
-    alerts: ['What needs attention right now?', 'Which alerts are critical?', 'Set up an alert for sentiment drops'],
+    alerts: [],
     reports: ['Build a weekly exec report', 'Create a competitor teardown', 'Make a trend opportunity brief'],
-    llm: ['How do AI assistants describe us?', 'Which claims are wrong?', 'Where are we missing from AI answers?', 'Who is winning in AI answers?']
+    llm: []
   };
 
   function block(html) { return '<div class="blk">' + html + '</div>'; }
@@ -50,7 +50,9 @@
   ];
   function ownerOf(t) { for (var i = 0; i < OWNERS.length; i++) if (OWNERS[i].re.test(t)) return OWNERS[i].page; return null; }
 
+  function soonReply(name, href) { return { text: '<b>' + name + '</b> is coming soon. It is not ready to answer questions yet.', actions: [go(href, 'See what’s coming')], src: 'Product roadmap', suggest: ['What changed this week across everything?', 'Build a weekly exec report'] }; }
   function crossSell(owner) {
+    if (owner === 'llm') return soonReply('LLM Insights', 'llm.html');
     var p = PAGES[owner];
     return { text: 'That question belongs to <b>' + p.name + '</b>, which keeps its own data separate from this dashboard so numbers never get mixed. Open it and ask me there.', actions: [go(p.href, 'Open ' + p.name)], src: 'Dashboard scope' };
   }
@@ -155,42 +157,10 @@
 
 
   /* ---------- LLM Insights ---------- */
-  function ansLlm(t) {
-    var L = G.llm, R = G.state.range, k = L.kpis('all', R);
-    if (has(t, /wrong|inaccura|incorrect|false|accura|mistake|outdated|fix/)) {
-      var f = L.flagged();
-      return { text: f.length ? '<b>' + f.length + ' inaccurate claims</b> found across AI assistants. The most urgent: ' + esc(f[0].e.name) + ' — ' + esc(f[0].c.claim.charAt(0).toLowerCase() + f[0].c.claim.slice(1)) : 'AI assistants are describing your brand accurately right now.', blocks: f.length ? [block(miniTable(['Assistant', 'Claim', 'Fact'], f.map(function (x) { return [esc(x.e.name), esc(x.c.claim), esc(x.c.fact)]; })))] : [], actions: f.length ? [{ label: 'Set up claim alert', fn: function () { G.alerts.builder({ preset: 'ai_claim' }); } }] : [], src: 'LLM Insights · accuracy' };
-    }
-    if (has(t, /cite|source|where .* from|reddit|nykaa/)) {
-      var sr = L.sources('all').slice(0, 5);
-      return { text: 'AI assistants lean most on <b>' + esc(sr[0].name) + '</b> and <b>' + esc(sr[1].name) + '</b>. Seeding accurate content there moves the answers fastest.', blocks: [block(miniTable(['Source', 'Type', 'Cites'], sr.map(function (x) { return [esc(x.name), x.type, x.n]; })))], src: 'LLM Insights · sources' };
-    }
-    if (has(t, /prompt|absent|missing|not (named|mentioned)|gap/)) {
-      var miss = L.prompts.filter(function (p) { return L.engines.filter(function (e) { return !L.results[p.id][e.id].pos; }).length >= 2; });
-      return { text: miss.length ? 'You are missing from most assistants on <b>' + miss.length + '</b> tracked prompts. Start with “' + esc(miss[0].q) + '”.' : 'You appear in answers for every tracked prompt on at least two assistants.', blocks: miss.length ? [block(miniTable(['Prompt', 'Stage'], miss.slice(0, 5).map(function (p) { return [esc(p.q), p.stage]; })))] : [], src: 'LLM Insights · prompt tracker' };
-    }
-    if (has(t, /compet|rival|\bvs\b|ahead|behind|winning|lead|share/)) {
-      var bd = L.brandBoard('all', R);
-      return { text: '<b>' + esc(bd[0].brand.name) + '</b> leads AI answers at ' + bd[0].share.toFixed(1) + '%. You hold <b>' + k.share.toFixed(1) + '%</b> (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts vs previous ' + R + ' days).', blocks: [block(miniTable(['Brand', 'Share', 'Change'], bd.map(function (b) { return [esc(b.brand.name) + (b.brand.you ? ' <span class="pill accent">you</span>' : ''), b.share.toFixed(1) + '%', '<span class="' + (b.delta >= 0 ? 'pos' : 'neg') + '">' + (b.delta >= 0 ? '+' : '') + b.delta.toFixed(1) + '</span>']; })))], src: 'LLM Insights · share of answers' };
-    }
-    if (has(t, /describe|say|sentiment|think|what does/)) {
-      var ds = L.descriptions();
-      return { text: 'How each assistant describes ' + esc(D.brand.name) + ':', blocks: [block('<ul style="margin-left:16px">' + ds.map(function (d) { return '<li><b>' + esc(d.e.name) + ':</b> ' + esc(d.text) + (d.flagged.length ? ' <span class="pill neg">wrong claim</span>' : '') + '</li>'; }).join('') + '</ul>')], src: 'LLM Insights · descriptions' };
-    }
-    return { text: 'Across ChatGPT, Gemini, Claude, Perplexity and Google AI Overviews you appear in <b>' + k.share.toFixed(1) + '%</b> of category answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts), named in ' + Math.round(k.mention) + '% of tracked prompts. <b>' + k.flagged + '</b> claims need correcting.', blocks: [block(miniTable(['Assistant', 'Share', 'Mention rate', 'Accuracy'], L.engineRows(R).map(function (r) { return [esc(r.e.name), r.k.share.toFixed(1) + '%', Math.round(r.k.mention) + '%', Math.round(r.k.accuracy) + '%']; })))], actions: [go('llm.html', 'Open LLM Insights')], src: 'LLM Insights · overview' };
-  }
+  function ansLlm() { return soonReply('LLM Insights', 'llm.html'); }
 
   /* ---------- Alerts ---------- */
-  function ansAlerts(t) {
-    var P = plat(), items = G.alerts.inbox().filter(function (e) { return e.platform === P && e.status !== 'ack'; }).sort(function (a, z) { return z.t - a.t; });
-    var crit = items.filter(function (e) { return e.sev === 'critical'; });
-    var rules = G.alerts.rules().filter(function (r) { return r.on; });
-    if (has(t, /set up|create|add|new|tell me when|notify|ping me|whatsapp me|email me|warn me|let me know/)) {
-      var pre = has(t, /sentiment/) ? 'sent_drop' : has(t, /rival|competitor/) ? 'rival_sov' : has(t, /trend/) ? 'trend_new' : has(t, /\bai\b|chatgpt|gemini|perplexity/) ? 'ai_share' : has(t, /pacing|campaign/) ? 'pacing' : 'sent_drop';
-      return { text: 'Happy to. I have pre-filled the <b>' + esc(D.catById[pre].name) + '</b> alert — you pick the threshold and where it lands (email, WhatsApp, Slack).', actions: [{ label: 'Set up ' + D.catById[pre].name, fn: function () { G.alerts.builder({ preset: pre }); } }, go('alerts.html#tab=catalogue', 'Browse all ' + D.catalog.length + ' alerts')], src: 'Alerts · catalogue' };
-    }
-    return { text: items.length ? 'You have <b>' + items.length + '</b> open alerts on ' + pn() + ' (' + crit.length + ' critical), with ' + rules.length + ' alert rules running.' : 'All clear on ' + pn() + ' — no open alerts. ' + rules.length + ' rules are watching.', blocks: items.length ? [block(miniTable(['Severity', 'Alert', 'When'], items.slice(0, 5).map(function (e) { return ['<span class="pill ' + e.sev + '">' + e.sev + '</span>', esc(e.title), F.ago(e.t)]; })))] : [], actions: [go('alerts.html', 'Open Alerts'), { label: 'New alert', fn: function () { G.alerts.builder({}); } }], src: 'Alerts · inbox' };
-  }
+  function ansAlerts() { return soonReply('Alerts', 'alerts.html'); }
 
   /* ---------- Reports: parse a request, build a preview, hand off to the exporter ---------- */
   var REPORT_RE = /report|export|pdf|ppt|powerpoint|csv|deck|one-?pager|brief\b|teardown|wrap-?up|write up|generate .*(summary|doc)|prepare .*(summary|doc)/;
@@ -226,18 +196,15 @@
   }
   function briefing() {
     var P = plat(), b = { v: G.brandAgg('views'), s: G.brandAgg('sent') };
-    var inbox = G.alerts.inbox().filter(function (e) { return e.platform === P && e.status === 'new'; });
     var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0], sov = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; });
-    var you = sov.filter(function (r) { return r.brand.you; })[0], k = G.llm.kpis('all', G.state.range);
+    var you = sov.filter(function (r) { return r.brand.you; })[0];
     var td = G.trends.data(G.trends.current()), live = td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length;
     var camp = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1 && G.campPacing(c) < .85; });
     var rows = [
       ['Brand', 'Views ' + F.delta(b.v.delta) + ', net sentiment ' + F.pct(b.s.value, 0), 'index.html'],
       ['Competitors', 'You hold ' + F.pct(you.sov) + ' share of voice (rank #' + (sov.indexOf(you) + 1) + ' of ' + sov.length + ')', 'competitors.html'],
       ['Campaigns', camp.length ? camp.length + ' campaign' + (camp.length > 1 ? 's' : '') + ' behind plan: ' + camp.map(function (c) { return esc(c.name); }).join(', ') : 'All active campaigns on pace', 'campaigns.html'],
-      ['Trends', live + ' emerging or accelerating trends in ' + esc(td.dash.category), 'trends.html'],
-      ['AI visibility', k.share.toFixed(1) + '% of AI answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts), ' + k.flagged + ' claims to fix', 'llm.html'],
-      ['Alerts', inbox.length + ' unread on ' + pn(), 'alerts.html']
+      ['Trends', live + ' emerging or accelerating trends in ' + esc(td.dash.category), 'trends.html']
     ];
     return { text: 'Here is where you stand across every dashboard on <b>' + pn() + '</b>, last ' + G.state.range + ' days:', blocks: [block(miniTable(['Area', 'What I see'], rows.map(function (r) { return ['<a href="' + r[2] + '"><b>' + r[0] + '</b></a>', r[1]]; })))], actions: [{ label: 'Build an exec report from this', fn: function () { M.askAll('Build a weekly exec report'); } }, go('alerts.html', 'Open Alerts')], src: 'All dashboards' };
   }
@@ -301,7 +268,7 @@
   M.askAll = function (q) { location.href = 'miro.html#q=' + encodeURIComponent(q); };
   M.PAGES = PAGES; M.SUGGEST = SUGGEST; M.block = block; M.miniTable = miniTable;
   /* building blocks for the Miro Chat engine (assets/miro-engine.js) */
-  M.core = { ANSWERERS: ANSWERERS, ansAlerts: ansAlerts, ansLlm: ansLlm, briefing: briefing, block: block, miniTable: miniTable, go: go, has: has, PAGES: PAGES, SUGGEST: SUGGEST };
+  M.core = { ANSWERERS: ANSWERERS, ansAlerts: ansAlerts, ansLlm: ansLlm, briefing: briefing, block: block, miniTable: miniTable, soonReply: soonReply, go: go, has: has, PAGES: PAGES, SUGGEST: SUGGEST };
   M.close = function () { root.classList.remove('open'); G.$('.merlin-fab').style.display = ''; };
   M.ask = function (q) {
     if (!root) return M.askAll(q);

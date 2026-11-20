@@ -64,8 +64,6 @@
     try { var b = I.brand(P); list.push({ area: 'Brand', f: b, w: b.tone === 'bad' ? 70 : b.tone === 'good' ? 40 : 20 }); } catch (e) { }
     try { var c = I.compete(P); list.push({ area: 'Competitors', f: c, w: c.tone === 'bad' ? 65 : c.rank > 1 ? 45 : 15 }); } catch (e) { }
     try { var m = I.campaigns(P); list.push({ area: 'Campaigns', f: m, w: m.behind.length ? 80 : 10 }); } catch (e) { }
-    try { var l = I.llm(); list.push({ area: 'AI answers', f: l, w: l.flagged.length ? 75 : 15 }); } catch (e) { }
-    try { var a = I.alerts(P); if (a.crit.length) list.push({ area: 'Alerts', f: a, w: 85 }); } catch (e) { }
     return list.sort(function (x, z) { return z.w - x.w; });
   };
 })(window.G5 = window.G5 || {});

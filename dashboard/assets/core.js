@@ -237,6 +237,7 @@
 
   /* wire any [data-alert] / [data-export] / [data-merlin] in a root */
   G.wire = function (root) {
+    G.$$('[data-alert]:not(.bell)', root).forEach(function (b) { if (b.tagName === 'BUTTON' && !b.querySelector('.soon')) b.insertAdjacentHTML('beforeend', '<span class="soon">Soon</span>'); });
     G.$$('[data-alert]', root).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); G.alerts.builder({ preset: b.dataset.alert, scope: b.dataset.scope }); }; });
     G.$$('[data-export]', root).forEach(function (b) { b.onclick = function () { G.exporter.open({ template: b.dataset.export }); }; });
     G.$$('[data-merlin]', root).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); G.merlin.ask(b.dataset.merlin); }; });
@@ -253,11 +254,11 @@
     { id: 'competitors', href: 'competitors.html', label: 'Competitor Insights', ico: 'chart' },
     { id: 'topics', href: 'topics.html', label: 'Topic Insights', ico: 'ear' },
     { id: 'trends', href: 'trends.html', label: 'Trend Insights', ico: 'bolt' },
-    { id: 'llm', href: 'llm.html', label: 'LLM Insights', ico: 'spark' },
+    { id: 'llm', href: 'llm.html', label: 'LLM Insights', ico: 'spark', soon: true },
     { sec: 'Find creators' },
     { id: 'creators', href: 'creators.html', label: 'Creator Discovery', ico: 'search' },
     { sec: 'Act' },
-    { id: 'alerts', href: 'alerts.html', label: 'Alerts', ico: 'bell', badge: true },
+    { id: 'alerts', href: 'alerts.html', label: 'Alerts', ico: 'bell', soon: true },
     { id: 'reports', href: 'reports.html', label: 'Reports', ico: 'file' }
   ];
 
@@ -268,7 +269,7 @@
     app.className = 'app';
     app.innerHTML =
       '<nav class="rail" id="rail"><a class="logo" href="../index.html"><img src="../logos/galleri5-logo.png" alt="Galleri5" onerror="this.outerHTML=\'<span>Galleri5</span>\'"></a>' +
-      NAV.map(function (n) { return n.sec ? '<h6>' + n.sec + '</h6>' : '<a class="nav ' + (n.id === cfg.page ? 'on' : '') + '" href="' + n.href + '">' + G.ico(n.ico) + n.label + (n.badge && G.alerts && G.alerts.unread() ? '<span class="badge" id="navbadge">' + G.alerts.unread() + '</span>' : '') + '</a>'; }).join('') +
+      NAV.map(function (n) { return n.sec ? '<h6>' + n.sec + '</h6>' : '<a class="nav ' + (n.id === cfg.page ? 'on' : '') + '" href="' + n.href + '">' + G.ico(n.ico) + n.label + (n.soon ? '<span class="soon">Soon</span>' : '') + '</a>'; }).join('') +
       '<div class="foot">Demo workspace · seeded data<br><a href="../index.html" style="text-decoration:underline">← Back to site</a></div></nav>' +
       '<div class="main"><header class="topbar">' +
       '<button class="iconbtn menu-toggle" id="menu" aria-label="Menu">' + G.ico('menu') + '</button>' +
@@ -277,7 +278,7 @@
       '<select class="chip-select" aria-label="Brand"><option>Lumera · Skincare</option></select>' +
       '<span class="grow"></span>' +
       '<button class="btn sm" id="tb-export">' + G.ico('download') + 'Export report</button>' +
-      '<button class="iconbtn" id="tb-alerts" title="Alerts">' + G.ico('bell') + (G.alerts && G.alerts.unread() ? '<span class="dotn" id="dotn">' + G.alerts.unread() + '</span>' : '') + '</button>' +
+      '<button class="iconbtn" id="tb-alerts" title="Alerts (coming soon)">' + G.ico('bell') + '</button>' +
       '<button class="iconbtn" id="theme" title="Toggle theme">' + G.ico('sun') + '</button>' +
       '</header><main class="content" id="content"></main></div>';
     var syncSeg = function () { G.$$('#plat button').forEach(function (b) { b.classList.toggle('on', b.dataset.p === st.platform); }); G.$('#range').value = String(st.range); };
