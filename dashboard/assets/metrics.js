@@ -230,7 +230,7 @@
     hide(); var m = M[btn.dataset.info]; if (!m) return;
     var p = G.state.platform, note = m[p];
     pop = document.createElement('div'); pop.className = 'infopop'; pop.setAttribute('role', 'tooltip');
-    pop.innerHTML = '<b class="h">' + G.esc(m.name) + '</b>' + G.esc(m.def) + '<span class="k">How we work it out</span>' + G.esc(m.calc) + (m.ex ? '<span class="k">Example</span>' + G.esc(m.ex) : '') + (note ? '<span class="k">On ' + G.platName(p) + '</span>' + G.esc(note) : '') + (m.note ? '<span class="k">Good to know</span>' + G.esc(m.note) : '') + '<span class="k">Where it comes from</span>' + G.esc(m.srcLabel);
+    pop.innerHTML = '<b class="h">' + G.esc(m.name) + '</b>' + G.esc(m.def) + '<span class="k">How we work it out</span>' + G.esc(m.calc) + (m.ex ? '<span class="k">Example</span>' + G.esc(m.ex) : '') + (note ? '<span class="k">On ' + G.platName(p) + '</span>' + G.esc(note) : '') + (m.note ? '<span class="k">Good to know</span>' + G.esc(m.note) : '');
     document.body.appendChild(pop);
     var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);

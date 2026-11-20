@@ -69,7 +69,7 @@
     var m = G.metrics[key]; if (!m) return;
     var p = G.state.platform, note = m[p];
     G.modal({ title: m.name, size: 'sm', body: '<p style="font-size:16px;line-height:1.55;margin-bottom:16px">' + esc(m.def) + '</p>' +
-      '<div class="vz-def"><div><span>How we work it out</span>' + esc(m.calc) + '</div>' + (m.ex ? '<div><span>Example</span>' + esc(m.ex) + '</div>' : '') + (note ? '<div><span>On ' + G.platName(p) + '</span>' + esc(note) + '</div>' : '') + (m.note ? '<div><span>Good to know</span>' + esc(m.note) + '</div>' : '') + '<div><span>Where it comes from</span>' + esc(m.srcLabel) + '</div></div>',
+      '<div class="vz-def"><div><span>How we work it out</span>' + esc(m.calc) + '</div>' + (m.ex ? '<div><span>Example</span>' + esc(m.ex) + '</div>' : '') + (note ? '<div><span>On ' + G.platName(p) + '</span>' + esc(note) + '</div>' : '') + (m.note ? '<div><span>Good to know</span>' + esc(m.note) + '</div>' : '') + '</div>',
       buttons: [{ label: 'Ask Miro about this', fn: function () { G.merlin.askAll('What is ' + m.name.toLowerCase() + '?'); } }, { label: 'Close', cls: 'primary' }] });
   };
 

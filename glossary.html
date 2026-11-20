@@ -59,8 +59,8 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
 <header class="top"><div class="wrap">
   <div class="eyebrow">Galleri5 Social Intelligence</div>
   <h1>Metrics glossary</h1>
-  <p class="lede">What every number in the dashboards means, how it is worked out, and where it comes from. Written for sales and onboarding, so you can explain any metric to a customer in plain language.</p>
-  <p class="stamp">Checked in October 2026 against Meta’s Instagram Platform documentation and YouTube’s Analytics and Data API documentation, plus the Galleri5 User Onboarding Document (April 2025). <a href="#sources">See sources</a>. Every example uses made-up numbers to show the arithmetic, not real customer data.</p>
+  <p class="lede">What every number in the dashboards means, and how it is worked out. Written for sales and onboarding, so you can explain any metric to a customer in plain language.</p>
+  <p class="stamp">Checked in October 2026 against Meta’s Instagram Platform documentation and YouTube’s Analytics and Data API documentation, plus the Galleri5 User Onboarding Document (April 2025). Every example uses made-up numbers to show the arithmetic, not real customer data.</p>
 </div></header>
 
 <div class="bar"><div class="wrap">
@@ -77,11 +77,6 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
       <div><b>Two engagement rates</b><p>The Brand, Campaign and Competitor dashboards show engagement rate <i>by views</i>. Creator Discovery shows it <i>by followers</i>. The name always says which one you are looking at.</p></div>
       <div><b>Connected or estimated</b><p>When a creator connects their Instagram or YouTube account, the numbers come straight from the platform. For everyone else Galleri5 estimates what is not public, such as reach, shares and audience data. Estimates are within 10% of actual more than 95% of the time.</p></div>
       <div><b>Reach is an estimate</b><p>Meta itself labels Reach as “estimated”, and Views as “in development”. Say “close approximation”, not “exact”. Use Views for headline numbers.</p></div>
-    </div>
-    <div class="legend" aria-label="Source labels">
-      <span><i class="dot meta"></i>Straight from Instagram or YouTube</span>
-      <span><i class="dot calc"></i>Worked out by Galleri5 from your data</span>
-      <span><i class="dot model"></i>A Galleri5 score (an estimate)</span>
     </div>
   </section>
   <div id="dyn"></div>
@@ -103,21 +98,8 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
     </table>
   </section>
 
-  <section id="sources">
-    <h2>Sources</h2>
-    <p class="sub">Official documentation these definitions were checked against. Platforms change their metrics, so recheck before the next onboarding cycle.</p>
-    <table>
-      <tr><th>Instagram media metrics</th><td><a href="https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights">Meta: Instagram Media Insights</a></td></tr>
-      <tr><th>Instagram account metrics</th><td><a href="https://developers.facebook.com/docs/instagram-platform/api-reference/instagram-user/insights">Meta: Instagram Account Insights</a></td></tr>
-      <tr><th>Instagram metric changes</th><td><a href="https://developers.facebook.com/docs/instagram-platform/changelog">Meta: Changelog for Instagram Platform</a> (Impressions and Plays replaced by Views, April 2025)</td></tr>
-      <tr><th>YouTube metric definitions</th><td><a href="https://developers.google.com/youtube/analytics/metrics">YouTube Analytics API: Metrics</a></td></tr>
-      <tr><th>YouTube public statistics</th><td><a href="https://developers.google.com/youtube/v3/docs/videos">YouTube Data API: Videos</a> · <a href="https://developers.google.com/youtube/v3/docs/channels">Channels</a></td></tr>
-      <tr><th>YouTube view counting</th><td><a href="https://support.google.com/youtube/answer/2991785">YouTube Help: Views and counting</a> (views counted when playback starts, all formats, from 24 August 2026)</td></tr>
-      <tr><th>Galleri5 definitions</th><td>Galleri5 Social Intelligence User Onboarding Document (April 2025): engagement, view and reach rates, connected vs estimated creators, refresh timings.</td></tr>
-    </table>
-  </section>
 </main>
-<footer><div class="wrap">Definitions are generated from the same source as the (i) info popovers in the dashboards, so the two always match.</div></footer>
+<footer><div class="wrap">Definitions are generated from the same place as the (i) info popovers in the dashboards, so the two always match.</div></footer>
 
 <script src="dashboard/assets/metrics.js"></script>
 <script>
@@ -138,7 +120,6 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
   function entry(m) {
     var e = el('div', 'entry'), l = el('div'), r = el('div');
     l.appendChild(el('h3', '', m.name));
-    var t = el('span', 'tag'); t.appendChild(el('i', 'dot ' + m.src)); t.appendChild(document.createTextNode(m.srcLabel)); l.appendChild(t);
     function row(k, txt, cls) { if (!txt) return; var p = el('p', cls); if (k) p.appendChild(el('span', 'k', k)); p.appendChild(document.createTextNode(txt)); r.appendChild(p); }
     row('', m.def); row('How we work it out', m.calc, 'calc-t'); row('Example', m.ex, 'calc-t ex'); row('Instagram', cap(m.ig && m.ig.replace(/^Instagram: /, '')), 'calc-t'); row('YouTube', m.yt === 'YouTube only.' ? 'Available on YouTube only.' : cap(m.yt && m.yt.replace(/^YouTube: /, '')), 'calc-t'); row('Good to know', m.note, 'calc-t');
     e.appendChild(l); e.appendChild(r);
@@ -165,7 +146,7 @@ footer{padding:48px 0 64px;color:var(--muted);font-size:13px}
     var term = q.value.trim().toLowerCase(), shown = 0;
     Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-pressed', b.dataset.t === cur); });
     document.getElementById('start').classList.toggle('hide', cur !== 'all' || !!term);
-    ['data-rules', 'sources'].forEach(function (id) { document.getElementById(id).classList.toggle('hide', cur !== 'all' || !!term); });
+    ['data-rules'].forEach(function (id) { document.getElementById(id).classList.toggle('hide', cur !== 'all' || !!term); });
     Array.prototype.forEach.call(dyn.children, function (s) {
       var sec = cur === 'all' || cur === s.dataset.dash, n = 0;
       Array.prototype.forEach.call(s.querySelectorAll('.entry'), function (e) { var ok = sec && (!term || e.dataset.s.indexOf(term) > -1); e.classList.toggle('hide', !ok); if (ok) n++; });
