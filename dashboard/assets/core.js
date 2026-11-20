@@ -237,7 +237,7 @@
 
   /* wire any [data-alert] / [data-export] / [data-merlin] in a root */
   G.wire = function (root) {
-    G.$$('[data-alert]:not(.bell)', root).forEach(function (b) { if (b.tagName === 'BUTTON' && !b.querySelector('.soon')) b.insertAdjacentHTML('beforeend', '<span class="soon">Soon</span>'); });
+    G.$$('[data-alert]:not(.bell), [data-export]:not(.tpl)', root).forEach(function (b) { if (b.tagName === 'BUTTON' && !b.querySelector('.soon')) b.insertAdjacentHTML('beforeend', '<span class="soon">Soon</span>'); });
     G.$$('[data-alert]', root).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); G.alerts.builder({ preset: b.dataset.alert, scope: b.dataset.scope }); }; });
     G.$$('[data-export]', root).forEach(function (b) { b.onclick = function () { G.exporter.open({ template: b.dataset.export }); }; });
     G.$$('[data-merlin]', root).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); G.merlin.ask(b.dataset.merlin); }; });
@@ -259,7 +259,7 @@
     { id: 'creators', href: 'creators.html', label: 'Creator Discovery', ico: 'search' },
     { sec: 'Act' },
     { id: 'alerts', href: 'alerts.html', label: 'Alerts', ico: 'bell', soon: true },
-    { id: 'reports', href: 'reports.html', label: 'Reports', ico: 'file' }
+    { id: 'reports', href: 'reports.html', label: 'Reports', ico: 'file', soon: true }
   ];
 
   G.mount = function (cfg) {

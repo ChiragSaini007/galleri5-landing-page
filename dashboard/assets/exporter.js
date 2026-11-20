@@ -275,4 +275,6 @@
     G.$$('[data-srx]', host).forEach(function (b) { b.onclick = function () { G.store.set('saved_reports', X.saved().filter(function (x) { return x.id !== b.dataset.srx; })); X.page(host); G.wire(host); }; });
     G.$$('[data-rm]', host).forEach(function (b) { b.onclick = function () { G.store.set('schedules', sch.filter(function (s) { return s.id !== b.dataset.rm; })); X.page(host); G.wire(host); }; });
   };
+  /* Reports and export are coming soon: every entry point opens the preview instead of the builder */
+  X.open = function () { G.soon('reports'); };
 })(window.G5 = window.G5 || {});

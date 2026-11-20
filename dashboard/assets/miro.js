@@ -12,14 +12,14 @@
   var GROUPS = [
     { t: 'Get insights', q: ['What changed this week across everything?', 'Why did sentiment dip?', 'What trends should we join?', 'How do AI assistants describe us?'] },
     { t: 'Compare and decide', q: ['How do I compare with Auréa?', 'Which campaign is behind plan?', 'Who leads share of voice and who leads AI answers?', 'Which creator should I rebook?'] },
-    { t: 'Build and track', q: ['Build a weekly exec report', 'Competitor teardown, last 90 days', 'Chart my views by week', 'Alert me if sentiment drops 5 points'] }
+    { t: 'Build and track', q: ['What trends should we join?', 'Competitor teardown, last 90 days', 'Chart my views by week', 'Alert me if sentiment drops 5 points'] }
   ];
 
   function follow(a) {
     if (a.suggest && a.suggest.length) return a.suggest;
     if (a.report) return ['Make it for ' + (a.report.platform === 'ig' ? 'YouTube' : 'Instagram'), 'Add share of voice', 'What should I highlight in this?'];
     if (/Alerts/.test(a.src || '')) return ['Which alerts are critical?', 'Alert me if sentiment drops 5 points'];
-    return ['What should we do next?', 'Build a report from this', 'Alert me if this changes'];
+    return ['What should we do next?', 'How do I compare with Auréa?'];
   }
 
   /* ---------- page ---------- */
@@ -88,7 +88,7 @@
   }
   function empty(box) {
     var n = G.miroEngine ? G.miroEngine.noticed() : [], hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    var picks = [['What changed this week across everything?', 'spark'], ['Build a weekly exec report', 'file'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt']];
+    var picks = [['What changed this week across everything?', 'spark'], ['Which creator should I rebook?', 'users'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt']];
     box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>' + greet + '.<br>What would you like to know?</h2><div id="mc-slot"></div>' +
       '<div class="mc-picks">' + picks.map(function (q) { return '<button data-q="' + esc(q[0]) + '"><i>' + G.ico(q[1]) + '</i>' + esc(q[0]) + '</button>'; }).join('') + '</div>' +
       (n.length ? '<div class="mc-lbl">Miro noticed</div><div class="mc-noticed">' + n.map(function (x) { return '<button class="' + (x.tone || '') + '" data-q="' + esc(x.q) + '"><i></i><em>' + esc(x.area) + '</em><b>' + x.t + '</b><span>' + (x.d || '') + '</span></button>'; }).join('') + '</div>' : '') + '</div>';

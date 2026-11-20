@@ -27,7 +27,7 @@
     trends: ['What are the top trend opportunities?', 'Which trends are we missing from?', 'Which hook should we use?', 'What should we avoid?'],
     creators: ['Best creators for skincare?', 'Who gives the best return?', 'Who has the most authentic audience?', 'Who is cheapest per view?'],
     alerts: [],
-    reports: ['Build a weekly exec report', 'Create a competitor teardown', 'Make a trend opportunity brief'],
+    reports: [],
     llm: []
   };
 
@@ -50,7 +50,7 @@
   ];
   function ownerOf(t) { for (var i = 0; i < OWNERS.length; i++) if (OWNERS[i].re.test(t)) return OWNERS[i].page; return null; }
 
-  function soonReply(name, href) { return { text: '<b>' + name + '</b> is coming soon. It is not ready to answer questions yet.', actions: [go(href, 'See what’s coming')], src: 'Product roadmap', suggest: ['What changed this week across everything?', 'Build a weekly exec report'] }; }
+  function soonReply(name, href) { return { text: '<b>' + name + '</b> is coming soon. It is not ready to answer questions yet.', actions: [go(href, 'See what’s coming')], src: 'Product roadmap', suggest: ['What changed this week across everything?', 'What trends should we join?'] }; }
   function crossSell(owner) {
     if (owner === 'llm') return soonReply('LLM Insights', 'llm.html');
     var p = PAGES[owner];
@@ -162,31 +162,10 @@
   /* ---------- Alerts ---------- */
   function ansAlerts() { return soonReply('Alerts', 'alerts.html'); }
 
-  /* ---------- Reports: parse a request, build a preview, hand off to the exporter ---------- */
-  var REPORT_RE = /report|export|pdf|ppt|powerpoint|csv|deck|one-?pager|brief\b|teardown|wrap-?up|write up|generate .*(summary|doc)|prepare .*(summary|doc)/;
-  function parseReport(t) {
-    var tpl = has(t, /competitor|rival|teardown|share of voice/) ? 'competitor' : has(t, /campaign|wrap-?up/) ? 'campaign' : has(t, /\btrend/) ? 'trends' : has(t, /shortlist|creator/) ? 'creators' : has(t, /\bai\b|llm|chatgpt|gemini|perplexity/) ? 'llm' : has(t, /\btopic/) ? 'topic' : has(t, /exec|ceo|leadership|one-?pager/) ? 'exec' : has(t, /pulse|weekly|week/) ? 'pulse' : 'exec';
-    var pl = has(t, /youtube|\byt\b|shorts/) ? 'yt' : has(t, /instagram|\big\b|reels/) ? 'ig' : plat();
-    var m = t.match(/(\d+)\s*(day|d\b)/), rg = m ? +m[1] : has(t, /quarter|90/) ? 90 : has(t, /month|30/) ? 30 : has(t, /week|7/) ? 7 : G.state.range;
-    rg = [7, 30, 90].reduce(function (b, v) { return Math.abs(v - rg) < Math.abs(b - rg) ? v : b; }, 30);
-    return { template: tpl, platform: pl, range: rg };
-  }
-  function reportReply(t) {
-    var o = parseReport(t), X = G.exporter, tpl = X.templates[o.template], doc = X.build({ template: o.template, sections: tpl.sections, platform: o.platform, range: o.range, note: '', ctx: {} });
-    var id = 'rp' + Math.random().toString(36).slice(2, 7);
-    return {
-      text: 'Here is your <b>' + esc(tpl.name) + '</b> for <b>' + G.platName(o.platform) + '</b>, last ' + o.range + ' days. It has ' + tpl.sections.length + ' sections: ' + tpl.sections.map(function (sid) { return esc(X.sections[sid].title); }).join(', ') + '.',
-      blocks: [block('<iframe class="rp-fr" title="Report preview" sandbox="" srcdoc="' + doc.html.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '" style="width:100%;height:300px;border:1px solid var(--border);border-radius:10px;background:#fff"></iframe>')],
-      actions: [
-        { label: 'Open in exporter (PDF · CSV · PPTX)', fn: function () { X.open({ template: o.template, platform: o.platform, range: o.range }); } },
-        { label: 'Save as PDF', fn: function () { var w = window.open('', '_blank'); if (!w) { G.toast('Allow pop-ups to save as PDF'); return; } w.document.write(doc.html); w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300); } }
-      ], src: 'Reports · ' + esc(tpl.name), report: o
-    };
-  }
-  function ansReports() {
-    var X = G.exporter;
-    return { text: 'I can build any of these from a sentence. Try “weekly exec report for YouTube” or “competitor teardown, last 30 days”.', blocks: [block(miniTable(['Report', 'What is in it'], Object.keys(X.templates).map(function (k) { return ['<b>' + esc(X.templates[k].name) + '</b>', esc(X.templates[k].desc)]; })))], actions: [go('miro.html#q=' + encodeURIComponent('Build a weekly exec report'), 'Generate in Miro Chat')], src: 'Reports · templates' };
-  }
+  /* ---------- Reports: coming soon ---------- */
+  var REPORT_RE = /report|export|pdf|ppt|powerpoint|csv|deck|ceo|one-?pager|brief\b|teardown|wrap-?up|write up/;
+  function reportReply() { return soonReply('Reports', 'reports.html'); }
+  function ansReports() { return soonReply('Reports', 'reports.html'); }
 
   /* ---------- cross-dashboard answers (Miro Chat) ---------- */
   function ownersOf(t) {
@@ -206,7 +185,7 @@
       ['Campaigns', camp.length ? camp.length + ' campaign' + (camp.length > 1 ? 's' : '') + ' behind plan: ' + camp.map(function (c) { return esc(c.name); }).join(', ') : 'All active campaigns on pace', 'campaigns.html'],
       ['Trends', live + ' emerging or accelerating trends in ' + esc(td.dash.category), 'trends.html']
     ];
-    return { text: 'Here is where you stand across every dashboard on <b>' + pn() + '</b>, last ' + G.state.range + ' days:', blocks: [block(miniTable(['Area', 'What I see'], rows.map(function (r) { return ['<a href="' + r[2] + '"><b>' + r[0] + '</b></a>', r[1]]; })))], actions: [{ label: 'Build an exec report from this', fn: function () { M.askAll('Build a weekly exec report'); } }, go('alerts.html', 'Open Alerts')], src: 'All dashboards' };
+    return { text: 'Here is where you stand across every dashboard on <b>' + pn() + '</b>, last ' + G.state.range + ' days:', blocks: [block(miniTable(['Area', 'What I see'], rows.map(function (r) { return ['<a href="' + r[2] + '"><b>' + r[0] + '</b></a>', r[1]]; })))], src: 'All dashboards' };
   }
   function answerAll(q) {
     var t = q.toLowerCase();

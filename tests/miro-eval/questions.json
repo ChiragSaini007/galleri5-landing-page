@@ -170,26 +170,6 @@
   "expect": "report"
  },
  {
-  "q": "Make it for YouTube",
-  "expect": "report"
- },
- {
-  "q": "Add share of voice",
-  "expect": "report"
- },
- {
-  "q": "Same report, last 90 days",
-  "expect": "report"
- },
- {
-  "q": "What should I highlight in this?",
-  "expect": "report"
- },
- {
-  "q": "Send it to ceo@lumera.in every Monday",
-  "expect": "report"
- },
- {
   "q": "Competitor teardown for the last 90 days without formats",
   "reset": true,
   "expect": "report"
