@@ -247,5 +247,15 @@
   "q": "How is YouTube doing, last 7 days?",
   "expect": "brand",
   "reset": true
+ },
+ {
+  "q": "What does the Sentiment tab show?",
+  "expect": "tabhelp",
+  "reset": true
+ },
+ {
+  "q": "Explain the Momentum tab in trends",
+  "expect": "tabhelp",
+  "reset": true
  }
 ]

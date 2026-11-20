@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -139,6 +139,8 @@
     G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'competitor', ctx: { competitorId: c.id } }); };
     ({ overview: tOverview, creators: tCreators, content: tContent, campaigns: tCamp, sentiment: tSent, gaps: tGaps, settings: tSettings })[dtab](G5.$('#dbody'), c);
     if (dtab !== 'overview' && dtab !== 'settings') G5.foldKpis(G5.$('#dbody'));
+    var db = G5.$('#dbody'); if (dtab !== 'overview') compLede(dtab, c, db);
+    G5.guide(db, 'competitors', dtab);
   }
 
   function tOverview(b, c) {
@@ -148,6 +150,14 @@
     var why = rk === 1 ? 'Your closest rival is <b>' + esc(so[1].b.name) + '</b> at ' + F.pct(so[1].sov, 0) + '.' : '<b>' + esc(ld.b.name) + '</b> leads at ' + F.pct(ld.sov, 0) + ', ' + gap.toFixed(1) + ' points ahead of you.';
     var extra = '<div class="stage"><div class="cap"><b>Share of the attention</b><span>Last ' + G5.state.range + ' days on ' + G5.platName(G5.state.platform) + '</span></div>' + G5.rank(so.map(function (x) { return { name: x.b.name, value: x.sov, label: F.pct(x.sov, 0), you: !!x.b.you, color: x.b.you ? 'var(--accent)' : '' }; })) + '</div>';
     G5.heroize(b, { eyebrow: c.name, headline: h, because: why, extra: extra, actions: [{ label: 'See what rivals do', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How do I compare with ' + esc(ld.b.name) + '?"' }] });
+  }
+  function compLede(t, c, body) {
+    var h = '', why = '';
+    if (t === 'sentiment') { var S = stats(c).slice().sort(function (a, z) { return z.sent - a.sent; }), me = S.filter(function (x) { return x.b.you; })[0]; h = 'People feel best about <em>' + esc(S[0].b.name) + '</em>' + (S[0].b.you ? ', and that is you.' : '.'); why = 'You rank ' + (S.indexOf(me) + 1) + ' of ' + S.length + ' on sentiment.'; }
+    else if (t === 'creators') { var rid = {}; c.brands.slice(1).forEach(function (br) { (br.top || []).forEach(function (x) { rid[x.id] = 1; }); }); var ov = (c.brands[0].top || []).filter(function (x) { return rid[x.id]; }); h = ov.length ? '<em>' + ov.length + '</em> of your top creators also work with your rivals.' : 'None of your top creators work with your rivals.'; why = ov.length ? 'Check exclusivity before you book them again.' : ''; }
+    else if (t === 'content') { var P = stats(c).slice().sort(function (a, z) { return z.perWeek - a.perWeek; }), you = P.filter(function (x) { return x.b.you; })[0]; h = '<em>' + esc(P[0].b.name) + '</em> posts most often, ' + P[0].perWeek.toFixed(1) + ' times a week' + (P[0].b.you ? '.' : '.'); why = 'You post ' + you.perWeek.toFixed(1) + ' times a week, ranked ' + (P.indexOf(you) + 1) + ' of ' + P.length + '.'; }
+    else if (t === 'gaps') { var A = stats(c), me = A.filter(function (x) { return x.b.you; })[0], rv = A.filter(function (x) { return !x.b.you; }), avg = function (k) { return rv.reduce(function (s, x) { return s + x[k]; }, 0) / (rv.length || 1); }, trail = ['er', 'perWeek', 'sent', 'views'].filter(function (k) { return me[k] < avg(k); }).length; h = trail ? 'You trail your rivals on <em>' + trail + ' of 4</em> measures.' : 'You are ahead of your rivals on every measure.'; why = 'The cards below turn each gap into a suggested move.'; }
+    if (h) G5.lede(body, h, why);
   }
   function tOverviewRaw(b, c) {
     var S = stats(c), you = S[0], rank = S.slice().sort(function (a, z) { return z.sov - a.sov; }), r = rank.indexOf(you) + 1;

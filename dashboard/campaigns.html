@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -222,6 +222,8 @@
     var body = G5.$('#dbody');
     ({ overview: tOverview, creators: tCreators, content: tContent, audience: tAudience, links: tLinks, table: tTable, settings: tSettings, log: tLog })[dtab](body, c, M);
     if (dtab !== 'overview' && dtab !== 'settings' && dtab !== 'log' && dtab !== 'table') G5.foldKpis(body);
+    if (dtab !== 'overview') campLede(dtab, c, M, body);
+    G5.guide(body, 'campaigns', dtab);
   }
 
   function waitCard(c) {
@@ -251,6 +253,23 @@
     return { eyebrow: 'Campaign', headline: h, because: why, actions: [{ label: M.behind && !done ? 'See creators' : 'See what worked', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How is ' + esc(c.name) + ' doing?"' }], keepChart: true };
   }
   function tOverview(b, c, M) { tOverviewRaw(b, c, M); if (!waiting(c)) G5.heroize(b, campaignHero(c, M)); }
+  function campLede(t, c, M, body) {
+    var h = '', why = '';
+    if (t === 'creators') {
+      var best = M.cr.slice().sort(function (a, z) { return c.hasBudget ? z.roi - a.roi : z.er - a.er; })[0];
+      if (best) { var weak = M.cr.filter(function (x) { return x.roi < 1; }).length; h = '<em>' + esc(D.cById[best.id].name) + '</em> is your best creator' + (c.hasBudget ? ' at ' + best.roi.toFixed(1) + '× return' : ' on engagement') + '.'; why = M.cr.length + ' creators posted' + (c.hasBudget && weak ? ', and ' + weak + ' returned less than they cost' : '') + '.'; }
+    } else if (t === 'content') {
+      var tp = M.posts.slice().sort(function (a, z) { return z.views - a.views; })[0], fm = {}; M.posts.forEach(function (p) { fm[p.format] = (fm[p.format] || 0) + p.views; });
+      var fk = Object.keys(fm).sort(function (a, z) { return fm[z] - fm[a]; })[0], tot = M.posts.reduce(function (s, p) { return s + p.views; }, 0) || 1;
+      if (fk) { h = '<em>' + esc(fk) + 's</em> drive ' + Math.round(fm[fk] / tot * 100) + '% of this campaign’s views.'; why = tp ? 'Your best post earned ' + F.n(tp.views) + ' views.' : ''; }
+    } else if (t === 'audience') {
+      var a = c.audience || {}, ct = a.cities && a.cities[0] ? (a.cities[0].city || a.cities[0].c) : '';
+      if (a.female != null) h = 'The campaign reached <em>' + Math.round(a.female) + '% women</em>' + (ct ? ', strongest in ' + esc(ct) : '') + '.';
+    } else if (t === 'links') {
+      var l = c.links || {}; if (l.clicks != null) h = 'Creator links drove <em>' + F.n(l.clicks) + '</em> clicks and ' + F.n((l.orders || 0) * M.share) + ' orders.';
+    }
+    if (h) G5.lede(body, h, why);
+  }
   function tOverviewRaw(b, c, M) {
     var behind = M.behind, dl = daysLeft(c), G = gOf(c);
     if (waiting(c)) { b.innerHTML = waitCard(c); return; }

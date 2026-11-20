@@ -4,7 +4,7 @@ global.window={addEventListener(){}, open(){return null}};
 global.document={addEventListener(){},getElementById(){return null},createElement(){return {style:{},appendChild(){},querySelector(){return null}}},body:{appendChild(){}},head:{appendChild(){}}};
 global.localStorage={_d:{},getItem(k){return this._d[k]??null},setItem(k,v){this._d[k]=v}};
 const G={};window.G5=G;
-['data.js','charts.js','core.js','metrics.js','trends-data.js','llm-data.js','ui.js','insights.js','alerts.js','exporter.js','merlin.js','miro-engine.js'].forEach(f=>{
+['data.js','charts.js','core.js','metrics.js','trends-data.js','llm-data.js','ui.js','insights.js','guide.js','alerts.js','exporter.js','merlin.js','miro-engine.js'].forEach(f=>{
   try{ new Function('window','document','localStorage','location',fs.readFileSync(path.join(dir,f),'utf8'))(window,document,localStorage,{hash:'',href:''}); }catch(e){ console.log('LOAD ERR',f,e.message); process.exit(1);} });
 G.state.platform='ig'; G.state.range=30;
 const strip=s=>String(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();

@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -102,6 +102,8 @@
     G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'topic', ctx: { topicId: t.id } }); };
     ({ overview: tOverview, handles: tHandles, themes: tThemes, audience: tAudience, landscape: tLandscape, settings: tSettings })[dtab](G5.$('#dbody'), t);
     if (dtab !== 'overview' && dtab !== 'settings') G5.foldKpis(G5.$('#dbody'));
+    var db = G5.$('#dbody'); if (dtab !== 'overview') topicLede(dtab, t, db);
+    G5.guide(db, 'topics', dtab);
   }
 
   function handleRows(t) { var p = pl(t); return t.handles.filter(function (h) { return p.indexOf(h.platform) > -1; }); }
@@ -112,6 +114,13 @@
     var h = up ? esc(t.name) + ' is heating up: conversation is <em>' + G5.say.move(v.d) + '</em>.' : down ? esc(t.name) + ' is cooling: conversation is <em>' + G5.say.move(v.d) + '</em>.' : esc(t.name) + ' conversation is <em>steady</em>.';
     var why = th ? 'People talk most about <b>' + esc(th.name) + '</b> (up ' + th.growth + '%)' + (city ? ', mostly in <b>' + esc(city) + '</b>' : '') + '.' : '';
     G5.heroize(b, { eyebrow: 'Topic', headline: h, because: why, actions: [{ label: 'See the themes', attrs: 'data-tab="themes"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What is rising in ' + esc(t.name) + '?"' }], keepChart: true });
+  }
+  function topicLede(tab, T, body) {
+    var h = '', why = '';
+    if (tab === 'handles') { var rows = handleRows(T).slice().sort(function (a, z) { return z.eng - a.eng; }), tot = rows.reduce(function (s, r) { return s + r.eng; }, 0) || 1; if (rows[0]) { h = '<em>@' + esc(D.cById[rows[0].id].handle) + '</em> drives ' + Math.round(rows[0].eng / tot * 100) + '% of the engagement.'; why = 'The top five handles drive ' + Math.round(rows.slice(0, 5).reduce(function (s, r) { return s + r.eng; }, 0) / tot * 100) + '% of it.'; } }
+    else if (tab === 'themes') { var th = T.themes.slice().sort(function (a, z) { return z.growth - a.growth; })[0], big = T.themes.slice().sort(function (a, z) { return z.share - a.share; })[0]; h = '<em>' + esc(th.name) + '</em> is rising fastest, up ' + th.growth + '%.'; why = 'The biggest theme is ' + esc(big.name) + ' at ' + big.share + '% of the conversation.'; }
+    else if (tab === 'audience') { var s = T.sentiment || {}, city = T.geo && T.geo[0] ? T.geo[0].city : ''; if (s.pos != null) { h = '<em>' + s.pos + '%</em> of the conversation is positive' + (city ? ', strongest in ' + esc(city) : '') + '.'; why = s.neg != null ? s.neg + '% is negative.' : ''; } }
+    if (h) G5.lede(body, h, why);
   }
   function tOverviewRaw(b, t) {
     var v = volume(t), rows = handleRows(t), eng = G5.sum(rows.map(function (r) { return r.eng; })), views = G5.sum(rows.map(function (r) { return r.views; })), reach = G5.sum(rows.map(function (r) { return r.reach; }));

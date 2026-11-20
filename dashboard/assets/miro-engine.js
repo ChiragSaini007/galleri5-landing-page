@@ -59,6 +59,7 @@
     if (/what can you (do|help)|how (do|can) i use|what (should|can) i ask|\bhelp\b|capabilit|what do you do|who are you|what are you/.test(t)) add('help', 10);
     if (/^(hi|hello|hey|hola|namaste|good (morning|afternoon|evening)|thanks|thank you|thx|cool|great|nice|ok|okay|bye)\b[\s!.?,]*(miro)?[\s!.?]*$/.test(t) || /how are you/.test(t)) add('smalltalk', 10);
     var mk = metricIn(t);
+    var gl = G.guideLookup ? G.guideLookup(t) : null; if (gl && /\btabs?\b|\bsection\b/.test(t)) add('tabhelp', 10);
     if (mk && /what('s| is| are| does)|define|meaning|explain|how (is|are|do you|does|do we)|calculat|worked out|measured|stand for/.test(t)) add('glossary', 9);
     if (/\b(delete|remove|cancel|turn off|disable|pause|stop|unsubscribe|wipe|clear|edit|change)\b.*\b(alerts?|campaigns?|dashboards?|account|data|reports?|schedules?|history|creators?)\b/.test(t) && !/report.*(without|exclude)/.test(t)) add('destructive', 9);
     if (/report|one-?pager|\bdeck\b|brief\b|teardown|wrap-?up|\bpdf\b|power ?point|\bppt\b|\bcsv\b|export|write ?up|presentation|slides?\b/.test(t)) add('report', 9);
@@ -134,6 +135,10 @@
   }
   function ansUnknown(p) {
     return { text: 'I can’t answer that from your dashboards. I only work with your Brand, Campaign, Competitor, Topic, Trend, Creator, LLM Insights and Alerts data, and I can build reports.', suggest: ['What can you do?', 'What changed this week across everything?', 'What trends should we join?'], src: 'Miro Chat', unknown: true };
+  }
+  function ansTabHelp(p) {
+    var g = G.guideLookup(p.t), h = g.h, pg = { brand: ['Brand Dashboard', 'index.html'], campaigns: ['Campaign Insights', 'campaigns.html'], competitors: ['Competitor Insights', 'competitors.html'], topics: ['Topic Insights', 'topics.html'], trends: ['Trend Insights', 'trends.html'] }[g.pg];
+    return { text: 'The <b>' + esc(h.name) + '</b> tab in ' + esc(pg[0]) + ' shows ' + esc(h.shows.charAt(0).toLowerCase() + h.shows.slice(1)), blocks: [block('<div class="vz-def"><div><span>How to read it</span>' + esc(h.read) + '</div><div><span>Why it matters</span>' + esc(h.why) + '</div></div>')], actions: [go(pg[1], 'Open ' + pg[0])], src: pg[0], suggest: ['What is share of voice?', 'What is net sentiment?'] };
   }
   function ansUnsupported(p) {
     return { text: 'I can’t write or create content such as captions, scripts or posts. I analyse how your content is performing. I can show what is working so you can brief a creator or your team.', blocks: [], actions: [go('trends.html', 'See the content playbook')], suggest: ['Which format is working best?', 'What trends should we join?', 'Which hook should we use?'], src: 'Miro Chat' };
@@ -349,6 +354,7 @@
       else if (best === 'smalltalk') reply = ansSmall(p);
       else if (best === 'destructive') reply = ansDestructive(p);
       else if (best === 'unsupported') reply = ansUnsupported(p);
+      else if (best === 'tabhelp') reply = ansTabHelp(p);
       else if (best === 'glossary') reply = ansGlossary(p, sc);
       else if (best === 'report') reply = C.soonReply('Reports', 'reports.html');
       else if (best === 'alert_create') reply = ansAlertCreate(p, ctx);

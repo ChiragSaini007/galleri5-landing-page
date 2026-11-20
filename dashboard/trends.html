@@ -40,7 +40,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/guide.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, T = G5.trends, F = G5.fmt, esc = G5.esc;
@@ -188,6 +188,8 @@
     var body = G5.$('#dbody', host);
     ({ overview: tOverview, trends: tTrends, momentum: tMomentum, creators: tCreators, demo: tDemo, playbook: tPlaybook, brands: tBrands, gallery: tGallery, ai: tAI })[tab](body, ai);
     if (tab !== 'overview' && tab !== 'ai') G5.foldKpis(body);
+    if (tab !== 'overview') trendLede(tab, body);
+    G5.guide(body, 'trends', tab);
     if (tab !== 'ai' && !view().length) body.insertAdjacentHTML('afterbegin', '<div class="card empty" style="margin-bottom:14px"><b>No trends match these filters</b>Clear a lifecycle stage or trend type to see more.</div>');
   }
 
@@ -209,6 +211,16 @@
     var d = cur, live = d.trends.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; }), hot = d.trends.filter(function (t) { return t.stage !== 'Dormant'; }).sort(function (a, z) { return z.score - a.score; })[0];
     var hook = d.playbook && d.playbook.hooks && d.playbook.hooks[0] ? d.playbook.hooks[0].name : '', miss = d.missing ? d.missing.length : 0;
     G5.heroize(b, { eyebrow: d.dash.category, headline: '<em>' + live.length + ' trends</em> are live right now' + (hot ? '. ' + esc(hot.name) + ' is the one to ride.' : '.'), because: (miss ? esc(d.dash.brand) + ' is missing from <b>' + miss + '</b> of them. ' : '') + (hook ? 'Creators lean on the hook “<b>' + esc(hook) + '</b>”.' : ''), actions: [{ label: 'See the trends', attrs: 'data-tab="trends"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What are the top trend opportunities for us?"' }] }, 'See the numbers');
+  }
+  function trendLede(tab, body) {
+    var h = '', why = '', v = view();
+    if (tab === 'trends') { var live = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; }).length; h = '<em>' + live + '</em> of ' + v.length + ' trends are worth joining right now.'; why = 'Emerging and accelerating trends have the most room to grow.'; }
+    else if (tab === 'momentum') { var rise = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; }).sort(function (a, z) { return z.score - a.score; })[0]; if (rise) { h = '<em>' + esc(rise.name) + '</em> is picking up speed fastest.'; why = 'It is ' + rise.stage.toLowerCase() + ', with an opportunity score of ' + rise.score + '.'; } }
+    else if (tab === 'playbook') { var hk = cur.playbook && cur.playbook.hooks && cur.playbook.hooks[0]; if (hk) { h = 'The hook that works most is <em>' + esc(hk.name) + '</em>, used in ' + hk.share + '% of posts.'; why = 'Open your next post with it.'; } }
+    else if (tab === 'brands') { var bl = cur.brandsList, tp = bl && bl[0]; if (tp) { h = '<em>' + esc(tp.name) + '</em> is mentioned most, with ' + Math.round(tp.share) + '% of mentions.'; why = 'You rank #' + cur.you.rank + ' of ' + cur.detected + ' brands.'; } }
+    else if (tab === 'creators') { var cc = cur.creators, tier = cc.tiers.slice().sort(function (a, z) { return z.pct - a.pct; })[0]; h = '<em>' + F.full(cc.featured) + '</em> creators drive these trends, mostly ' + esc(tier.name.toLowerCase()) + '.'; why = cc.multi + ' of them are active in two or more trends, good partners for ongoing work.'; }
+    else if (tab === 'demo') { var lg = cur.demo.langs[0]; if (lg) { h = 'Most trend posts are in <em>' + esc(lg.name) + '</em>, ' + lg.pct + '% of them.'; why = 'Check the gender and region splits below before you plan content.'; } }
+    if (h) G5.lede(body, h, why);
   }
   function tOverviewRaw(b, ai) {
     var v = view(), d = cur, ea = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; });

@@ -339,3 +339,23 @@ details.more:not(.tight)[open]>summary::after{transform:rotate(180deg)}
 details.more{scroll-margin-top:84px}
 details.more>summary:focus{outline:none}
 details.more>summary:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+
+/* tab guide: what this tab is, in plain words */
+.guide{display:flex;gap:16px;align-items:flex-start;padding:18px 22px;margin:0 0 28px;border-radius:18px;background:var(--surface-2)}
+.g-ic{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none;box-shadow:var(--lift)}
+.g-ic svg{width:16px;height:16px}
+.g-b{flex:1;min-width:0}
+.g-t{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.g-b>p{font-size:15px;line-height:1.5;margin-top:3px;max-width:70ch}
+.g-more{margin-top:14px;display:grid;gap:14px}
+.g-more[hidden]{display:none}
+.g-row{font-size:14px;line-height:1.55;max-width:70ch}
+.g-row span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.g-chips{display:flex;flex-wrap:wrap;gap:8px}
+.g-chips button{padding:6px 13px;border-radius:999px;background:var(--surface);font-size:12.5px;font-weight:600;box-shadow:var(--lift);transition:transform .12s var(--ease)}
+.g-chips button:hover{transform:translateY(-1px)}
+.g-act{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+/* help icons stay visible so nobody has to hunt for them */
+.info{opacity:.6}
+*:hover>.info,.info:hover,.info:focus-visible{opacity:1}
+@media(max-width:860px){.guide{padding:16px;gap:12px}}
