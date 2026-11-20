@@ -28,12 +28,11 @@
     G.state.platform = 'ig'; G.state.range = 30;
     if (built && host.querySelector('.mc')) { ctxChips(); consumeHash(); return; }
     built = true;
-    host.innerHTML = '<div class="mc-bar"><div class="mc-id"><span class="orb">' + G.ico('spark') + '</span><div><b>Miro</b><small>Your brand intelligence assistant</small></div></div><div class="actions"><button class="btn sm ghost mc-hist" id="mc-hist">' + G.ico('list') + 'History</button><button class="btn sm ghost" id="mc-copy">' + G.ico('file') + 'Copy chat</button><button class="btn sm" id="mc-new">' + G.ico('plus') + 'New chat</button></div></div>' +
+    host.innerHTML = '<div class="mc-bar"><div class="mc-id"><span class="orb">' + G.ico('spark') + '</span><div><b>Miro</b><small>Your brand intelligence assistant</small></div></div><div class="actions"><button class="btn sm ghost mc-hist" id="mc-hist">' + G.ico('list') + 'History</button><button class="btn sm" id="mc-new">' + G.ico('plus') + 'New chat</button></div></div>' +
       '<div class="mc"><aside class="mc-side" id="mc-side"></aside><section class="mc-main"><div class="mc-msgs" id="mc-msgs" aria-live="polite"></div>' +
       '<form class="mc-in" id="mc-form"><input id="mc-input" placeholder="Ask anything about your brand…" aria-label="Ask Miro" autocomplete="off"><button class="mc-send" type="submit" id="mc-send" aria-label="Send">' + G.ico('send') + '</button></form><div class="mc-ctx" id="mc-ctx"></div></section></div>';
     $('#mc-new').onclick = function () { cur = null; paint(); $('#mc-input').focus(); $('.mc-side').classList.remove('open'); };
     $('#mc-hist').onclick = function () { $('#mc-side').classList.toggle('open'); };
-    $('#mc-copy').onclick = copyChat;
     $('#mc-form').onsubmit = function (e) { e.preventDefault(); if (busy) { stop(); return; } var i = $('#mc-input'), v = i.value.trim(); i.value = ''; if (v) ask(v); };
     document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); var i = $('#mc-input'); if (i) i.focus(); } });
     paint(); ctxChips(); consumeHash();
@@ -146,11 +145,6 @@
   function editLast() {
     if (!cur || busy || !cur.items.length) return;
     var q = cur.items.pop().q; if (!cur.items.length) { threads = threads.filter(function (t) { return t !== cur; }); cur = null; } save(); paint(); var i = $('#mc-input'); i.value = q; i.focus();
-  }
-  function copyChat() {
-    if (!cur) { G.toast('Nothing to copy yet'); return; }
-    var txt = cur.title + '\n\n' + cur.items.map(function (it) { var tmp = document.createElement('div'); tmp.innerHTML = it.html || ''; return 'You: ' + it.q + '\nMiro: ' + (tmp.innerText || '').replace(/\n{3,}/g, '\n\n').trim(); }).join('\n\n');
-    try { navigator.clipboard.writeText(txt); G.toast('Chat copied'); } catch (e) { G.toast('Could not copy'); }
   }
 
   /* ---------- asking ---------- */
