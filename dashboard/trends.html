@@ -40,7 +40,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, T = G5.trends, F = G5.fmt, esc = G5.esc;
@@ -68,6 +68,12 @@
       G5.kpi({ label: 'Most-used hook', value: topHook ? esc(topHook) : '—', note: 'across active dashboards' });
   }
 
+  /* lifecycle mix as one coloured strip: how much of the category is rising, peaking or cooling */
+  function stageStrip(td) {
+    var order = [['Accelerating', 'var(--pos)'], ['Emerging', 'var(--accent)'], ['Peak', 'var(--info)'], ['Decelerating', 'var(--warn)'], ['Dormant', 'var(--surface-3)']], n = td.trends.length || 1;
+    var segs = order.map(function (o) { var c = td.trends.filter(function (t) { return t.stage === o[0]; }).length; return { n: c, color: o[1], name: o[0] }; }).filter(function (x) { return x.n; });
+    return '<div class="stagestrip" title="Lifecycle mix">' + segs.map(function (x) { return '<i style="flex:' + x.n + ';background:' + x.color + '" title="' + x.name + ': ' + x.n + '"></i>'; }).join('') + '</div><div class="stagekey">' + segs.slice(0, 4).map(function (x) { return '<span><i style="background:' + x.color + '"></i>' + x.n + ' ' + x.name.toLowerCase() + '</span>'; }).join('') + '</div>';
+  }
   function trendFacts(list) {
     var act = list.filter(function (d) { return d.status === 'active'; }), live = 0, hot = null, hooks = {};
     act.forEach(function (d) { var td = T.data(d); td.trends.forEach(function (x) { if (x.stage === 'Emerging' || x.stage === 'Accelerating') live++; if (x.stage !== 'Dormant' && (!hot || x.score > hot.score)) hot = x; }); td.playbook.hooks.forEach(function (h) { hooks[h.name] = (hooks[h.name] || 0) + h.share; }); });
@@ -84,7 +90,7 @@
     var cards = rows.length ? G5.scards(rows.map(function (d) {
       var td = T.data(d), live = td.trends.filter(function (x) { return x.stage === 'Emerging' || x.stage === 'Accelerating'; }).length, hot = td.trends.filter(function (x) { return x.stage !== 'Dormant'; }).sort(function (a, z) { return z.score - a.score; })[0];
       return { attrs: 'data-id="' + d.id + '"', title: esc(d.name), flag: d.status === 'completed' ? { text: 'Completed' } : live ? { text: live + ' live', cls: 'good' } : { text: 'Quiet' },
-        say: hot ? 'Hottest right now: <b>' + esc(hot.name) + '</b> (' + esc(hot.stage.toLowerCase()) + ').' : 'Nothing is moving in this category yet.', meta: [esc(d.category), esc(d.handle)] };
+        say: (hot ? 'Hottest right now: <b>' + esc(hot.name) + '</b> (' + esc(hot.stage.toLowerCase()) + ').' : 'Nothing is moving in this category yet.') + stageStrip(td), meta: [esc(d.category), esc(d.handle)] };
     })) : '<div class="empty"><b>No dashboards here yet</b></div>';
     host.innerHTML = G5.head({ title: 'Trends' }) +
       '<div class="cta-card" id="create" role="button" tabindex="0"><div class="plus">' + G5.ico('plus') + '</div><div><h3 style="font-size:19px">Create Trends Dashboard</h3><p class="muted" style="margin-top:2px">Pick a brand and one category on ' + G5.platName(P) + '. We analyse the matching trends and build a dashboard with overview, momentum, top creators, demographics, playbook, brands, gallery and AI insights.</p></div></div>' +
@@ -173,6 +179,7 @@
       '<div class="tabs">' + tabs.map(function (t) { return '<button data-d="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + G5.ico(t[2]) + t[1] + '</button>'; }).join('') + '</div>' +
       (tab === 'ai' ? '' : '<div class="lf"><span class="lbl" data-metric="stage">Lifecycle</span>' + T.stages.map(function (s) { return '<button class="tag ' + (lf.indexOf(s) > -1 ? 'on' : '') + '" data-s="' + s + '">' + s + '</button>'; }).join('') + '<select id="tf" class="chip-select" aria-label="Trend type"><option>All types</option>' + T.types.map(function (x) { return '<option' + (tf === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>' + (lf.length || tf !== 'All types' ? '<button class="btn sm ghost" id="clr">Clear filters</button>' : '') + '</div>') +
       '<div id="dbody"></div>';
+    var aiBox = host.querySelector('.ai'); if (aiBox) { var dt = document.createElement('details'); dt.className = 'more tight'; dt.innerHTML = '<summary>AI summary</summary><div class="more-body"></div>'; aiBox.parentNode.insertBefore(dt, aiBox); dt.querySelector('.more-body').appendChild(aiBox); }
     G5.$('#more').onclick = function () { showMore = !showMore; renderDetail(host, id); G5.wire(host); };
     G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { tab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
     G5.$$('.lf [data-s]', host).forEach(function (b) { b.onclick = function () { var s = b.dataset.s, i = lf.indexOf(s); if (i > -1) lf.splice(i, 1); else lf.push(s); renderDetail(host, id); G5.wire(host); }; });
@@ -180,6 +187,7 @@
     var cl = G5.$('#clr', host); if (cl) cl.onclick = function () { lf = []; tf = 'All types'; renderDetail(host, id); G5.wire(host); };
     var body = G5.$('#dbody', host);
     ({ overview: tOverview, trends: tTrends, momentum: tMomentum, creators: tCreators, demo: tDemo, playbook: tPlaybook, brands: tBrands, gallery: tGallery, ai: tAI })[tab](body, ai);
+    if (tab !== 'overview' && tab !== 'ai') G5.foldKpis(body);
     if (tab !== 'ai' && !view().length) body.insertAdjacentHTML('afterbegin', '<div class="card empty" style="margin-bottom:14px"><b>No trends match these filters</b>Clear a lifecycle stage or trend type to see more.</div>');
   }
 
@@ -197,6 +205,12 @@
   }
 
   function tOverview(b, ai) {
+    tOverviewRaw(b, ai);
+    var d = cur, live = d.trends.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; }), hot = d.trends.filter(function (t) { return t.stage !== 'Dormant'; }).sort(function (a, z) { return z.score - a.score; })[0];
+    var hook = d.playbook && d.playbook.hooks && d.playbook.hooks[0] ? d.playbook.hooks[0].name : '', miss = d.missing ? d.missing.length : 0;
+    G5.heroize(b, { eyebrow: d.dash.category, headline: '<em>' + live.length + ' trends</em> are live right now' + (hot ? '. ' + esc(hot.name) + ' is the one to ride.' : '.'), because: (miss ? esc(d.dash.brand) + ' is missing from <b>' + miss + '</b> of them. ' : '') + (hook ? 'Creators lean on the hook “<b>' + esc(hook) + '</b>”.' : ''), actions: [{ label: 'See the trends', attrs: 'data-tab="trends"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="What are the top trend opportunities for us?"' }] }, 'See the numbers');
+  }
+  function tOverviewRaw(b, ai) {
     var v = view(), d = cur, ea = v.filter(function (t) { return t.stage === 'Emerging' || t.stage === 'Accelerating'; });
     var posts = sum(v, function (t) { return t.posts; }), part = sum(v, function (t) { return t.creators; }), eng = sum(v, function (t) { return t.totalEng; });
     var opp = v.filter(function (t) { return t.stage !== 'Dormant' && t.stage !== 'Decelerating'; }).sort(function (a, z) { return z.score - a.score; }).slice(0, 5);

@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -101,6 +101,7 @@
     G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { dtab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
     G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'topic', ctx: { topicId: t.id } }); };
     ({ overview: tOverview, handles: tHandles, themes: tThemes, audience: tAudience, landscape: tLandscape, settings: tSettings })[dtab](G5.$('#dbody'), t);
+    if (dtab !== 'overview' && dtab !== 'settings') G5.foldKpis(G5.$('#dbody'));
   }
 
   function handleRows(t) { var p = pl(t); return t.handles.filter(function (h) { return p.indexOf(h.platform) > -1; }); }

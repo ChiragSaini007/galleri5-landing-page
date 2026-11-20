@@ -11,7 +11,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 (function () {
   var D = G5.data, F = G5.fmt, esc = G5.esc;
@@ -50,7 +50,7 @@
     var ref = act[0] || mine[0] || D.competitors[0], main = stats(ref), sorted = main.slice().sort(function (a, z) { return z.sov - a.sov; });
     var you = main[0], leader = sorted[0];
     var yr = sorted.indexOf(you) + 1, mover = P === 'ig' ? 'Petal & Co' : 'Nuvo Skin', gain = P === 'ig' ? '+5.1' : '+3.8';
-    var say = 'You rank <b>#' + yr + ' of ' + main.length + '</b> on ' + G5.platName(P) + ' with <b>' + F.pct(you.sov, 0) + '</b> of the attention. ' + (yr === 1 ? 'You lead the category.' : '<b>' + esc(leader.b.name) + '</b> leads at ' + F.pct(leader.sov, 0) + '.') + ' <b>' + mover + '</b> is gaining fastest (' + gain + ' pts this week).';
+    var ci = G5.insights.compete(P), say = ci.say + ' <b>' + esc(ci.mover.name) + '</b> is gaining fastest (+' + ci.mover.gain + ' pts this week).';
     var cards = rows.length ? G5.scards(rows.map(function (c) {
       var st = stats(c), me = st[0], so = st.slice().sort(function (a, z) { return z.sov - a.sov; }), rk = so.indexOf(me) + 1, ld = so[0];
       return { attrs: 'data-id="' + c.id + '"', title: esc(c.name), flag: rk === 1 ? { text: 'You lead', cls: 'good' } : rk === so.length ? { text: 'Last place', cls: 'warn' } : { text: '#' + rk + ' of ' + so.length }, attn: rk === so.length,
@@ -138,6 +138,7 @@
     G5.$$('.tabs [data-d]', host).forEach(function (b) { b.onclick = function () { dtab = b.dataset.d; renderDetail(host, id); G5.wire(host); }; });
     G5.$('#exp').onclick = function () { G5.exporter.open({ template: 'competitor', ctx: { competitorId: c.id } }); };
     ({ overview: tOverview, creators: tCreators, content: tContent, campaigns: tCamp, sentiment: tSent, gaps: tGaps, settings: tSettings })[dtab](G5.$('#dbody'), c);
+    if (dtab !== 'overview' && dtab !== 'settings') G5.foldKpis(G5.$('#dbody'));
   }
 
   function tOverview(b, c) {
@@ -146,7 +147,7 @@
     var h = rk === 1 ? 'You lead the category with <em>' + F.pct(me.sov, 0) + '</em> of the attention.' : 'You hold <em>' + F.pct(me.sov, 0) + '</em> of the attention, ranked ' + rk + ' of ' + so.length + '.';
     var why = rk === 1 ? 'Your closest rival is <b>' + esc(so[1].b.name) + '</b> at ' + F.pct(so[1].sov, 0) + '.' : '<b>' + esc(ld.b.name) + '</b> leads at ' + F.pct(ld.sov, 0) + ', ' + gap.toFixed(1) + ' points ahead of you.';
     var extra = '<div class="stage"><div class="cap"><b>Share of the attention</b><span>Last ' + G5.state.range + ' days on ' + G5.platName(G5.state.platform) + '</span></div>' + G5.rank(so.map(function (x) { return { name: x.b.name, value: x.sov, label: F.pct(x.sov, 0), you: !!x.b.you, color: x.b.you ? 'var(--accent)' : '' }; })) + '</div>';
-    G5.heroize(b, { eyebrow: esc(c.name), headline: h, because: why, extra: extra, actions: [{ label: 'See what rivals do', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How do I compare with ' + esc(ld.b.name) + '?"' }] });
+    G5.heroize(b, { eyebrow: c.name, headline: h, because: why, extra: extra, actions: [{ label: 'See what rivals do', attrs: 'data-tab="creators"', primary: true }, { label: 'Ask Miro', attrs: 'data-merlin="How do I compare with ' + esc(ld.b.name) + '?"' }] });
   }
   function tOverviewRaw(b, c) {
     var S = stats(c), you = S[0], rank = S.slice().sort(function (a, z) { return z.sov - a.sov; }), r = rank.indexOf(you) + 1;

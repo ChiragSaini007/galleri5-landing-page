@@ -26,9 +26,9 @@
   function render(host) {
     if (built && host.querySelector('.mc')) { ctxChips(); consumeHash(); return; }
     built = true;
-    host.innerHTML = G.head({ crumbs: 'Ask · Miro Chat', title: 'Miro Chat', sub: 'Ask anything about your brand. Miro reads every dashboard, answers with numbers and charts, and builds reports you can send.', actions: '<button class="btn sm mc-hist" id="mc-hist">' + G.ico('list') + 'History</button><button class="btn sm" id="mc-copy">' + G.ico('file') + 'Copy chat</button><button class="btn sm" id="mc-new">' + G.ico('plus') + 'New chat</button>' }) +
-      '<div class="mc"><aside class="mc-side" id="mc-side"></aside><section class="mc-main"><div class="mc-ctx" id="mc-ctx"></div><div class="mc-msgs" id="mc-msgs" aria-live="polite"></div>' +
-      '<form class="mc-in" id="mc-form"><input id="mc-input" placeholder="Ask anything, or say “build a weekly exec report”…" aria-label="Ask Miro" autocomplete="off"><button class="btn primary" type="submit" id="mc-send" aria-label="Send">' + G.ico('send') + '</button></form></section></div>';
+    host.innerHTML = '<div class="mc-bar"><div class="mc-id"><span class="orb">' + G.ico('spark') + '</span><div><b>Miro</b><small>Your brand intelligence assistant</small></div></div><div class="actions"><button class="btn sm ghost mc-hist" id="mc-hist">' + G.ico('list') + 'History</button><button class="btn sm ghost" id="mc-copy">' + G.ico('file') + 'Copy chat</button><button class="btn sm" id="mc-new">' + G.ico('plus') + 'New chat</button></div></div>' +
+      '<div class="mc"><aside class="mc-side" id="mc-side"></aside><section class="mc-main"><div class="mc-msgs" id="mc-msgs" aria-live="polite"></div>' +
+      '<form class="mc-in" id="mc-form"><input id="mc-input" placeholder="Ask anything about your brand…" aria-label="Ask Miro" autocomplete="off"><button class="mc-send" type="submit" id="mc-send" aria-label="Send">' + G.ico('send') + '</button></form><div class="mc-ctx" id="mc-ctx"></div></section></div>';
     $('#mc-new').onclick = function () { cur = null; paint(); $('#mc-input').focus(); $('.mc-side').classList.remove('open'); };
     $('#mc-hist').onclick = function () { $('#mc-side').classList.toggle('open'); };
     $('#mc-copy').onclick = copyChat;
@@ -43,7 +43,7 @@
   }
   function ctxChips() {
     var el = $('#mc-ctx'); if (!el) return;
-    el.innerHTML = '<span class="pill accent">All dashboards</span><span class="pill">Default: ' + G.platName(G.state.platform) + ', last ' + G.state.range + ' days</span><span class="grow"></span><span>Say “on YouTube” or “last 7 days” in a question to change it.</span>';
+    el.innerHTML = 'Using <b>' + G.platName(G.state.platform) + '</b> · last <b>' + G.state.range + ' days</b>. Say “on YouTube” or “last 7 days” to change it.';
   }
 
   /* ---------- history sidebar ---------- */
@@ -79,11 +79,11 @@
     box.scrollTop = box.scrollHeight;
   }
   function empty(box) {
-    var n = G.miroEngine ? G.miroEngine.noticed() : [];
-    box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>What do you want to know?</h2><p>Miro answers across Brand, Campaigns, Competitors, Topics, Trends, Creators, LLM Insights and Alerts, and builds reports. No need to pick a dashboard first.</p>' +
-      (n.length ? '<div class="lbl" style="text-align:left;margin-bottom:8px">Miro noticed</div><div class="mc-noticed">' + n.map(function (x, i) { return '<button data-q="' + esc(x.q) + '"><b>' + esc(x.t) + '</b><span>' + esc(x.d) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<div class="mc-groups">' + GROUPS.map(function (g) { return '<div class="card"><div class="lbl">' + g.t + '</div>' + g.q.map(function (q) { return '<button data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin-top:16px">Miro reads your data and can’t change it. It can’t write captions or answer questions outside your dashboards, and it will say so.</p></div>';
+    var n = G.miroEngine ? G.miroEngine.noticed() : [], hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    var picks = [['What changed this week across everything?', 'spark'], ['Build a weekly exec report', 'file'], ['How do I compare with Auréa?', 'swap'], ['Which campaign is behind plan?', 'target'], ['What trends should we join?', 'bolt'], ['How do AI assistants describe us?', 'chat']];
+    box.innerHTML = '<div class="mc-hero"><div class="orb">' + G.ico('spark') + '</div><h2>' + greet + '.<br>What would you like to know?</h2>' +
+      (n.length ? '<div class="mc-noticed">' + n.map(function (x) { return '<button class="' + (x.tone || '') + '" data-q="' + esc(x.q) + '"><i></i><em>' + esc(x.area) + '</em><b>' + x.t + '</b><span>' + (x.d || '') + '</span></button>'; }).join('') + '</div>' : '') +
+      '<div class="mc-picks">' + picks.map(function (q) { return '<button data-q="' + esc(q[0]) + '"><i>' + G.ico(q[1]) + '</i>' + esc(q[0]) + '</button>'; }).join('') + '</div></div>';
     $$('[data-q]', box).forEach(function (b) { b.onclick = function () { ask(b.dataset.q); }; });
   }
   function open(id) { cur = threads.filter(function (t) { return t.id === id; })[0] || null; paint(); }
@@ -159,7 +159,7 @@
     if (fresh) $('#mc-msgs').innerHTML = '';
     $$('.mc-follow, .mc-tools [data-t="regen"]').forEach(function (n) { n.remove(); });
     addMe(q, true); $$('.msg.me .mc-edit').slice(0, -1).forEach(function (n) { n.remove(); });
-    var ty = document.createElement('div'); ty.className = 'msg ai typing'; ty.innerHTML = '<div class="t muted">Reading ' + (reply.src ? esc(String(reply.src).replace(/<[^>]+>/g, '').split(' · ')[0]) : 'your dashboards') + '…</div>'; $('#mc-msgs').appendChild(ty);
+    var ty = document.createElement('div'); ty.className = 'msg ai typing'; ty.innerHTML = '<div class="t muted">Reading ' + (reply.src ? esc(String(reply.src).replace(/<[^>]+>/g, '').split(' · ')[0]) : 'your dashboards') + '<span class="dots"><i></i><i></i><i></i></span></div>'; $('#mc-msgs').appendChild(ty);
     $('#mc-msgs').scrollTop = $('#mc-msgs').scrollHeight; paintSide();
     timer = setTimeout(function () {
       timer = null; ty.remove(); cur.pending = false; cur.ctx = reply.ctx || null;

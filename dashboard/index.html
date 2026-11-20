@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
+<script src="assets/data.js"></script><script src="assets/charts.js"></script><script src="assets/core.js"></script><script src="assets/metrics.js"></script><script src="assets/trends-data.js"></script><script src="assets/llm-data.js"></script><script src="assets/ui.js"></script><script src="assets/insights.js"></script><script src="assets/alerts.js"></script><script src="assets/exporter.js"></script><script src="assets/merlin.js"></script>
 <script>
 /* Brand Dashboard — built on the brand's own channel data (D.brand). The Top creators and Competitors tabs add a
    light, brand-scoped view (creators posting about the brand); competitors, campaigns, topics and
@@ -124,6 +124,7 @@
     G5.$$('.tabs [data-t]', host).forEach(function (bt) { bt.onclick = function () { go(bt.dataset.t); }; });
     var body = host.querySelector('#dbody');
     ({ overview: tOverview, content: tContent, audience: tAudience, sentiment: tSentiment, creators: tCreators, settings: tSettings })[tab](body, X);
+    if (tab !== 'overview' && tab !== 'settings') { G5.foldKpis(body); brandLede(tab, X, body); }
     wireCsv(body);
     G5.$$('[data-goto]', body).forEach(function (el) { el.onclick = function () { go(el.dataset.goto); }; });
   }
@@ -161,6 +162,28 @@
     G5.$$('[data-mv]', body).forEach(function (bt) { bt.onclick = function () { var it = mv[+bt.dataset.mv]; if (it.btn.href) location.href = it.btn.href; else it.btn.fn(); }; });
     G5.$$('[data-goto]', body).forEach(function (el) { el.onclick = function () { X.go(el.dataset.goto); }; });
     G5.table('#cmp', formatCols(P), fm, { sort: 'views' });
+  }
+
+  /* one sentence at the top of each tab */
+  function brandLede(t, X, body) {
+    var sd = X.sd, fm = X.fm, a = X.audience, top = fm[0], posts = X.posts, c0 = X.cr[0], h = '', why = '';
+    if (t === 'content') {
+      var best = posts.slice().sort(function (p, q) { return q.views - p.views; })[0];
+      h = top ? esc(top.format) + 's win: <em>' + Math.round(top.share) + '%</em> of your views.' : 'Not enough posts yet to see a pattern.';
+      why = best ? 'Your best post was “' + esc(best.title) + '” with ' + F.n(best.views) + ' views.' : '';
+    } else if (t === 'audience') {
+      var city = a.cities && a.cities[0] ? (a.cities[0].city || a.cities[0].c) : '';
+      h = 'Your audience is <em>' + Math.round(a.female) + '% women</em>' + (city ? ', strongest in ' + esc(city) : '') + '.';
+      var ages = Object.keys(a.age || {}).sort(function (p, q) { return a.age[q] - a.age[p]; }); why = ages.length ? 'Most are aged ' + ages[0] + '.' : '';
+    } else if (t === 'sentiment') {
+      var w = sd.crit[0], l = sd.loved[0];
+      h = 'People feel <em>' + (sd.pos >= 60 ? 'good' : sd.pos >= 45 ? 'mixed' : 'cool') + '</em> about ' + esc(D.brand.name) + ': ' + Math.round(sd.pos) + '% positive.';
+      why = (l ? 'They love the <b>' + esc(l.theme.toLowerCase()) + '</b>. ' : '') + 'The thing to fix is <b>' + esc(w.theme.toLowerCase()) + '</b>, ' + w.share + '% of the negative talk.';
+    } else if (t === 'creators') {
+      h = c0 ? '<em>' + esc(c0.name) + '</em> is your top voice: ' + F.n(c0.views) + ' views from ' + c0.posts + ' post' + (c0.posts > 1 ? 's' : '') + '.' : 'No creators have posted about you yet.';
+      why = X.cr.length ? X.cr.length + ' creators posted about ' + esc(D.brand.name) + ' in this period.' : '';
+    }
+    if (h) G5.lede(body, h, why);
   }
 
   /* ---- the one thing worth saying, from real numbers (same rule as Miro: no invented causes) ---- */

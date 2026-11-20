@@ -112,15 +112,19 @@
   var series = function (key) { var a = G.brandAgg(key); return a.series || []; };
   var labelsFor = function (n) { return D.days.slice(-n).map(function (d) { return F.dy(d); }); };
 
+
+  /* ---------- small visuals used in answers ---------- */
+  function vcards(list) {
+    return block('<div class="vz-cards">' + list.map(function (x) { return '<a class="vz-card ' + (x.tone || '') + '" href="' + x.href + '"><span class="dot"></span><div class="ar">' + esc(x.area) + '</div><div class="hd">' + x.head + '</div>' + (x.why ? '<div class="wy">' + x.why + '</div>' : '') + '</a>'; }).join('') + '</div>');
+  }
+  function meter(pct, tone, label) { return '<div class="vz-meter"><div class="tr"><i class="' + (tone || '') + '" style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></div><span>' + label + '</span></div>'; }
+  function vstats(items) { return block('<div class="vz-stats">' + items.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>'); }
+  function vcap(title, html) { return block('<div class="vz-cap">' + esc(title) + '</div>' + html); }
+
   /* ---------- answerers ---------- */
   function ansHelp() {
-    return { text: 'I’m <b>Miro</b>. I read every dashboard in your workspace and answer with numbers, charts and reports.', blocks: [block(miniTable(['I can…', 'Try asking'], [
-      ['Answer questions', '“Why did sentiment dip?”, “Which campaign is behind plan?”, “How do I compare with Auréa?”'],
-      ['Compare across dashboards', '“Who leads share of voice and who leads AI answers?”'],
-      ['Build reports', '“Weekly exec report for YouTube with share of voice”, “Competitor teardown, last 90 days”'],
-      ['Explain metrics', '“What is share of voice?”, “How is brand health calculated?”'],
-      ['Draw charts', '“Chart my views by week”'],
-      ['Set up alerts', '“Alert me if sentiment drops 5 points”']])), block('<div class="muted" style="font-size:12.5px">I can’t change or delete anything, give budget advice, write captions, or answer questions outside your dashboards.</div>')],
+    var caps = [['chat', 'Answer questions', 'Why did sentiment dip? Which campaign is behind?'], ['swap', 'Compare', 'How do I compare with Auréa? Who leads AI answers?'], ['file', 'Build reports', 'Weekly exec report for YouTube, with share of voice'], ['chart', 'Draw charts', 'Chart my views by week'], ['bell', 'Set up alerts', 'Alert me if sentiment drops 5 points'], ['spark', 'Explain metrics', 'What is share of voice?']];
+    return { text: 'I’m <b>Miro</b>. I read every dashboard and tell you what stands out. Here is what I can do:', blocks: [block('<div class="vz-caps">' + caps.map(function (c) { return '<div class="vz-cap2"><i>' + G.ico(c[0]) + '</i><b>' + c[1] + '</b><span>' + c[2] + '</span></div>'; }).join('') + '</div>'), block('<div class="muted" style="font-size:12.5px">I can’t change or delete anything, give budget advice, write captions, or answer outside your dashboards.</div>')],
       suggest: ['What changed this week across everything?', 'Build a weekly exec report', 'What is share of voice?', 'Chart my views by week'], src: 'Miro Chat' };
   }
   function ansSmall(p) {
@@ -139,7 +143,7 @@
   }
   function ansGlossary(p, sc) {
     var m = G.metrics[sc.metric];
-    return { text: '<b>' + esc(m.name) + '</b>: ' + esc(m.def), blocks: [block(miniTable(['', ''], [['<b>How we work it out</b>', esc(m.calc)], ['<b>Example</b>', esc(m.ex)], ['<b>Where it comes from</b>', esc(m.srcLabel)]]))], cites: [{ label: 'Metric glossary', href: '../glossary.html' }], src: 'Metric glossary', suggest: ['Chart my views by week', 'What changed this week across everything?'] };
+    return { text: '<b>' + esc(m.name) + '</b> is ' + esc(m.def.charAt(0).toLowerCase() + m.def.slice(1)), blocks: [block('<div class="vz-def"><div><span>How we work it out</span>' + esc(m.calc) + '</div><div><span>Example</span>' + esc(m.ex) + '</div></div>')], cites: [{ label: 'Metric glossary', href: '../glossary.html' }], src: 'Metric glossary', suggest: ['Chart my views by week', 'What changed this week across everything?'] };
   }
   function ansHealth(p) {
     var b = { v: G.brandAgg('views'), s: G.brandAgg('sent'), e: G.brandAgg('er') }, m = G.metrics.health;
@@ -156,7 +160,9 @@
     if (data.length < 2) return A.competitors(p.t);
     var you = data[0], other = data[1], ask = /engag/.test(p.t);
     var tbl = miniTable(['Brand', 'Views', 'Share of voice', 'Followers', 'Share of AI answers'], data.map(function (x) { return [esc(x.n) + (x.n === 'Lumera' ? ' <span class="pill accent">you</span>' : ''), F.n(x.r.views), F.pct(x.r.sov), F.n(x.fol), x.ai.toFixed(1) + '%']; }));
-    return { text: 'On <b>' + pn() + '</b>, ' + esc(other.n) + ' gets <b>' + F.n(other.r.views) + '</b> views (' + F.pct(other.r.sov) + ' share of voice) vs your <b>' + F.n(you.r.views) + '</b> (' + F.pct(you.r.sov) + '). In AI answers it appears in ' + other.ai.toFixed(1) + '% vs your ' + you.ai.toFixed(1) + '%.' + (ask ? ' <span class="muted">Engagement rate per rival is in the Benchmark table on Competitor Insights; I don’t compare it in chat yet.</span>' : ''), blocks: [block(tbl)], actions: [go('competitors.html', 'Open Competitor Insights'), go('llm.html', 'Open LLM Insights')], cites: [{ label: 'Competitor Insights', href: 'competitors.html' }, { label: 'LLM Insights', href: 'llm.html' }], src: 'Competitor Insights + LLM Insights', suggest: ['Which rival is growing fastest?', 'Where are we behind rivals?'] };
+    var bars = G.rank(rows.slice().sort(function (a, z) { return z.sov - a.sov; }).map(function (r) { return { name: r.brand.name, value: r.sov, label: F.pct(r.sov, 0), you: r.brand.name === 'Lumera', color: r.brand.name === 'Lumera' ? 'var(--accent)' : '' }; }));
+    var ahead = you.r.sov >= other.r.sov, gap = Math.abs(you.r.sov - other.r.sov).toFixed(1);
+    return { text: ahead ? 'You are <b>ahead of ' + esc(other.n) + '</b> on ' + pn() + ' by ' + gap + ' points of attention.' : '<b>' + esc(other.n) + '</b> is ahead of you on ' + pn() + ' by <b>' + gap + ' points</b> of attention.' + (other.ai > you.ai ? ' They also show up more in AI answers (' + other.ai.toFixed(0) + '% vs your ' + you.ai.toFixed(0) + '%).' : ' You show up more in AI answers (' + you.ai.toFixed(0) + '% vs ' + other.ai.toFixed(0) + '%).') + (ask ? ' <span class="muted">Engagement rate per rival is in the Benchmark table on Competitor Insights.</span>' : ''), blocks: [vcap('Share of the attention on ' + pn(), bars), block(tbl)], actions: [go('competitors.html', 'Open Competitor Insights'), go('llm.html', 'Open LLM Insights')], cites: [{ label: 'Competitor Insights', href: 'competitors.html' }, { label: 'LLM Insights', href: 'llm.html' }], src: 'Competitor Insights + LLM Insights', suggest: ['Which rival is growing fastest?', 'Where are we behind rivals?'] };
   }
 
   function campaignStats(c) {
@@ -169,14 +175,15 @@
     var c = D.campaigns.filter(function (x) { return p.campaigns.indexOf(x.id) > -1; })[0];
     if (!c) {
       var act = D.campaigns.filter(function (x) { return x.status === 'active'; });
-      return { text: 'Spend and delivery for your <b>' + act.length + ' active campaigns</b>:', blocks: [block(miniTable(['Campaign', 'Spend', 'Views', 'Cost / view', 'Pacing'], act.map(function (x) { var s = campaignStats(x); return [esc(x.name), F.inr(s.spend), F.n(s.views), '₹' + s.cpv.toFixed(3), s.pace + '%']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights', suggest: ['Which campaign is behind plan?'] };
+      var bars = '<div class="vz-bars">' + act.map(function (x) { var s = campaignStats(x), behind = s.pace < 85; return '<div class="r"><span class="nm">' + esc(x.name) + '</span>' + meter(s.pace, behind ? 'warn' : '', s.pace + '%') + '</div>'; }).join('') + '</div>';
+      return { text: 'Here is how your <b>' + act.length + ' active campaigns</b> are pacing against their goals:', blocks: [vcap('Delivery vs goal', bars), block(miniTable(['Campaign', 'Spend', 'Views', 'Cost / view', 'Pacing'], act.map(function (x) { var s = campaignStats(x); return [esc(x.name), F.inr(s.spend), F.n(s.views), '₹' + s.cpv.toFixed(3), s.pace + '%']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights', suggest: ['Which campaign is behind plan?'] };
     }
     if (c.platforms.indexOf(plat()) < 0) G.state.platform = c.platforms[0];
-    var s = campaignStats(c), top = c.creators.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 3);
-    var rows = [['Views delivered (' + G.platName(G.state.platform) + ')', F.n(s.delivered)], ['Views goal', F.n(c.goalViews)], ['Pacing', s.pace + '% of goal' + (s.pace < 85 ? ' (behind plan)' : '')], ['Creator spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(3)], ['Status', c.status]];
+    var s = campaignStats(c), top = c.creators.slice().sort(function (a, z) { return z.roi - a.roi; }).slice(0, 3), behind = s.pace < 85;
+    var rows = [['Views delivered (' + G.platName(G.state.platform) + ')', F.n(s.delivered)], ['Views goal', F.n(c.goalViews)], ['Pacing', s.pace + '% of goal'], ['Creator spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(3)], ['Status', c.status]];
     if (c.hasBudget) rows.splice(4, 0, ['Budget', F.inr(c.budget)]);
     if (c.links && c.links.orders) rows.push(['Orders from creator links', F.n(c.links.orders)]);
-    return { text: '<b>' + esc(c.name) + '</b> has spent <b>' + F.inr(s.spend) + '</b> on creators and is at <b>' + s.pace + '%</b> of its views goal' + (s.pace < 85 ? ', so it is behind plan.' : '.'), blocks: [block(miniTable(['', ''], rows)), block('<div class="lbl" style="margin-bottom:6px">Best creators by return</div>' + miniTable(['Creator', 'Views', 'Spend', 'Return'], top.map(function (x) { return [esc(D.cById[x.id].name), F.n(x.views), F.inr(x.cost), x.roi.toFixed(1) + '×']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights · ' + esc(c.name), suggest: ['Alert me if this campaign falls behind plan', 'Build a campaign wrap-up report'] };
+    return { text: '<b>' + esc(c.name) + '</b> is ' + (behind ? '<b>behind plan</b>' : 'on track') + ', at <b>' + s.pace + '%</b> of its goal. Creators have cost <b>' + F.inr(s.spend) + '</b> so far.', blocks: [vcap('Delivery vs goal', meter(s.pace, behind ? 'warn' : '', s.pace + '%')), vstats([['Spend', F.inr(s.spend)], ['Cost per view', '₹' + s.cpv.toFixed(2)], ['Creators', c.creators.length]]), block(miniTable(['', ''], rows)), block('<div class="lbl" style="margin-bottom:6px">Best creators by return</div>' + miniTable(['Creator', 'Views', 'Spend', 'Return'], top.map(function (x) { return [esc(D.cById[x.id].name), F.n(x.views), F.inr(x.cost), x.roi.toFixed(1) + '×']; })))], actions: [go('campaigns.html', 'Open Campaign Insights')], cites: [{ label: 'Campaign Insights', href: 'campaigns.html' }], src: 'Campaign Insights · ' + esc(c.name), suggest: ['Alert me if this campaign falls behind plan', 'Build a campaign wrap-up report'] };
   }
   function ansCreatorDetail(p) {
     var c = D.cById[p.creators[0]];
@@ -189,11 +196,12 @@
     if (g) { var gg = (g === 'sunscreen' || g === 'spf') ? 'skincare' : g; var f = pool.filter(function (c) { return c.genres.join(' ').toLowerCase().indexOf(gg) > -1; }); if (f.length) pool = f; }
     if (!pool.length) return { text: 'I found no creators' + (p.city ? ' in ' + esc(p.city) : '') + ' on ' + pn() + ' in the current dataset. Try another city or platform.', suggest: ['Best creators for skincare by cost per view'], src: 'Creator Discovery' };
     pool = pool.slice().sort(function (a, z) { return (z.roi * z.fit) - (a.roi * a.fit); }).slice(0, 5);
-    return { text: (pool.length === 1 ? 'The top creator' : 'Top ' + pool.length + ' creators') + ' on <b>' + pn() + '</b>' + (p.city ? ' in <b>' + esc(p.city) + '</b>' : '') + (g ? ' for ' + esc(g) : '') + ', ranked by brand fit × return:', blocks: [block(miniTable(['Creator', 'City', 'Fit', 'Cost', 'Return'], pool.map(function (c) { return ['<b>' + esc(c.name) + '</b>', esc(c.city), c.fit, F.inr(c.cost), c.roi + '×']; })))], actions: [{ label: 'Shortlist these ' + pool.length, fn: function () { G.shortlist(pool.map(function (c) { return c.id; }), 'Brand advocates'); } }, go('creators.html', 'Open Creator Discovery')], cites: [{ label: 'Creator Discovery', href: 'creators.html' }], src: 'Creator Discovery · scoring', suggest: ['Build a creator shortlist report'] };
+    var rows = '<div class="vz-people">' + pool.map(function (c) { return '<div class="r">' + G.avatar(c) + '<div class="who"><b>' + esc(c.name) + '</b><small>' + esc(c.city) + ' · ' + F.inr(c.cost) + ' a post · ' + c.roi + '× return</small></div><div class="fit ' + (c.fit >= 80 ? 'hi' : c.fit >= 65 ? 'mid' : 'lo') + '"><b>' + c.fit + '</b><span>fit</span></div></div>'; }).join('') + '</div>';
+    return { text: (pool.length === 1 ? 'The top creator' : 'Top ' + pool.length + ' creators') + ' on <b>' + pn() + '</b>' + (p.city ? ' in <b>' + esc(p.city) + '</b>' : '') + (g ? ' for ' + esc(g) : '') + ', ranked by how well they fit your brand and what they return:', blocks: [block(rows)], actions: [{ label: 'Shortlist these ' + pool.length, fn: function () { G.shortlist(pool.map(function (c) { return c.id; }), 'Brand advocates'); } }, go('creators.html', 'Open Creator Discovery')], cites: [{ label: 'Creator Discovery', href: 'creators.html' }], src: 'Creator Discovery · scoring', suggest: ['Build a creator shortlist report'] };
   }
   function ansLlmEngine(p) {
     var R = G.state.range, e = L.engById[p.engines[0]], k = L.kpis(e.id, R), fl = L.flagged().filter(function (x) { return x.e.id === e.id; }), d = L.descriptions().filter(function (x) { return x.e.id === e.id; })[0], src = L.sources(e.id).slice(0, 3);
-    return { text: '<b>' + esc(e.name) + '</b> names you in <b>' + Math.round(k.mention) + '%</b> of tracked answers and you hold <b>' + k.share.toFixed(1) + '%</b> of its answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts). It describes you as: “' + esc(d.text) + '”', blocks: [block(miniTable(['', ''], [['Share of answers', k.share.toFixed(1) + '%'], ['Average position', k.pos ? '#' + k.pos.toFixed(1) : '—'], ['Accuracy', Math.round(k.accuracy) + '%'], ['Sources it cites most', src.map(function (s) { return esc(s.name); }).join(', ')]])), fl.length ? block('<div class="lbl" style="margin-bottom:6px">Wrong claims</div>' + miniTable(['Claim', 'Fact'], fl.map(function (x) { return [esc(x.c.claim), esc(x.c.fact)]; }))) : ''].filter(Boolean), actions: [go('llm.html', 'Open LLM Insights')].concat(fl.length ? [{ label: 'Alert me on wrong claims', fn: function () { G.alerts.builder({ preset: 'ai_claim' }); } }] : []), cites: [{ label: 'LLM Insights', href: 'llm.html' }], src: 'LLM Insights · ' + esc(e.name), suggest: ['Who is ahead in AI answers?', 'Which claims are wrong?'] };
+    return { text: '<b>' + esc(e.name) + '</b> names you in <b>' + Math.round(k.mention) + '%</b> of tracked answers and you hold <b>' + k.share.toFixed(1) + '%</b> of its answers (' + (k.shareDelta >= 0 ? '+' : '') + k.shareDelta.toFixed(1) + ' pts). It describes you as: “' + esc(d.text) + '”', blocks: [vcap('Who ' + esc(e.name) + ' names most', G.rank(L.brandBoard(e.id, R).map(function (b) { return { name: b.brand.name, value: b.share, label: b.share.toFixed(0) + '%', you: b.brand.you, color: b.brand.you ? 'var(--accent)' : '' }; }))), block(miniTable(['', ''], [['Share of answers', k.share.toFixed(1) + '%'], ['Average position', k.pos ? '#' + k.pos.toFixed(1) : '—'], ['Accuracy', Math.round(k.accuracy) + '%'], ['Sources it cites most', src.map(function (s) { return esc(s.name); }).join(', ')]])), fl.length ? block('<div class="lbl" style="margin-bottom:6px">Wrong claims</div>' + miniTable(['Claim', 'Fact'], fl.map(function (x) { return [esc(x.c.claim), esc(x.c.fact)]; }))) : ''].filter(Boolean), actions: [go('llm.html', 'Open LLM Insights')].concat(fl.length ? [{ label: 'Alert me on wrong claims', fn: function () { G.alerts.builder({ preset: 'ai_claim' }); } }] : []), cites: [{ label: 'LLM Insights', href: 'llm.html' }], src: 'LLM Insights · ' + esc(e.name), suggest: ['Who is ahead in AI answers?', 'Which claims are wrong?'] };
   }
 
   /* chart: views / engagement / sentiment / AI share, optionally by week */
@@ -298,16 +306,14 @@
 
   /* ---------- proactive: what Miro noticed, computed from real data ---------- */
   E.noticed = function () {
-    var out = [], P = plat();
-    try {
-      var s = G.brandAgg('sent'); if (Math.abs(s.diff) >= 1.5) out.push({ t: 'Net sentiment ' + (s.diff > 0 ? 'rose ' : 'fell ') + Math.abs(s.diff).toFixed(1) + ' pts', d: 'on ' + G.platName(P) + ' vs the previous ' + G.state.range + ' days', q: 'Why did sentiment ' + (s.diff > 0 ? 'rise' : 'dip') + '?' });
-      var cd = D.competitors.filter(function (c) { return c.platforms.indexOf(P) > -1; })[0] || D.competitors[0], sov = G.compSov(cd).sort(function (a, z) { return z.sov - a.sov; }), me = sov.filter(function (r) { return r.brand.you; })[0], rank = sov.indexOf(me) + 1;
-      if (rank > 1) out.push({ t: 'You rank #' + rank + ' in share of voice', d: sov[0].brand.name + ' leads with ' + F.pct(sov[0].sov), q: 'How do I compare with ' + sov[0].brand.name + '?' });
-      var fl = L.flagged(); if (fl.length) out.push({ t: fl.length + ' wrong claims in AI answers', d: fl[0].e.name + ': ' + fl[0].c.claim, q: 'Which claims are wrong?' });
-      var behind = D.campaigns.filter(function (c) { return c.status === 'active' && c.platforms.indexOf(P) > -1 && G.campPacing(c) < .85; }); if (behind.length) out.push({ t: behind[0].name + ' is behind plan', d: Math.round(G.campPacing(behind[0]) * 100) + '% of its views goal', q: 'How is ' + behind[0].name + ' doing?' });
-      var crit = G.alerts.inbox().filter(function (e) { return e.status === 'new' && e.sev === 'critical'; }); if (crit.length) out.push({ t: crit.length + ' critical alert' + (crit.length > 1 ? 's' : '') + ' unread', d: crit[0].title, q: 'Which alerts are critical?' });
-    } catch (e) { }
-    return out.slice(0, 4);
+    var out = [];
+    try { G.insights.all(plat()).slice(0, 4).forEach(function (x) { out.push({ t: x.f.headline, d: x.f.because, q: x.f.q, tone: x.f.tone, area: x.area }); }); } catch (e) { }
+    return out;
+  };
+  /* "where do we stand": insight cards from the shared module */
+  E.briefing = function () {
+    var list = G.insights.all(plat()).slice(0, 5);
+    return { text: 'Here is what stands out on <b>' + pn() + '</b>, most important first:', blocks: [vcards(list.map(function (x) { return { area: x.area, head: x.f.headline, why: x.f.because, tone: x.f.tone, href: x.f.href }; }))], actions: [{ label: 'Build an exec report from this', fn: function () { M.askAll('Build a weekly exec report'); } }], src: 'All dashboards', suggest: ['Which campaign is behind plan?', 'How do I compare with Auréa?', 'Build a weekly exec report'] };
   };
 
   /* ---------- follow-ups ---------- */
@@ -355,7 +361,7 @@
       else if (best === 'forecast') reply = withScope(p, function () { return ansForecast(p); });
       else if (best === 'advice') reply = withScope(p, function () { return ansAdvice(p); });
       else if (best === 'health') reply = withScope(p, function () { return ansHealth(p); });
-      else if (best === 'briefing') reply = withScope(p, function () { return C.briefing(); });
+      else if (best === 'briefing') reply = withScope(p, function () { return E.briefing(); });
       else if (best === 'alert_status') reply = withScope(p, function () { return C.ansAlerts(p.t); });
       else {
         /* domain answers: the best one, plus up to two others that score nearly as high (cross-dashboard) */

@@ -19,6 +19,17 @@
   /* chart palette checked with the dataviz validator (colour-blind safe on cream and on dark); the 4th series is also dashed */
   G.palette = function () { return document.documentElement.dataset.theme === 'dark' ? ['#F5C400', '#6AA8FF', '#FF7A6B', '#4FBF7A'] : ['#B58500', '#2F6FD6', '#C2412D', '#2E8F58']; };
 
+  /* brand colours follow the validated palette (light and dark); re-applied on every render so the theme toggle works */
+  G.applyBrandColors = function () {
+    var pal = G.palette(), map = { 'Lumera': pal[0], 'Nuvo Skin': pal[1], 'Auréa': pal[2], 'Petal & Co': pal[3] };
+    var paint = function (b) { if (b && map[b.name]) b.color = map[b.name]; };
+    (G.data.competitors || []).forEach(function (c) { (c.brands || []).forEach(paint); });
+    (G.data.rivals || []).forEach(paint);
+    ((G.llm && G.llm.brands) || []).forEach(paint);
+  };
+  var _mount = G.mount;
+  G.mount = function (cfg) { var r = cfg.render; cfg.render = function (h) { G.applyBrandColors(); return r(h); }; return _mount(cfg); };
+
   /* ---------- hero insight ---------- */
   /* o: { eyebrow, headline (html), because (html), actions: [{label, attrs, primary}] } */
   G.hero = function (o) {
@@ -82,6 +93,16 @@
     if (keep) { keep.style.marginBottom = '8px'; root.insertBefore(keep, null); }
     root.appendChild(det);
     Array.prototype.forEach.call(root.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { var t = document.querySelector('.tabs [data-d="' + b.dataset.tab + '"]'); if (t) t.click(); }; });
+  };
+
+
+  /* a one-sentence lede above a tab, and the first row of KPI tiles folded away */
+  G.lede = function (root, html, because) { root.insertAdjacentHTML('afterbegin', '<div class="lede"><p>' + html + '</p>' + (because ? '<span>' + because + '</span>' : '') + '</div>'); };
+  G.foldKpis = function (root, label) {
+    var k = null; Array.prototype.forEach.call(root.children, function (c) { if (!k && c.classList && c.classList.contains('kpis')) k = c; });
+    if (!k) return;
+    var det = document.createElement('details'); det.className = 'more tight'; det.innerHTML = '<summary>' + esc(label || 'Key numbers') + '</summary><div class="more-body"></div>';
+    k.parentNode.insertBefore(det, k); det.querySelector('.more-body').appendChild(k);
   };
 
   /* keyboard: Enter or Space on a story card / signal opens it */
