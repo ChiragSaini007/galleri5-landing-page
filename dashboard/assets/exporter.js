@@ -22,13 +22,13 @@
     all.sort(function (a, b) { return b.p.views - a.p.views; }); return all.slice(0, n || 6);
   };
   I.topCreators = function (n) {
-    var m = {}, p = G.state.platform; (D.brandScope || D.campaigns).forEach(function (c) { c.creators.forEach(function (x) { var o = m[x.id] = m[x.id] || { id: x.id, views: 0, eng: 0, cost: 0, posts: 0 }; o.views += x[p]; o.eng += x.eng * (x[p] / Math.max(x.views, 1)); o.cost += x.cost * (x[p] / Math.max(x.views, 1)); o.posts += x.posts; }); });
+    var m = {}, p = G.state.platform; (D.brandScope || D.campaigns).forEach(function (c) { c.creators.forEach(function (x) { var o = m[x.id] = m[x.id] || { id: x.id, views: 0, eng: 0, cost: 0, posts: 0 }; o.views += x[p]; o.eng += x.eng * (x[p] / Math.max(x.views, 1)); o.cost += x.cost * (x[p] / Math.max(x.views, 1)); }); c.posts.forEach(function (x) { if (x.platform === p && m[x.creator]) m[x.creator].posts++; }); });
     return Object.keys(m).map(function (k) { return m[k]; }).filter(function (o) { return o.views > 0; }).map(function (o) { o.er = o.views ? o.eng / o.views * 100 : 0; o.cpv = o.cost / Math.max(o.views, 1); o.roi = o.views * 0.22 / Math.max(o.cost, 1); return o; }).sort(function (a, b) { return b.views - a.views; }).slice(0, n || 6);
   };
   I.summary = function () {
     var p = G.state.platform, pn = G.platName(p), b = I.brand(), fm = I.formats(), top = fm[0];
     var you = G.compSov(D.brandComp || D.competitors[0])[0];
-    var low = (D.brandScope || D.campaigns).filter(function (c) { return c.status === 'active' && c.platforms.indexOf(p) > -1 && c.elapsed > 0.1; }).map(function (c) { return { c: c, plan: G.campPacing(c) }; }).sort(function (a, z) { return a.plan - z.plan; })[0];
+    var low = (D.brandScope || D.campaigns).filter(function (c) { return c.status === 'active' && c.platforms.indexOf(p) > -1 && c.elapsed > 0.1 && G.campPacing(c) != null; }).map(function (c) { return { c: c, plan: G.campPacing(c) }; }).sort(function (a, z) { return a.plan - z.plan; })[0];
     var text = 'On <b>' + pn + '</b>, ' + D.brand.name + ' drove <b>' + F.n(b.views.value) + '</b> views (' + F.delta(b.views.delta) + ') over the last ' + G.state.range + ' days at a <b>' + F.pct(b.er.value, 2) + '</b> engagement rate (' + (Math.abs(b.er.diff) < .05 ? 'holding steady' : (b.er.diff >= 0 ? '+' : '') + b.er.diff.toFixed(2) + ' pts') + '). Share of voice is <b>' + F.pct(you.sov) + '</b> among tracked rivals and net sentiment is <b>' + F.pct(b.sent.value, 0) + '</b>. ' + (low && low.plan < .85 ? '<b>' + esc(low.c.name) + '</b> is the campaign most at risk of missing its views goal on ' + pn + '.' : 'Campaigns on ' + pn + ' are broadly on pace.');
     var recs = [];
     if (low && low.plan < .85) recs.push({ t: 'Rescue ' + low.c.name, d: 'Delivery is at ' + Math.round(low.plan * 100) + '% of the goal trajectory on ' + pn + '. Add creators or boost the top posts this week.' });
@@ -39,10 +39,16 @@
   };
 
   /* ---------- section builders ---------- */
-  var tbl = function (cols, rows) { return '<table>' + '<thead><tr>' + cols.map(function (c) { return '<th>' + c.label + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + cols.map(function (c) { return '<td>' + (c.html ? c.html(r) : esc(c.v(r))) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; };
+  var none = function () { return '<p class="leg">No ' + G.platName(G.state.platform) + ' data for this section in the selected period.</p>'; };
+  var tbl = function (cols, rows) { if (!rows.length) return none(); return '<table>' + '<thead><tr>' + cols.map(function (c) { return '<th>' + c.label + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + cols.map(function (c) { return '<td>' + (c.html ? c.html(r) : esc(c.v(r))) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; };
   var csvPack = function (cols, rows) { return { cols: cols.map(function (c) { return { label: c.label, val: c.v }; }), rows: rows }; };
   var bar = function (pct, color) { return '<div style="height:8px;background:#eee;border-radius:5px;overflow:hidden"><div style="height:8px;width:' + Math.max(2, pct) + '%;background:' + color + '"></div></div>'; };
 
+  var compFor = function (ctx) {
+    var P = G.state.platform, on = function (c) { return c && c.platforms.indexOf(P) > -1; };
+    if (ctx && ctx.competitorId) return D.competitors.filter(function (c) { return c.id === ctx.competitorId; })[0];
+    return on(D.brandComp) ? D.brandComp : D.competitors.filter(function (c) { return on(c) && c.status !== 'completed'; })[0] || D.competitors.filter(on)[0] || null;
+  };
   var SECTIONS = {
     summary: { title: 'AI summary', build: function () { var s = I.summary(); return { html: '<p class="lead">' + s.text + '</p>' }; } },
     kpis: { title: 'Headline KPIs', build: function () {
@@ -94,23 +100,28 @@
       return { html: tbl(cols, rows), csv: csvPack(cols, rows) };
     } },
     campaigns: { title: 'Campaign performance', build: function (ctx) {
-      var list = ctx && ctx.campaignId ? D.campaigns.filter(function (c) { return c.id === ctx.campaignId; }) : D.campaigns;
-      var cols = [{ label: 'Campaign', v: function (c) { return c.name; } }, { label: 'Status', v: function (c) { return c.status; } }, { label: 'Platforms', v: function (c) { return c.platforms.map(G.platName).join(' + '); } }, { label: 'Views', v: function (c) { return F.n(G.campViews(c)); } }, { label: 'Goal', v: function (c) { return F.n(c.goalViews); } }, { label: 'Pacing', v: function (c) { return Math.round(G.campPacing(c) * 100) + '%'; } }, { label: 'Spend', v: function (c) { return F.inr(c.budget); } }];
+      var P = G.state.platform, list = ctx && ctx.campaignId ? D.campaigns.filter(function (c) { return c.id === ctx.campaignId; }) : D.campaigns.filter(function (c) { return c.platforms.indexOf(P) > -1; });
+      if (ctx && ctx.campaignId) list = list.filter(function (c) { return c.platforms.indexOf(P) > -1; });
+      var cols = [{ label: 'Campaign', v: function (c) { return c.name; } }, { label: 'Status', v: function (c) { return c.status; } }, { label: 'Platforms', v: function (c) { return c.platforms.map(G.platName).join(' + '); } }, { label: 'Views', v: function (c) { return F.n(G.campViews(c)); } }, { label: 'Goal', v: function (c) { return G.campPacing(c) == null ? 'No target' : F.n(c.goalViews); } }, { label: 'Pacing', v: function (c) { var x = G.campPacing(c); return x == null ? '–' : Math.round(x * 100) + '%'; } }, { label: 'Spend', v: function (c) { return c.hasBudget === false ? '–' : F.inr(c.budget); } }];
       return { html: tbl(cols, list), csv: csvPack(cols, list) };
     } },
     sov: { title: 'Share of voice', build: function (ctx) {
-      var cd = ctx && ctx.competitorId ? D.competitors.filter(function (c) { return c.id === ctx.competitorId; })[0] : D.competitors[0];
+      var cd = compFor(ctx);
+      if (!cd || cd.platforms.indexOf(G.state.platform) < 0) return { html: none() };
       var rows = G.compSov(cd), cols = [{ label: 'Brand', v: function (r) { return r.brand.name; } }, { label: 'Views', v: function (r) { return F.n(r.views); } }, { label: 'Share of voice', v: function (r) { return F.pct(r.sov); } }];
       return { html: tbl([{ label: 'Brand', html: function (r) { return '<b>' + esc(r.brand.name) + (r.brand.you ? ' (you)' : '') + '</b>'; } }, { label: 'Views', v: function (r) { return F.n(r.views); } }, { label: 'Share of voice', html: function (r) { return F.pct(r.sov) + bar(r.sov * 2, r.brand.you ? '#B58500' : '#888'); } }], rows), csv: csvPack(cols, rows) };
     } },
     rivals: { title: 'Competitor creators & paid vs organic', build: function (ctx) {
-      var cd = ctx && ctx.competitorId ? D.competitors.filter(function (c) { return c.id === ctx.competitorId; })[0] : D.competitors[0], rows = [];
-      cd.brands.forEach(function (b) { b.top.slice(0, 3).forEach(function (t) { rows.push({ b: b.name, t: t }); }); });
+      var cd = compFor(ctx), rows = [];
+      var P = G.state.platform, onP = function (id) { var x = D.cById[id]; return x && (P === 'ig' ? !!x.ig : !!x.yt_); };
+      if (!cd || cd.platforms.indexOf(P) < 0) return { html: none() };
+      cd.brands.forEach(function (b) { b.top.filter(function (t) { return onP(t.id); }).slice(0, 3).forEach(function (t) { rows.push({ b: b.name, t: t }); }); });
       var cols = [{ label: 'Brand', v: function (r) { return r.b; } }, { label: 'Creator', v: function (r) { return D.cById[r.t.id].name; } }, { label: 'Views', v: function (r) { return F.n(r.t.views); } }, { label: 'Paid', v: function (r) { return r.t.paid + '%'; } }, { label: 'Organic', v: function (r) { return r.t.organic + '%'; } }];
       return { html: tbl(cols, rows), csv: csvPack(cols, rows) };
     } },
     topics: { title: 'Topic landscape', build: function (ctx) {
       var list = ctx && ctx.topicId ? D.topics.filter(function (t) { return t.id === ctx.topicId; }) : D.topics, rows = [];
+      list = list.filter(function (t) { return t.platforms.indexOf(G.state.platform) > -1; });
       list.forEach(function (t) { t.themes.slice(0, 4).forEach(function (th) { rows.push({ t: t.name, th: th }); }); });
       var cols = [{ label: 'Topic', v: function (r) { return r.t; } }, { label: 'Theme', v: function (r) { return r.th.name; } }, { label: 'Share', v: function (r) { return r.th.share + '%'; } }, { label: 'Growth', v: function (r) { return (r.th.growth > 0 ? '+' : '') + r.th.growth + '%'; } }, { label: 'Positive', v: function (r) { return r.th.sentiment + '%'; } }];
       return { html: tbl(cols, rows), csv: csvPack(cols, rows) };
@@ -118,7 +129,9 @@
     shortlist: { title: 'Creator shortlist', build: function (ctx) {
       var ids = G.store.get('lists', {}); var all = []; Object.keys(ids).forEach(function (k) { all = all.concat(ids[k].ids || []); });
       var rows = (all.length ? all : D.creators.slice(0, 8).map(function (c) { return c.id; })).filter(function (x, i, a) { return a.indexOf(x) === i; }).map(function (id) { return D.cById[id]; }).filter(Boolean);
-      var cols = [{ label: 'Creator', v: function (c) { return c.name; } }, { label: 'City', v: function (c) { return c.city; } }, { label: 'IG followers', v: function (c) { return c.ig ? F.n(c.ig.followers) : '—'; } }, { label: 'YT subs', v: function (c) { return c.yt_ ? F.n(c.yt_.subs) : '—'; } }, { label: 'Brand-fit', v: function (c) { return c.fit; } }, { label: 'Est. cost', v: function (c) { return F.inr(c.cost); } }, { label: 'Return (x)', v: function (c) { return c.roi + '×'; } }];
+      var P = G.state.platform, prof = function (c) { return P === 'ig' ? c.ig : c.yt_; };
+      rows = rows.filter(function (c) { return !!prof(c); });
+      var cols = [{ label: 'Creator', v: function (c) { return c.name; } }, { label: 'City', v: function (c) { return c.city; } }, { label: P === 'ig' ? 'IG followers' : 'YT subscribers', v: function (c) { var x = prof(c); return F.n(P === 'ig' ? x.followers : x.subs); } }, { label: 'Avg. views', v: function (c) { return F.n(prof(c).avgViews); } }, { label: 'ER', v: function (c) { return F.pct(prof(c).er, 2); } }, { label: 'Brand-fit', v: function (c) { return c.fit; } }, { label: 'Est. cost', v: function (c) { return F.inr(c.cost); } }, { label: 'Return (x)', v: function (c) { return c.roi + '×'; } }];
       return { html: tbl(cols, rows), csv: csvPack(cols, rows) };
     } },
     alerts: { title: 'Alerts & risks', build: function () {
