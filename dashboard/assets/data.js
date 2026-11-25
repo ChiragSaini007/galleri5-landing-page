@@ -205,7 +205,8 @@
       links: { clicks: Math.round(totalViews * rnd2(r, .0055, .011)), atc: Math.round(totalViews * rnd2(r, .0009, .0021)), orders: Math.round(totalViews * rnd2(r, .00022, .0006)) },
       audience: { female: ri2(r, 62, 84), age: { '18-24': ri2(r, 30, 46), '25-34': ri2(r, 30, 42), '35-44': ri2(r, 8, 16), '45+': ri2(r, 3, 8) }, cities: shuffle(cities, r).slice(0, 5).map(function (x, i) { return { city: x, pct: Math.round(28 / (i + 1.3)) }; }) },
       comments: shuffle(['Need this routine!', 'Finally something that works on oily skin', 'Price is a bit high honestly', 'Where can I buy it?', 'Texture looks amazing', 'Tried it — broke me out 😕', 'Love the packaging', 'Is it fragrance free?', 'Sold out everywhere!', 'Not sure about the ad tag, feels forced'], r).slice(0, 6),
-      log: o.log || [], created: new Date(start.getTime() - 5 * 864e5)
+      log: o.log || [], created: new Date(start.getTime() - 5 * 864e5),
+      seedRoster: o.roster ? pool.slice(0, o.roster).map(function (x) { return x.id; }) : null /* creators lined up before any post exists */
     };
   }
   var campaigns = [
@@ -214,9 +215,14 @@
     buildCampaign('Diwali Gift Edit', { id: 'cmp_diwali', hashtags: ['#LumeraDiwali'], creators: 9, startAgo: 4, len: 24, status: 'active', platforms: ['yt'], pacing: 1.2 }),
     buildCampaign('Haircare Reset', { id: 'cmp_hair', hashtags: ['#HairResetWithLumera'], creators: 7, startAgo: 70, len: 28, status: 'completed', platforms: ['ig'], pacing: 1.0 }),
     buildCampaign('Retail Store Launch Delhi', { id: 'cmp_store', hashtags: ['#LumeraDelhi'], creators: 6, startAgo: 52, len: 14, status: 'completed', platforms: ['ig'], pacing: 1.05 }),
-    buildCampaign('Creator Summit Series', { id: 'cmp_summit', hashtags: ['#LumeraLive'], creators: 6, startAgo: 40, len: 20, status: 'completed', platforms: ['yt'], pacing: .95 })
+    buildCampaign('Creator Summit Series', { id: 'cmp_summit', hashtags: ['#LumeraLive'], creators: 6, startAgo: 40, len: 20, status: 'completed', platforms: ['yt'], pacing: .95 }),
+    /* demo scenarios with no target: 1 already finished, 2 not launched yet, 3 and 4 running */
+    buildCampaign('Winter Wedding Edit (past campaign)', { id: 'cmp_demo_past', honest: true, hashtags: ['#LumeraWedding'], handles: ['@lumera.beauty'], creators: 7, startAgo: 48, len: 21, status: 'completed', platforms: ['ig'], budget: 400000, goal: 'views' }),
+    buildCampaign('Valentine Gifting (before launch)', { id: 'cmp_demo_pre', honest: true, hashtags: ['#LumeraLove'], handles: ['@lumera.beauty'], creators: 6, roster: 6, startAgo: -9, len: 21, platforms: ['ig'], goal: 'views' }),
+    buildCampaign('Winter Skin Barrier (running, no budget)', { id: 'cmp_demo_run', honest: true, hashtags: ['#LumeraBarrier'], handles: ['@lumera.beauty'], creators: 8, startAgo: 11, len: 28, platforms: ['ig'], goal: 'eng' }),
+    buildCampaign('Creator Summit 2 (running, YouTube)', { id: 'cmp_demo_yt', honest: true, hashtags: ['#LumeraLive2'], handles: ['@lumera.beauty'], creators: 6, startAgo: 15, len: 30, platforms: ['yt'], budget: 250000, goal: 'views' })
   ];
-  campaigns.forEach(function (c) { c.log = [{ t: c.created, text: 'Campaign created', who: 'You' }, { t: c.start, text: 'Tracking started for ' + c.hashtags.join(', '), who: 'System' }, { t: new Date(c.start.getTime() + 3 * 864e5), text: c.creators.length + ' creators linked', who: 'You' }]; });
+  campaigns.forEach(function (c) { if (c.honest) { c.log = [{ t: c.created, text: 'Campaign created', who: 'You' }, { t: c.start, text: (c.start > today ? 'Tracking starts for ' : 'Tracking started for ') + c.hashtags.join(', '), who: 'System' }]; return; } c.log = [{ t: c.created, text: 'Campaign created', who: 'You' }, { t: c.start, text: 'Tracking started for ' + c.hashtags.join(', '), who: 'System' }, { t: new Date(c.start.getTime() + 3 * 864e5), text: c.creators.length + ' creators linked', who: 'You' }]; });
 
   /* ---------- competitors ---------- */
   var rivals = [

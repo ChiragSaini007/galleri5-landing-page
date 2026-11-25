@@ -79,6 +79,7 @@
     c.posts.push(p);
     if (c.daily && c.daily.length) { var di = Math.max(0, Math.min(c.daily.length - 1, Math.round((p.date - c.start) / 864e5))); c.daily[di] += p.views; }
   }
+  D.campaigns.forEach(function (c) { if (c.seedRoster && !CX[c.id]) CX[c.id] = { roster: c.seedRoster.slice(), posts: [] }; });
   D.campaigns.forEach(function (c) { var e = CX[c.id]; if (e) e.posts.forEach(function (m) { pushManual(c, m); }); });
   function inCampaign(c, id) { return c.creators.some(function (x) { return x.id === id; }) || c.posts.some(function (p) { return p.creator === id; }) || (CX[c.id] && CX[c.id].roster.indexOf(id) > -1); }
   function eligibleFor(c, cr) { return c.platforms.some(function (p) { return p === 'ig' ? !!cr.ig : !!cr.yt_; }); }
@@ -330,7 +331,7 @@
   function waitCard(c) { return waitCard0(c).replace(/<\/div>\s*$/, '<div class="next" style="justify-content:center;margin-top:18px"><button class="btn primary" data-addcreators>Add creators</button><button class="btn" data-addpost>Add a post</button></div></div>'); }
   function waitCard0(c) {
     var notYet = D.today < c.start;
-    return '<div class="card" style="text-align:center;padding:36px 24px"><h3 class="serif" style="font-size:22px">' + (notYet ? 'Tracking starts ' + F.dy(c.start) : 'Waiting for first data') + '</h3><p class="muted" style="max-width:520px;margin:10px auto 0">' + (notYet ? 'We will start counting posts that use ' + esc(c.hashtags.join(', ')) + ' from that day.' : 'Tracking is live. First data usually appears within 1–3 days of the first post, then refreshes every few hours. Posts published before ' + F.dy(c.start) + ' are not counted. To include posts that are already live, move the start date earlier in Settings.') + '</p><div class="tags" style="justify-content:center;margin-top:16px">' + c.handles.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + c.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><p class="muted" style="margin-top:14px;font-size:12.5px">Goal: ' + F.n(c.goalViews) + ' ' + gOf(c).unit + (c.hasBudget ? ' · budget ' + F.inr(c.budgetIn) : ' · no budget set') + '</p></div>';
+    return '<div class="card" style="text-align:center;padding:36px 24px"><h3 class="serif" style="font-size:22px">' + (notYet ? 'Tracking starts ' + F.dy(c.start) : 'Waiting for first data') + '</h3><p class="muted" style="max-width:520px;margin:10px auto 0">' + (notYet ? 'We will start counting posts that use ' + esc(c.hashtags.join(', ')) + ' from that day.' : 'Tracking is live. First data usually appears within 1–3 days of the first post, then refreshes every few hours. Posts published before ' + F.dy(c.start) + ' are not counted. To include posts that are already live, move the start date earlier in Settings.') + '</p><div class="tags" style="justify-content:center;margin-top:16px">' + c.handles.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + c.hashtags.map(function (h) { return '<span class="tag">' + esc(h) + '</span>'; }).join('') + '</div><p class="muted" style="margin-top:14px;font-size:12.5px">' + (c.hasTarget !== false && c.goalViews > 0 ? 'Goal: ' + F.n(c.goalViews) + ' ' + gOf(c).unit : 'No target set') + (c.hasBudget ? ' · budget ' + F.inr(c.budgetIn) : ' · no budget set') + '</p></div>';
   }
   function goalKpis(c, M) {
     var l = c.links, nb = 'add a budget in Settings', K = {
@@ -423,6 +424,15 @@
   }
 
   function tCreators(b, c, M) {
+    var lined = ((CX[c.id] && CX[c.id].roster) || []).filter(function (i) { return D.cById[i]; });
+    if (waiting(c) && lined.length) {
+      b.innerHTML = '<div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>' + lined.length + ' creator' + (lined.length > 1 ? 's' : '') + ' lined up</h3><div class="sub">' + (D.today < c.start ? 'Tracking starts ' + F.dy(c.start) + '. ' : '') + 'Add each creator’s posts as they go live to see results here.</div></div><div class="hacts"><button class="btn sm" data-addcreators>Add creators</button></div></div><div id="cl"></div></div>';
+      G5.table('#cl', [
+        { key: 'n', label: 'Creator', render: function (r) { var x = D.cById[r.id]; return '<div class="who">' + G5.avatar(x) + '<div><b>' + esc(x.name) + '</b><small>' + x.genres[0] + ' · ' + x.city + '</small></div></div>'; }, val: function (r) { return D.cById[r.id].name; } },
+        { key: 'x', label: '', sort: false, r: true, render: function (r) { return '<button class="btn sm ghost" data-addpost="' + r.id + '">+ Post</button><button class="btn sm ghost" data-rmroster="' + r.id + '" aria-label="Remove ' + esc(D.cById[r.id].name) + ' from this campaign">Remove</button>'; } }
+      ], lined.map(function (i) { return { id: i }; }), { sort: 'n' });
+      return;
+    }
     if (waiting(c)) { b.innerHTML = waitCard(c); return; }
     var rows = M.cr;
     b.innerHTML = '<div class="grid g-21"><div class="card flush"><div class="card-h" style="padding:18px 18px 0"><div><h3>Creator leaderboard</h3><div class="sub">' + (c.hasBudget ? 'Brand-fit is not enough — this is cost vs return on this campaign' : 'Ranked by views. Add a budget in Settings to see cost and return') + '</div></div><div class="hacts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-addcreators>Add creators</button><button class="btn sm primary" data-addpost>Add post</button><button class="btn sm" id="csv">' + G5.ico('download') + 'CSV</button></div></div><div id="cl"></div></div>' +
