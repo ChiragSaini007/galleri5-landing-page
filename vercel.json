@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/glossary", "destination": "/glossary.html" },
+    { "source": "/pricinganalysis", "destination": "/pricinganalysis.html" },
     { "source": "/campaign-builder", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder" },
     { "source": "/campaign-builder/:path*", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder/:path*" }
   ]
