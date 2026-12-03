@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Galleri5 - Marketing Tech & Intelligence (Sales A: Proposal)</title>
+<meta name="description" content="Galleri5 Marketing Tech & Intelligence. Sales deck A, proposal style." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+<style>
+/* Hallmark · macrostructure: Ledger (Long Document) · tone: austere · genre: editorial
+ * theme: custom "Ledger" · paper oklch(97.5% 0.006 95) · accent oklch(87% 0.17 95) (brand yellow, highlight only)
+ * display: Newsreader roman · body: IBM Plex Sans · axes: light / roman-serif / warm
+ * pre-emit critique: P5 H4 E4 S4 R5 V5 */
+:root{
+  --paper:oklch(97.5% 0.006 95);--paper-2:oklch(94.5% 0.008 95);--rule:oklch(84% 0.008 95);
+  --muted:oklch(44% 0.012 255);--ink:oklch(19% 0.014 255);--accent:oklch(87% 0.17 95);
+  --font-display:'Newsreader',Georgia,serif;--font-body:'IBM Plex Sans',system-ui,sans-serif;
+  --bg:var(--paper);--surface:var(--paper-2);--surface-2:var(--rule);--text:var(--ink);
+  --on-accent:var(--ink);--border:var(--rule);--border-strong:var(--muted);--serif:var(--font-display);--sans:var(--font-body);
+  --dim:var(--muted);color-scheme:light;
+}
+*{box-sizing:border-box}img{max-width:100%;display:block}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;font-style:normal;letter-spacing:-.012em;line-height:1.08;text-wrap:balance}
+.deck{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;transform:translate(-50%,-50%) scale(var(--scale,.5))}
+.slide{position:absolute;inset:0;background:var(--paper);padding:96px 128px 128px;display:flex;flex-direction:column;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+.slide.is-active{opacity:1;visibility:visible;transition:opacity .3s ease}
+.slide-chrome{position:absolute;left:128px;right:128px;bottom:48px;display:flex;align-items:center;justify-content:space-between;font-size:20px;color:var(--muted);font-variant-numeric:tabular-nums}
+.slide-chrome img{height:30px;width:auto;filter:brightness(0)}
+.mark{background:linear-gradient(transparent 62%,var(--accent) 62%,var(--accent) 94%,transparent 94%);padding:0 .05em}
+.lede{font-size:30px;line-height:1.5;color:var(--muted);max-width:46ch}
+.rule{border-top:1px solid var(--ink)}
+figure img{width:100%;height:100%;object-fit:cover;object-position:top left;border:1px solid var(--rule)}
+figcaption{font-size:20px;line-height:1.4;color:var(--muted);margin-top:14px}
+.btnlike{display:none}
+
+/* cover */
+.cover{justify-content:space-between}
+.cover img.logo{height:68px;width:auto;align-self:flex-start;filter:brightness(0)}
+.cover h1{font-size:132px;max-width:1300px;margin-bottom:36px}
+.cover-foot{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid var(--ink);padding-top:28px}
+.cover-foot .for{font-size:24px;color:var(--muted)}
+.cover-foot .for b{display:block;font-family:var(--font-display);font-weight:500;font-size:44px;color:var(--ink);margin-top:4px}
+.badges{display:flex;gap:14px}
+.badge{width:104px;height:64px;padding:8px 12px;background:#fff;border:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+.badge img{width:100%;height:100%;object-fit:contain}
+.badges .sp{width:28px}
+
+/* problem */
+.prob{display:grid;grid-template-columns:760px 1fr;gap:112px;flex:1}
+.prob h2{font-size:84px}
+.prob .right{display:flex;flex-direction:column;justify-content:center;gap:0}
+.prob .item{padding:36px 0;border-top:1px solid var(--rule)}
+.prob .item:first-child{border-top:1px solid var(--ink)}
+.prob .item h3{font-size:46px;margin-bottom:12px}
+.prob .item p{font-size:28px;line-height:1.5;color:var(--muted)}
+.prob .item p b{color:var(--ink);font-weight:600}
+.prob .owns{margin-top:auto;padding-top:28px;font-family:var(--font-display);font-size:40px;line-height:1.2}
+
+/* ledger */
+.page-h{font-size:76px;max-width:1400px;margin-bottom:48px}
+.ledger{border-top:1px solid var(--ink)}
+.ledger .row{display:grid;grid-template-columns:520px 1fr 420px;gap:56px;padding:34px 0;border-bottom:1px solid var(--rule);align-items:start}
+.ledger .name{font-family:var(--font-display);font-size:52px;line-height:1.05}
+.ledger .what{font-size:26px;line-height:1.5;color:var(--muted)}
+.ledger .what b{display:block;color:var(--ink);font-weight:600;font-size:28px;margin-bottom:6px}
+.ledger .proof{font-size:22px;line-height:1.4;color:var(--muted)}
+.ledger .proof .v{display:block;font-family:var(--font-display);font-size:50px;color:var(--ink);line-height:1.05;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.foot-note{margin-top:auto;font-family:var(--font-display);font-size:42px}
+
+/* product: A (figure right) */
+.prod{display:grid;grid-template-columns:780px 1fr;gap:88px;flex:1;min-height:0}
+.prod h2{font-size:68px;margin-bottom:26px}
+.prod dl{margin-top:36px;border-top:1px solid var(--ink)}
+.prod dl div{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.prod dt{font-weight:600;font-size:26px}
+.prod dd{font-size:26px;line-height:1.4;color:var(--muted)}
+.prod figure{display:flex;flex-direction:column;min-height:0}
+.prod figure{align-self:start}.prod figure img{aspect-ratio:3/2;height:auto}
+.strip{margin-top:28px;padding-top:24px;border-top:1px solid var(--ink);display:flex;gap:28px;align-items:baseline;font-size:28px}
+.strip .v{font-family:var(--font-display);font-size:60px;line-height:1;font-variant-numeric:tabular-nums}
+.strip .l{color:var(--muted);font-size:26px}
+
+/* trends: two figures */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:8px}
+.pair img{aspect-ratio:2/1;height:auto}
+.inline3{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:30px;padding-top:22px;border-top:1px solid var(--ink);font-size:28px}
+.inline3 b{font-weight:600}
+.inline3 span{color:var(--muted)}
+
+/* data: figure left */
+.data{display:grid;grid-template-columns:780px 1fr;gap:96px;flex:1;min-height:0}
+.data h2{font-size:64px;margin-bottom:30px}
+.data ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.data li{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:19px 0;border-bottom:1px solid var(--rule);font-size:25px;line-height:1.35}
+.data li b{font-weight:600}
+.data li span{color:var(--muted)}
+
+/* results */
+.results .row{grid-template-columns:420px 1fr 520px}
+.results .name{font-size:44px}
+
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(4,1fr);gap:40px;margin-top:24px}
+.tl .step{border-top:3px solid var(--ink);padding-top:28px}
+.tl .when{font-family:var(--font-display);font-size:40px;margin-bottom:14px}
+.tl p{font-size:26px;line-height:1.45;color:var(--muted)}
+.tl .step:first-child{border-top-color:var(--accent)}
+
+/* close */
+.close{justify-content:space-between}
+.close h2{font-size:124px;max-width:1500px}
+.close .lede{margin-top:32px}
+.close-foot{display:flex;gap:96px;border-top:1px solid var(--ink);padding-top:28px;font-size:26px}
+.close-foot div{display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.close-foot b{font-family:var(--font-display);font-weight:500;font-size:40px;color:var(--ink)}
+
+.data figure{align-self:start}.data figure img{aspect-ratio:3/2;height:auto}
+.ledger .row{padding:26px 0}
+.results .name{font-size:40px}
+.tl{flex:1;align-content:center;margin-top:0}
+/* v3 additions */
+.cover .lede{margin-bottom:0}
+.cover .for{font-size:24px;color:var(--muted);margin-top:18px}
+.cover .for b{color:var(--ink);font-weight:600}
+.cover-foot{display:grid!important;grid-template-columns:auto auto;justify-content:space-between;align-items:end;gap:64px;border-top:1px solid var(--ink);padding-top:28px}
+.grp .gl{font-size:24px;font-weight:600;margin-bottom:16px}
+.grp .gl span{color:var(--muted);font-weight:400}
+.grp .tiles{display:flex;gap:14px}
+.tile{width:156px;height:96px;padding:12px 16px;background:#fff;border:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+.tile img{width:100%;height:100%;object-fit:contain}
+.pair2{display:grid;grid-template-columns:940px 1fr;gap:48px;align-items:start}
+.pair2 figure img{width:100%;height:495px;object-fit:cover;object-position:top left}
+.pair img{aspect-ratio:3/2;height:auto}
+.plans{border-top:1px solid var(--ink)}
+.plans .r{display:grid;grid-template-columns:250px repeat(4,1fr);gap:28px;padding:15px 0;border-bottom:1px solid var(--rule);font-size:22px;line-height:1.35;align-items:start}
+.plans .r > div:first-child{color:var(--muted);font-size:21px}
+.plans .hd{padding:22px 0}
+.plans .hd .n{font-size:22px;font-weight:600}
+.plans .hd .p{font-family:var(--font-display);font-size:54px;line-height:1.05;font-variant-numeric:tabular-nums}
+.plans .hd .p small{font-family:var(--font-body);font-size:20px;color:var(--muted)}
+.plans .hd .i{font-size:19px;color:var(--muted);margin-top:6px;line-height:1.3}
+.plans .pop{font-size:20px;font-weight:600}
+.plan-note{margin-top:auto;font-family:var(--font-display);font-size:34px;padding-top:20px}
+.pair2 figure img{height:auto!important}
+.inline3 span{display:block;font-weight:400;color:var(--muted);font-size:23px;margin-top:6px}
+
+.pair.auto{align-items:start}.pair.auto img{aspect-ratio:auto!important;height:auto!important}
+.pair3{display:grid;grid-template-columns:1020px 1fr;gap:64px;align-items:start}
+.pair3 figure img{width:100%;height:auto!important}
+.side3{display:flex;flex-direction:column;border-top:1px solid var(--ink)}
+.side3 div{padding:26px 0;border-bottom:1px solid var(--rule)}
+.side3 b{display:block;font-size:30px;font-weight:600}
+.side3 span{display:block;font-size:24px;color:var(--muted);margin-top:6px}
+
+.pair.auto{grid-template-columns:900px 1fr;gap:56px}
+
+.data{grid-template-columns:880px 1fr!important;gap:72px!important}
+.data figure img{aspect-ratio:1393/638!important;height:auto!important;object-fit:contain!important}
+.data h2{font-size:58px!important}
+.pair.auto{margin-top:auto!important;margin-bottom:auto}
+
+.portal img{aspect-ratio:auto!important;height:auto!important;object-fit:contain!important;border:0!important}
+.prod figure.portal{align-self:center}
+
+/* controls */
+.controls{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;background:rgba(28,28,28,.92);border:1px solid var(--border-strong);border-radius:12px;backdrop-filter:blur(10px);z-index:10;transition:opacity .3s}
+body.idle .controls{opacity:0;pointer-events:none}
+body.idle{cursor:none}
+.controls button{min-width:40px;height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font:600 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.controls button:hover{background:var(--surface-2)}
+.controls button:focus-visible{outline:2px solid var(--accent)}
+.controls svg{width:18px;height:18px}
+.controls .count{font:600 14px var(--sans);color:var(--muted);padding:0 10px;min-width:68px;text-align:center;font-variant-numeric:tabular-nums}
+.controls .sep{width:1px;height:22px;background:var(--border-strong);margin:0 4px}
+.progress{position:fixed;left:0;top:0;height:3px;background:var(--accent);z-index:10;transition:width .35s}
+.help{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.help-card{background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;padding:28px 32px;max-width:460px;width:100%}
+.help-card h3{font-size:28px;margin-bottom:16px}
+.help-card dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin:0;font-size:15px}
+.help-card dt{font-weight:700;color:var(--accent);white-space:nowrap}
+.help-card dd{margin:0;color:var(--muted)}
+.help-card p{margin-top:18px;font-size:14px;color:var(--muted);line-height:1.5}
+.help-card code{color:var(--text)}
+.export-card .opt{display:flex;flex-direction:column;gap:4px;padding:16px 18px;margin-top:12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);cursor:pointer;font:inherit;text-align:left;width:100%}
+.export-card .opt:hover{border-color:var(--accent)}
+.export-card .opt b{font-size:16px}
+.export-card .opt span{font-size:14px;color:var(--muted);line-height:1.4}
+.export-card .opt--primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.export-card .opt--primary span{color:var(--on-accent)}
+body.overview{overflow:auto;background:var(--bg)}
+body.overview .deck{position:static;transform:none;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;padding:24px 16px 96px;max-width:1500px;margin:0 auto}
+body.overview .slide-frame{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;border:1px solid var(--border-strong);cursor:pointer}
+body.overview .slide-frame.is-current{outline:3px solid var(--accent);outline-offset:2px}
+body.overview .slide{width:1920px;height:1080px;opacity:1;visibility:visible;transition:none;transform-origin:0 0;transform:scale(var(--thumb-scale,.16));pointer-events:none}
+body:not(.overview) .slide-frame{display:contents}
+.presenter{position:fixed;inset:0;overflow:auto;background:var(--bg);padding:24px 16px;display:flex;flex-direction:column;gap:20px;max-width:1000px;margin:0 auto}
+.presenter-top{display:flex;align-items:center;justify-content:space-between}
+.presenter-top .now{font:700 14px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.presenter-top .timer{font:600 28px var(--sans);font-variant-numeric:tabular-nums}
+.presenter h2{font-size:clamp(28px,4vw,44px)}
+.presenter .p-notes{font-size:20px;line-height:1.6}
+.presenter .p-notes ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:10px}
+.presenter .p-next{font-size:16px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}
+.presenter .p-next strong{color:var(--text)}
+.presenter .p-nav{display:flex;gap:10px}
+.presenter .p-nav button{flex:1;height:56px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:700 16px var(--sans);cursor:pointer}
+.presenter .p-nav button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.presenter .p-hint{font-size:14px;color:var(--muted)}
+body.is-presenter{overflow:auto}
+.notes{display:none}
+@page{size:1280px 720px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:var(--bg)}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .controls,.progress,.help,.presenter{display:none!important}
+  .deck{position:static;transform:none;width:auto;height:auto}
+  .slide-frame{display:block!important;position:relative;width:1280px;height:720px;overflow:hidden;break-after:page;page-break-after:always}
+  .slide{opacity:1!important;visibility:visible!important;transition:none!important;width:1920px;height:1080px;zoom:.66667}
+}
+
+
+.plans.five .r{grid-template-columns:230px repeat(5,1fr);gap:20px;padding:9px 0;font-size:19px}
+.plans.five .r > div:first-child{font-size:17px}
+.plans.five .hd{padding:14px 0}
+.plans.five .hd .n{font-size:18px}
+.plans.five .hd .p{font-size:46px;margin:2px 0}
+.plans.five .hd .p small{font-size:17px}
+.plans.five .hd .i{font-size:15px;margin-top:4px}
+.planfoot{margin-top:12px}.planfoot p{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+.slide[data-title="Creator Program"] dl div{padding-top:14px;padding-bottom:14px}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="deck" id="deck" aria-live="polite">
+<div class="slide-frame"><section class="slide cover" data-title="Cover">
+<img class="logo" src="../logos/galleri5-logo.png" alt="Galleri5" />
+<div><h1>Marketing Tech &amp; <span class="mark">Intelligence</span></h1>
+<p class="lede">Creator programs, trend tracking and intelligence reports for brands that grow through creators.</p>
+<p class="for">Prepared for <b data-client>your brand</b></p></div><div class="cover-foot"><div class="grp"><div class="gl">Trusted by 50+ brands <span>including</span></div><div class="tiles"><span class="tile"><img src="../logos/shein.jpeg" alt="" /></span><span class="tile"><img src="../logos/myntra.png" alt="" /></span><span class="tile"><img src="../logos/ajio.jpeg" alt="" /></span><span class="tile"><img src="../logos/makemytrip.jpg" alt="" /></span><span class="tile"><img src="../logos/hul.jpg" alt="" /></span><span class="tile"><img src="../logos/flipkart.png" alt="" /></span></div></div><div class="grp"><div class="gl">Official partner of <span>Meta and YouTube</span></div><div class="tiles"><span class="tile"><img src="../logos/meta.jpg" alt="" /></span><span class="tile"><img src="../logos/youtube.jpg" alt="" /></span></div></div></div><aside class="notes"><ul><li>Open with the category: Marketing Tech and Intelligence, three products.</li><li>Point at the wall: SHEIN, Myntra, AJIO, MakeMyTrip, HUL, Flipkart. 50+ brands.</li><li>Official Meta and YouTube partner. Say it out loud.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="The problem">
+<div class="prob"><h2>Creator marketing has two options. <span class="mark">Neither</span> leaves you with a system you own.</h2>
+<div class="right">
+<div class="item"><h3>Hire an agency</h3><p>You get a campaign. <b>The data and the creator relationships stay with the agency.</b> When the contract ends, you start from zero.</p></div>
+<div class="item"><h3>Build a team</h3><p>A creator manager, a reviewer, an analyst. <b>&#8377;60-90 lakh a year</b> in salaries before a single creator goes live.</p></div>
+<p class="owns">We build the system, run it, and report on it. You own it.</p></div></div><aside class="notes"><ul><li>Map their answer to option one or two.</li><li>Land the last line: they own the system.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Three products">
+<h2 class="page-h">Three products. Start with one, or <span class="mark">run all three.</span></h2>
+<div class="ledger">
+<div class="row"><div class="name">Creator Program</div><div class="what"><b>Run creators at scale</b>Your own program, built from your website and live in days.</div><div class="proof"><span class="v">&#8377;25Cr+</span>paid to creators every month at SHEIN India</div></div>
+<div class="row"><div class="name">Trends Platform</div><div class="what"><b>See what is rising first</b>Formats, audio, hashtags and topics gaining momentum in your category.</div><div class="proof"><span class="v">+101.7%</span>engagement growth for the &ldquo;Ethnic 80s Retro Revival&rdquo; trend, Myntra Fashion &amp; Style</div></div>
+<div class="row"><div class="name">Data Intelligence</div><div class="what"><b>Decide before you spend</b>Brand, campaign, competitor and topic reports, plus creator discovery.</div><div class="proof"><span class="v">5M+</span>creators discoverable, filtered by genre, audience and reach</div></div>
+</div><aside class="notes"><ul><li>One slide, the whole offer.</li><li>Trends proof is from the Myntra Fashion and Style trends dashboard: Ethnic 80s Retro Revival grew 101.7%.</li><li>Ask which of the three is most urgent.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Creator Program">
+<div class="prod"><div style="display:flex;flex-direction:column;min-height:0">
+<h2>A creator program of your own, <span class="mark">live in days.</span></h2>
+<p class="lede">Share your website. AI drafts the portal, briefs, tiers and payout rules in under 5 minutes. Creators are typically live within 7 days.</p>
+<dl><div><dt>Reach</dt><dd>WhatsApp, Email and Instagram DM from one tool, every conversation logged.</dd></div>
+<div><dt>Control</dt><dd>Only creators who fit your brand get in. Fraud checks, tiers, post approval.</dd></div>
+<div><dt>Track</dt><dd>Every post tied to sales, with payouts linked to performance.</dd></div><div><dt>Sell</dt><dd>Connect your catalog to do affiliate sales.</dd></div></dl>
+<div class="strip" style="margin-top:auto"><span class="v">&#8377;25Cr+</span><span class="l">in creator payouts and 2L+ posts a month, SHEIN India</span></div></div>
+<figure class="portal"><img src="../report-images/creator-program-portal.png" alt="Your creator program portal, built from your website" /><figcaption>Your creator program portal, built from your website</figcaption></figure></div><aside class="notes"><ul><li>Hook: give us your website, we build the program. Under 5 minutes to draft; creators live in days (typically 7).</li><li>Screenshot is the live product with illustrative data.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Track your campaign">
+<h2 class="page-h" style="margin-bottom:36px;max-width:none">Track your influencer campaign, <span class="mark">post by post.</span></h2>
+<div class="pair auto" style="margin-top:0"><figure class=""><img src="../report-images/light-campaign-summary.png" alt="Campaign summary, against goal" /><figcaption>Campaign summary, against goal</figcaption></figure><figure class=""><img src="../report-images/light-campaign-delivery.png" alt="Delivery against goal, views by format and top content by creator" /><figcaption>Delivery against goal, views by format and top content by creator</figcaption></figure></div><aside class="notes"><ul><li>Live product screens (fictional brand Lumera). Numbers are illustrative.</li><li>Message: every creator, every post, one view.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Trends Platform">
+<h2 class="page-h" style="margin-bottom:34px">Know what is rising <span class="mark">before it peaks.</span></h2>
+<div class="pair3"><figure class=""><img src="../report-images/light-trend-main.png" alt="Trend Insights: AI summary, opportunities ranked by score, fastest growing trends" /><figcaption>Trend Insights: AI summary, opportunities ranked by score, fastest growing trends</figcaption></figure><div class="side3">
+<div><b>Formats and hooks</b><span>The content styles working right now</span></div>
+<div><b>Audio and hashtags</b><span>What creators are picking up</span></div>
+<div><b>Regions and moments</b><span>By state, season and occasion</span></div></div></div><aside class="notes"><ul><li>Live product screen. Shows ranked opportunities, lifecycle stages and fastest growing trends.</li><li>Real-client proof for trends: Myntra Fashion and Style, Ethnic 80s Retro Revival +101.7%.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Data Intelligence">
+<div class="data"><figure class=""><img src="../report-images/light-topic-top.png" alt="Topic Insights: K-beauty health score, conversation volume and who owns the conversation" /><figcaption>Topic Insights: K-beauty health score, conversation volume and who owns the conversation</figcaption></figure>
+<div><h2>Reports that answer the question <span class="mark">before you spend.</span></h2>
+<ol><li><b>Brand Intelligence</b><span>How is my brand doing?</span></li>
+<li><b>Creator Intelligence and Discovery</b><span>Who should I work with?</span></li>
+<li><b>Campaign Intelligence</b><span>How is my campaign performing?</span></li>
+<li><b>Competitor Intelligence</b><span>What are rivals doing?</span></li>
+<li><b>Topic Intelligence</b><span>What is the market saying?</span></li>
+<li><b>Custom report</b><span>Your own question.</span></li></ol>
+<div class="strip" style="margin-top:32px"><span class="v">1000+</span><span class="l">reports delivered, 19 for Unilever brands</span></div></div></div><aside class="notes"><ul><li>Data Intelligence covers all reports and creator discovery.</li><li>Live product screen.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide results" data-title="Results">
+<h2 class="page-h">Running today for <span class="mark">brands you know.</span></h2>
+<div class="ledger results">
+<div class="row"><div class="name">SHEIN India</div><div class="what">Full-stack creator program, live for over a year.</div><div class="proof"><span class="v">&#8377;25Cr+ a month</span>in creator payouts, 2L+ posts</div></div>
+<div class="row"><div class="name">Myntra</div><div class="what">Mlive and affiliate, attributed at creator level.</div><div class="proof"><span class="v">&#8377;10Cr+ a month</span>in affiliate sales</div></div>
+<div class="row"><div class="name">AJIO</div><div class="what">Vibe Tribe affiliate program.</div><div class="proof"><span class="v">Under 15 days</span>from kickoff to live</div></div>
+<div class="row"><div class="name">MakeMyTrip</div><div class="what">Creator Circle, built around travel storytelling.</div><div class="proof"><span class="v">100Cr+</span>views generated</div></div>
+<div class="row"><div class="name">Hindustan Unilever</div><div class="what">Community analysis for Meta across the portfolio.</div><div class="proof"><span class="v">19 reports</span>Horlicks, Lipton, Surf Excel and more</div></div>
+</div><aside class="notes"><ul><li>Pick the case closest to their category.</li><li>Confirm client approval before naming brands externally.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide " data-title="Pricing">
+<h2 class="page-h" style="margin-bottom:28px;font-size:68px">Plans from <span class="mark">&#8377;9,000 a month.</span></h2><div class="plans five"><div class="r hd"><div></div><div><div class="n">Basic</div><div class="p">₹9k<small> /month</small></div><div class="i">₹86.4k a year billed annually</div><div class="i">Early D2C brands and Shopify stores</div></div><div><div class="n">Starter</div><div class="p">₹1L<small> /month</small></div><div class="i">₹9.6L a year billed annually</div><div class="i">D2C and early-stage programs</div></div><div><div class="n pop">Essential, most popular</div><div class="p">₹2.5L<small> /month</small></div><div class="i">₹24L a year billed annually</div><div class="i">Mid-market brands with an established creator base</div></div><div><div class="n">Advanced</div><div class="p">₹5L<small> /month</small></div><div class="i">₹48L a year billed annually</div><div class="i">Large brands, multiple product lines or geos</div></div><div><div class="n">Custom</div><div class="p">Quote</div><div class="i">Scoped to your program</div><div class="i">Multi-brand enterprises, large-scale programs</div></div></div><div class="r"><div>Creators</div><div>Up to 250</div><div>Up to 500</div><div>Up to 2,000</div><div>Unlimited</div><div>Unlimited, multi-brand</div></div><div class="r"><div>Briefs a month</div><div>2</div><div>2</div><div>5</div><div>Unlimited</div><div>Unlimited</div></div><div class="r"><div>Outreach from the tool</div><div>Email</div><div>Email</div><div>Email + WhatsApp</div><div>Email + WhatsApp</div><div>Custom</div></div><div class="r"><div>WhatsApp messages a cycle</div><div>No</div><div>No</div><div>500</div><div>2,000</div><div>Custom volume</div></div><div class="r"><div>Intelligence reports a month</div><div>Add-on</div><div>1: Brand</div><div>2: Brand, Competitor</div><div>5: Brand, Trend, Competitor, Topic, Campaign</div><div>All 5 + Custom</div></div><div class="r"><div>Miro AI questions a day</div><div>10</div><div>30</div><div>100</div><div>300</div><div>Unlimited</div></div><div class="r"><div>Affiliate commission</div><div>2%</div><div>1.75%</div><div>1.5%</div><div>1%</div><div>Custom</div></div><div class="r"><div>Dedicated manager</div><div>No</div><div>No</div><div>No</div><div>Yes</div><div>Yes</div></div></div><div class="planfoot"><p>Extra reports: Brand ₹50,000, Trend ₹1,00,000, Competitor, Topic or Campaign ₹75,000. KYC, invoicing and payouts: 10% fee on each payout.</p><p>Every plan: program built from your website, tracking and attribution. Creator shortlisting and distribution on request.</p><p>All prices are before 18% GST. Annual billing is 20% less than twelve months.</p></div><aside class="notes"><ul><li>Anchor on Essential (₹2.5L a month). Basic is for early D2C brands and Shopify stores.</li><li>Affiliate commission: Basic 2%, Starter 1.75%, Essential 1.5%, Advanced 1%, Custom agreed per brand.</li><li>Payouts carry a separate 10% fee on each payout.</li><li>Confirm how Trends Platform and Data Intelligence are priced as separate products before sending.</li></ul></aside></section></div>
+<div class="slide-frame"><section class="slide close" data-title="Next step">
+<div><h2>Share your website and <span class="mark">Instagram handle.</span></h2>
+<p class="lede">That is all we need to set up your program and a first report.</p></div>
+<div class="close-foot"><div>Write to<b>support@galleri5.com</b></div><div>Setup<b>Under 5 minutes</b></div><div>Start with<b>One product or all three</b></div></div><aside class="notes"><ul><li>The ask: website and Instagram handle.</li><li>Calendar the walkthrough in the meeting.</li></ul></aside></section></div>
+</main>
+<nav class="controls" id="controls" aria-label="Deck controls">
+  <button type="button" id="prevBtn" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <span class="count" id="count">1 / 10</span>
+  <button type="button" id="nextBtn" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" id="gridBtn" title="Overview (G)" aria-label="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+  <button type="button" id="presenterBtn" title="Presenter view (P)" aria-label="Presenter view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+  <button type="button" id="fsBtn" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" id="exportBtn" title="Export" aria-label="Export deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+  <button type="button" id="helpBtn" title="Shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+</nav>
+<div class="help" id="help" hidden>
+  <div class="help-card" role="dialog" aria-modal="true">
+    <h3>Presenting this deck</h3>
+    <dl>
+      <dt>&rarr; Space</dt><dd>Next slide</dd>
+      <dt>&larr;</dt><dd>Previous slide</dd>
+      <dt>F</dt><dd>Fullscreen</dd>
+      <dt>P</dt><dd>Presenter view with talking points</dd>
+      <dt>G</dt><dd>Slide overview</dd>
+      <dt>E</dt><dd>Export PDF</dd>
+    </dl>
+    <p>Personalise with <code>?for=Brand%20Name</code> on the link.</p>
+  </div>
+</div>
+<div class="help" id="exportDlg" hidden>
+  <div class="help-card export-card" role="dialog" aria-modal="true">
+    <h3>Export this deck</h3>
+    <button type="button" class="opt opt--primary" id="exportPrint"><b>Save as PDF</b><span>Opens the print dialog. Choose &ldquo;Save as PDF&rdquo; and turn on &ldquo;Background graphics&rdquo;.</span></button>
+  </div>
+</div>
+<div class="presenter" id="presenter" hidden>
+  <div class="presenter-top"><span class="now" id="pNow">Slide 1</span><span class="timer" id="pTimer">00:00</span></div>
+  <h2 id="pTitle">Cover</h2>
+  <div class="p-notes" id="pNotes"></div>
+  <div class="p-next" id="pNext"></div>
+  <div class="p-nav"><button type="button" id="pPrev">&larr; Previous</button><button type="button" class="primary" id="pNextBtn">Next &rarr;</button></div>
+  <p class="p-hint">Stays in sync with the deck. Click the timer to reset.</p>
+</div>
+<script>
+(function(){
+  var params=new URLSearchParams(location.search);
+  var isPresenter=params.get('presenter')==='1';
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var frames=[].slice.call(document.querySelectorAll('.slide-frame'));
+  var total=slides.length,current=0;
+  var channel='BroadcastChannel' in window?new BroadcastChannel('g5-sales-a'):null;
+  var client=(params.get('for')||'').trim().slice(0,60);
+  if(client){
+    document.querySelectorAll('[data-client]').forEach(function(el){el.textContent=client});
+    document.title='Galleri5 × '+client+' - Marketing Tech & Intelligence';
+  }
+  if(!client)document.querySelectorAll('.for').forEach(function(e){e.style.display='none'});
+  slides.forEach(function(s,i){
+    if(i===0)return;
+    var c=document.createElement('div');
+    c.className='slide-chrome';
+    c.innerHTML='<img src="../logos/galleri5-logo.png" alt="" /><span></span><span class="page"></span>';
+    c.children[1].textContent=client?'Prepared for '+client:'Marketing Tech & Intelligence';
+    c.children[2].textContent=String(i+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+    s.appendChild(c);
+  });
+  function clamp(i){return Math.max(0,Math.min(total-1,i))}
+  function render(){
+    slides.forEach(function(s,i){s.classList.toggle('is-active',i===current);s.setAttribute('aria-hidden',i===current?'false':'true')});
+    frames.forEach(function(f,i){f.classList.toggle('is-current',i===current)});
+    document.getElementById('count').textContent=(current+1)+' / '+total;
+    document.getElementById('progress').style.width=((current+1)/total*100)+'%';
+    if(isPresenter)renderPresenter();
+  }
+  function go(i,remote){
+    i=clamp(i);
+    if(i===current&&!remote)return;
+    current=i;render();
+    if(!isPresenter)history.replaceState(null,'',location.pathname+location.search+'#'+(current+1));
+    if(channel&&!remote)channel.postMessage({type:'goto',index:current});
+  }
+  if(channel){channel.onmessage=function(e){var d=e.data||{};if(d.type==='goto')go(d.index,true);if(d.type==='hello'&&!isPresenter)channel.postMessage({type:'goto',index:current})}}
+  function fit(){
+    var s=Math.min(innerWidth/1920,innerHeight/1080);
+    document.documentElement.style.setProperty('--scale',s);
+    if(document.body.classList.contains('overview')&&frames[0])document.documentElement.style.setProperty('--thumb-scale',frames[0].clientWidth/1920);
+  }
+  addEventListener('resize',fit);
+  function toggleOverview(force){
+    var on=typeof force==='boolean'?force:!document.body.classList.contains('overview');
+    document.body.classList.toggle('overview',on);fit();
+    if(on&&frames[current])frames[current].scrollIntoView({block:'center'});
+  }
+  frames.forEach(function(f,i){f.addEventListener('click',function(){if(!document.body.classList.contains('overview'))return;go(i);toggleOverview(false)})});
+  function toggleFullscreen(){
+    if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+    else document.exitFullscreen&&document.exitFullscreen();
+  }
+  var help=document.getElementById('help');
+  function toggleHelp(f){help.hidden=typeof f==='boolean'?!f:!help.hidden}
+  help.addEventListener('click',function(e){if(e.target===help)toggleHelp(false)});
+  var exportDlg=document.getElementById('exportDlg');
+  function toggleExport(f){exportDlg.hidden=typeof f==='boolean'?!f:!exportDlg.hidden}
+  exportDlg.addEventListener('click',function(e){if(e.target===exportDlg)toggleExport(false)});
+  function openPresenter(){
+    window.open(location.pathname+'?presenter=1'+(client?'&for='+encodeURIComponent(client):'')+'#'+(current+1),'galleri5-presenter','width=900,height=760');
+  }
+  document.getElementById('prevBtn').onclick=function(){go(current-1)};
+  document.getElementById('nextBtn').onclick=function(){go(current+1)};
+  document.getElementById('gridBtn').onclick=function(){toggleOverview()};
+  document.getElementById('presenterBtn').onclick=openPresenter;
+  document.getElementById('fsBtn').onclick=toggleFullscreen;
+  document.getElementById('exportBtn').onclick=function(){toggleExport()};
+  document.getElementById('exportPrint').onclick=function(){toggleExport(false);setTimeout(function(){window.print()},50)};
+  document.getElementById('helpBtn').onclick=function(){toggleHelp()};
+  document.addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    var k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k===' '||k==='Enter'){
+      if(k==='Enter'&&e.target.closest&&e.target.closest('button,a'))return;
+      e.preventDefault();go(current+1);
+    }else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace'){e.preventDefault();go(current-1)}
+    else if(k==='Home')go(0);
+    else if(k==='End')go(total-1);
+    else if(isPresenter)return;
+    else if(k==='f'||k==='F')toggleFullscreen();
+    else if(k==='g'||k==='G')toggleOverview();
+    else if(k==='p'||k==='P')openPresenter();
+    else if(k==='?')toggleHelp();
+    else if(k==='e'||k==='E')toggleExport();
+    else if(k==='Escape'){toggleHelp(false);toggleExport(false);toggleOverview(false)}
+  });
+  var tx=null;
+  document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(tx===null||document.body.classList.contains('overview'))return;
+    var dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50)go(current+(dx<0?1:-1));
+    tx=null;
+  });
+  var idleTimer;
+  function wake(){
+    document.body.classList.remove('idle');clearTimeout(idleTimer);
+    idleTimer=setTimeout(function(){if(!document.body.classList.contains('overview')&&help.hidden&&exportDlg.hidden)document.body.classList.add('idle')},2500);
+  }
+  if(!isPresenter){['mousemove','mousedown','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});wake()}
+  var startTime=Date.now();
+  function renderPresenter(){
+    var s=slides[current];
+    document.getElementById('pNow').textContent='Slide '+(current+1)+' / '+total;
+    document.getElementById('pTitle').textContent=s.getAttribute('data-title');
+    var n=s.querySelector('.notes');
+    document.getElementById('pNotes').innerHTML=n?n.innerHTML:'';
+    var nx=slides[current+1],pn=document.getElementById('pNext');
+    pn.innerHTML='';
+    if(nx){pn.appendChild(document.createTextNode('Up next: '));var b=document.createElement('strong');b.textContent=nx.getAttribute('data-title');pn.appendChild(b)}
+    else pn.textContent='Last slide.';
+  }
+  if(isPresenter){
+    document.body.classList.add('is-presenter');
+    ['deck','controls','progress'].forEach(function(id){document.getElementById(id).hidden=true});
+    document.getElementById('presenter').hidden=false;
+    document.title='Presenter - '+document.title;
+    document.getElementById('pPrev').onclick=function(){go(current-1)};
+    document.getElementById('pNextBtn').onclick=function(){go(current+1)};
+    var t=document.getElementById('pTimer');
+    t.style.cursor='pointer';t.onclick=function(){startTime=Date.now()};
+    setInterval(function(){var s=Math.floor((Date.now()-startTime)/1000);t.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+    if(channel)channel.postMessage({type:'hello'});
+  }
+  var st=parseInt(location.hash.replace('#',''),10);
+  current=isNaN(st)?0:clamp(st-1);
+  fit();render();
+})();
+
+</script>
+</body>
+</html>

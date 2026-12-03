@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Galleri5 &mdash; Pitch Deck</title>
-<meta name="description" content="Galleri5 sales pitch deck &mdash; the Creator Commerce AI Platform in 9 slides." />
+<meta name="description" content="Galleri5 sales pitch deck &mdash; the AI Marketing Technology Vertical: creator programs and intelligence reports, in 9 slides." />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -443,21 +443,114 @@
     .slide-frame{display:block!important;position:relative;width:1280px;height:720px;overflow:hidden;break-after:page;page-break-after:always;}
     .slide{opacity:1!important;visibility:visible!important;transition:none!important;width:1920px;height:1080px;zoom:.66667;}
   }
+
+  /* ---------- v2 additions ---------- */
+  .head--tight{margin-bottom:36px;gap:16px;}
+  .head--tight h2{font-size:58px;}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;}
+  .flow .step{padding:40px 34px;}
+  .flow .step h3{font-size:40px;}
+  .flow .step p{font-size:23px;}
+  .flow .step:not(:last-child)::after{right:-21px;top:74px;}
+  .hero-line{margin-top:auto;display:flex;align-items:baseline;gap:28px;padding-top:34px;border-top:1px solid var(--border);}
+  .hero-line .v{font-family:var(--font-serif);font-size:64px;color:var(--accent);line-height:1;}
+  .hero-line .l{font-size:26px;color:var(--muted);}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;flex:1;min-height:0;}
+  .pillar{padding:34px 36px;display:flex;flex-direction:column;gap:16px;border-top:4px solid var(--accent);}
+  .pillar .n{font-size:16px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);}
+  .pillar h3{font-size:46px;}
+  .pillar > p{font-size:23px;line-height:1.5;color:var(--muted);}
+  .pillar ul{list-style:none;margin:0;padding:20px 0 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:13px;}
+  .pillar li{font-size:22px;line-height:1.35;display:flex;gap:14px;align-items:flex-start;}
+  .pillar li::before{content:"";flex:none;width:8px;height:8px;margin-top:10px;border-radius:50%;background:var(--accent);}
+  .pillar .chips{display:flex;gap:10px;flex-wrap:wrap;}
+  .chip{font-size:20px;font-weight:700;padding:8px 16px;border-radius:100px;background:var(--surface-elevated);}
+  .pillar .shot{margin-top:auto;border-radius:12px;overflow:hidden;border:1px solid var(--border);}
+  .pillar .shot img{width:100%;height:180px;object-fit:cover;object-position:top left;}
+  .reports{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+  .report{padding:34px 36px;display:flex;flex-direction:column;gap:12px;border-left:4px solid var(--accent);border-radius:0 16px 16px 0;}
+  .report .k{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .report h3{font-size:38px;}
+  .report p{font-size:21px;line-height:1.5;color:var(--muted);}
+  .report .q{color:var(--text);}
+  .report--custom{background:var(--accent);color:var(--on-accent);border-color:transparent;border-left-color:var(--on-accent);}
+  .report--custom .k,.report--custom p{color:var(--on-accent);}
+  .report-foot{margin-top:auto;display:flex;gap:56px;align-items:baseline;padding-top:28px;border-top:1px solid var(--border);}
+  .report-foot .v{font-family:var(--font-serif);font-size:48px;color:var(--accent);}
+  .report-foot .l{font-size:22px;color:var(--muted);}
+  .icase{padding:0;overflow:hidden;display:flex;flex-direction:column;}
+  .icase img{width:100%;height:270px;object-fit:cover;object-position:top left;border-bottom:1px solid var(--border);}
+  .icase .body{padding:30px 36px 34px;display:flex;flex-direction:column;gap:14px;}
+  .icase .tag{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);}
+  .icase h3{font-size:38px;}
+  .icase .lbl{font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px;}
+  .icase p{font-size:21px;line-height:1.5;color:var(--text);}
+  .icase p.m{color:var(--muted);}
+  .plans{display:grid;grid-template-columns:230px repeat(4,1fr);border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);}
+  .plans > div{padding:0 22px;display:flex;align-items:center;min-height:56px;font-size:19px;line-height:1.3;border-top:1px solid var(--border);}
+  .plans > .rl{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .plans > .ph{border-top:0;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:20px 22px;min-height:0;}
+  .plans > .ph .name{font-size:16px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .plans > .ph .price{font-family:var(--font-serif);font-size:44px;line-height:1;}
+  .plans > .ph .price small{font-family:var(--font-sans);font-size:17px;color:var(--muted);margin-left:5px;}
+  .plans > .ph--feat{background:rgba(245,196,0,.10);box-shadow:inset 0 4px 0 var(--accent);}
+  .plans > .feat{background:rgba(245,196,0,.05);}
+  .plans > .ideal{font-size:17px;color:var(--muted);}
+  .plans > .rep{font-weight:700;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;}
+  .plans > .rep span{display:block;font-weight:400;font-size:16px;color:var(--muted);margin-top:3px;}
+  .plans .y{color:var(--accent);font-weight:800;}
+  .plans .no{color:var(--muted);}
+  .plans--five{grid-template-columns:230px repeat(5,1fr);}
+  .plans--five > div{padding:0 18px;min-height:50px;font-size:18px;}
+  .plans--five > .rl{font-size:13px;}
+  .plans--five > .ph{padding:16px 18px;min-height:0;gap:5px;}
+  .plans--five > .ph .name{font-size:14px;}
+  .plans--five > .ph .sub{font-size:14px;color:var(--muted);}
+  .plans--five > .ideal{font-size:16px;color:var(--muted);padding-top:10px;padding-bottom:10px;}
+  .plans--five > .rl.ideal{font-size:13px;}
+  .plans--five > .rep{padding-top:10px;padding-bottom:10px;}
+  .plans--five > .rep span{font-size:14px;}
+  .addons{display:grid;grid-template-columns:1fr 1.35fr .8fr 1.35fr;gap:28px;margin-top:20px;}
+  .addons div{font-size:16px;line-height:1.4;color:var(--muted);}
+  .addons b{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+  .plans--five ~ .pricing-foot{margin-top:auto;padding-top:12px;font-size:15px;}
+  .getstarted{display:grid;grid-template-columns:1.1fr .9fr;gap:72px;align-items:center;flex:1;}
+  .getstarted h2{font-size:80px;line-height:1.05;}
+  .getstarted h2 em{font-style:italic;color:var(--accent);}
+  .getstarted .lead{font-size:29px;line-height:1.5;color:var(--muted);margin-top:28px;max-width:30ch;}
+  .getstarted .lead strong{color:var(--text);font-weight:600;}
+  .intake{padding:44px 48px;display:flex;flex-direction:column;gap:22px;border-top:4px solid var(--accent);}
+  .field{display:flex;flex-direction:column;gap:8px;}
+  .field .fl{font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  .field .fv{padding:18px 22px;border-radius:12px;background:var(--bg);border:1px solid var(--border-strong);font-size:26px;color:var(--muted);}
+  .intake .arrow{font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .intake .out{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .intake .out div{padding:18px 20px;border-radius:12px;background:var(--surface-elevated);font-size:21px;line-height:1.35;}
+  .intake .out b{display:block;font-family:var(--font-serif);font-weight:400;font-size:28px;color:var(--accent);}
+  .intake .contact{font-size:21px;color:var(--muted);padding-top:20px;border-top:1px solid var(--border);}
+  .intake .contact strong{color:var(--text);font-weight:600;}
+  .export-card{max-width:440px;}
+  .export-card .opt{display:flex;flex-direction:column;gap:4px;padding:16px 18px;margin-top:12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);text-decoration:none;cursor:pointer;font:inherit;text-align:left;width:100%;}
+  .export-card .opt:hover{border-color:var(--accent);}
+  .export-card .opt b{font-size:16px;}
+  .export-card .opt span{font-size:14px;color:var(--muted);line-height:1.4;}
+  .export-card .opt--primary{background:var(--accent);color:var(--on-accent);border-color:transparent;}
+  .export-card .opt--primary span{color:var(--on-accent);}
 </style>
 </head>
 <body>
 
 <div class="progress" id="progress"></div>
 
+<!-- v2: AI Marketing Technology Vertical, 9 slides -->
 <main class="deck" id="deck" aria-live="polite">
 
-  <!-- 01 COVER -->
   <div class="slide-frame"><section class="slide cover" data-title="Cover">
     <img class="cover-logo" src="../logos/galleri5-logo.png" alt="Galleri5" />
     <div class="cover-body">
-      <span class="eyebrow">The Creator Commerce AI Platform</span>
-      <h1>Creators are your most powerful distribution channel. <em>Most brands aren&rsquo;t using them like one.</em></h1>
-      <p class="sub">Galleri5 turns creator programs into measurable revenue engines &mdash; recruit, brief, publish, attribute, measure, pay, and scale. Fully managed or self-serve. Live in 7 days.</p>
+      <span class="eyebrow">AI Marketing Technology Vertical</span>
+      <h1>We run your creator programs. <em>We give you the intelligence.</em></h1>
+      <p class="sub">Galleri5 builds and runs creator programs for brands, and delivers the intelligence reports that tell you which creators, trends and conversations to act on. Start in under 5 minutes.</p>
     </div>
     <div class="cover-meta">
       <div class="prepared">
@@ -488,19 +581,17 @@
     </div>
     <aside class="notes">
       <ul>
-        <li>Open with the one-liner: Galleri5 is the Creator Commerce AI Platform.</li>
-        <li>Frame the meeting: creators are already a distribution channel for their category &mdash; the question is whether it&rsquo;s run like one (measured, attributed, scalable).</li>
-        <li>Point to the logos: SHEIN, Myntra, AJIO, MakeMyTrip, HUL, Flipkart &mdash; 50+ brands on the platform.</li>
-        <li>Call out that Galleri5 is an official Meta and YouTube partner.</li>
+        <li>Open with the category: Galleri5 is an AI Marketing Technology vertical. Two things: we run creator programs, and we give intelligence reports.</li>
+        <li>Point to the logos: SHEIN, Myntra, AJIO, MakeMyTrip, HUL, Flipkart. 50+ brands.</li>
+        <li>Call out the official Meta and YouTube partnership.</li>
         <li>Ask early: &ldquo;How are you running creators today &mdash; agency, in-house, or a mix?&rdquo; Their answer sets up the next slide.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 02 PROBLEM -->
   <div class="slide-frame"><section class="slide slide--alt" data-title="The Problem">
     <div class="head">
-      <span class="eyebrow">The problem with creator marketing today</span>
+      <span class="eyebrow">Why now</span>
       <h2>Brands have two options for creator marketing. Neither one works.</h2>
     </div>
     <div class="problem-grid">
@@ -515,168 +606,121 @@
         <p>You hire a creator manager, a content reviewer, an analytics person. You&rsquo;re spending <strong>&#8377;60&ndash;90 lakh a year in salaries</strong> before a single creator goes live.</p>
       </div>
     </div>
-    <p class="bridge">Neither gives you what you actually need: a scalable system that turns creator relationships into a measurable growth engine. That&rsquo;s what we build.</p>
+    <p class="bridge">Neither gives you a system you own. That&rsquo;s what we build, run, and report on.</p>
     <aside class="notes">
       <ul>
         <li>Map their answer from slide 1 onto Option A or B.</li>
         <li>Agency pain: no ownership. Data, creators, and learnings walk out the door when the contract ends.</li>
         <li>In-house pain: &#8377;60&ndash;90 lakh/year in salaries before a single creator goes live &mdash; and still no attribution or payout infrastructure.</li>
-        <li>Land the bridge line: they need a system they own, not another campaign.</li>
+        <li>Land the bridge: they need a system they own, with intelligence on top, not another campaign.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 03 PLATFORM -->
-  <div class="slide-frame"><section class="slide" data-title="The Platform">
+  <div class="slide-frame"><section class="slide" data-title="Under 5 Minutes">
     <div class="head">
-      <span class="eyebrow">The Platform</span>
-      <h2>One platform. Every step of the creator journey.</h2>
-      <p>Run creator programs the way performance marketers run paid &mdash; with full visibility, attribution, and control at every stage.</p>
+      <span class="eyebrow">Get started</span>
+      <h2>Create your own creator program in under 5 minutes.</h2>
+      <p>Just give us your website. We build your creator program.</p>
     </div>
-    <div class="steps">
-      <div class="card step"><span class="num">01</span><h3>Recruit</h3><p>AI-powered discovery and scoring, custom registration portals, and tiering logic built in.</p></div>
-      <div class="card step"><span class="num">02</span><h3>Brief</h3><p>Structured campaign briefs at scale &mdash; deliverables, timelines, and guidelines in one place.</p></div>
-      <div class="card step"><span class="num">03</span><h3>Publish</h3><p>Moderation workflows keep your brand safe without slowing creators down.</p></div>
-      <div class="card step"><span class="num">04</span><h3>Attribute</h3><p>Link- and coupon-level attribution. Know exactly which creator drove which sale.</p></div>
-      <div class="card step"><span class="num">05</span><h3>Pay</h3><p>Flat fees, commissions, bonuses &mdash; one payout engine. TDS-compliant. Auto-invoiced.</p></div>
-      <div class="card step"><span class="num">06</span><h3>Scale</h3><p>Unlimited creators. Unlimited campaigns. Grows with your program, not against it.</p></div>
+    <div class="flow">
+      <div class="card step"><span class="num">01</span><h3>Share your website</h3><p>That&rsquo;s the only input we need to begin.</p></div>
+      <div class="card step"><span class="num">02</span><h3>AI reads your brand</h3><p>Products, catalog, category, tone and audience, all picked up automatically.</p></div>
+      <div class="card step"><span class="num">03</span><h3>Program is generated</h3><p>Creator portal, briefs, tiers, and payout rules, drafted for your brand.</p></div>
+      <div class="card step"><span class="num">04</span><h3>Review and launch</h3><p>Tweak what you like, invite creators, and go live.</p></div>
     </div>
-    <div class="platform-foot">
-      <div><span class="v">7 days</span><span class="l">to go live</span></div>
-      <div><span class="v">23</span><span class="l">plug-in modules</span></div>
-      <div><span class="v">Creator-level</span><span class="l">attribution, not aggregate reach</span></div>
+    <div class="hero-line">
+      <span class="v">&lt; 5 min</span><span class="l">to a ready-to-review creator program. Creators recruited and live in days.</span>
     </div>
     <aside class="notes">
       <ul>
-        <li>Walk the six steps left to right &mdash; this replaces spreadsheets, DMs, and five different tools.</li>
-        <li>Stress <strong>Attribute</strong>: creator-by-creator sales data, not just reach. This is what lets marketing defend spend.</li>
-        <li>Stress <strong>Pay</strong>: TDS-compliant, auto-invoiced &mdash; finance teams care about this.</li>
-        <li>If they&rsquo;re interested, offer a live walkthrough rather than going deeper here.</li>
+        <li>This is the hook. Say it plainly: give us your website and we build your creator program.</li>
+        <li>Be precise: the program is <em>generated</em> in under 5 minutes; creators are recruited and live in days (typically 7). Don&rsquo;t promise creators in 5 minutes.</li>
+        <li>If possible, demo this live with their website. It is the most persuasive moment in the meeting.</li>
+        <li>Every generated program can be changed before launch. They stay in control.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 04 MODULES -->
-  <div class="slide-frame"><section class="slide slide--alt" data-title="23 Modules">
-    <div class="head" style="margin-bottom:44px;">
-      <span class="eyebrow">Modules</span>
-      <h2>23 modules. Every use case.</h2>
+  <div class="slide-frame"><section class="slide slide--alt" data-title="Reach, Control, Track">
+    <div class="head head--tight">
+      <span class="eyebrow">One tool</span>
+      <h2>Reach out, stay in control, and track every post.</h2>
     </div>
-    <div class="modules">
-      <div class="card module-group">
-        <h3>Acquisition &amp; Onboarding</h3>
+    <div class="trio">
+      <div class="card pillar">
+        <span class="n">01 &middot; Reach out</span>
+        <h3>Contact creators from the tool</h3>
+        <p>No spreadsheets, no switching apps. Every conversation happens where the program lives.</p>
+        <div class="chips"><span class="chip">WhatsApp</span><span class="chip">Email</span><span class="chip">Instagram DM</span></div>
         <ul>
-          <li>Creator Acquisition<span>Sourced at scale, ~100/mo on IG</span></li>
-          <li>Creator Acquisition on Demand</li>
-          <li>YouTube Auth</li>
-          <li>Fraud Check Vendor</li>
+          <li>Automated nudges for slow creators</li>
+          <li>Bulk invites to new creators</li>
+          <li>All outreach logged per creator</li>
         </ul>
       </div>
-      <div class="card module-group">
-        <h3>AI &amp; Automation</h3>
+      <div class="card pillar">
+        <span class="n">02 &middot; Control</span>
+        <h3>You choose who you work with</h3>
+        <p>Set the rules once. Only creators who fit your brand get in.</p>
         <ul>
-          <li>AI Insights &amp; Advanced Dashboard</li>
-          <li>AI Tools<span>Brief, banner &amp; moderation</span></li>
-          <li>AI-Based Creator Support<span>24/7 creator assistance</span></li>
+          <li>Filter by niche, platform, audience and location</li>
+          <li>Tier creators and unlock rewards by performance</li>
+          <li>Fraud checks before a creator goes live</li>
+          <li>Approve every post before it publishes</li>
         </ul>
       </div>
-      <div class="card module-group">
-        <h3>Engagement</h3>
+      <div class="card pillar">
+        <span class="n">03 &middot; Track</span>
+        <h3>See what every post delivers</h3>
+        <p>Content-level and creator-level performance, tied to sales.</p>
         <ul>
-          <li>Auto DM</li>
-          <li>Tiered Program</li>
-          <li>Leaderboard</li>
-          <li>Creator Engagement<span>Automated Email + WhatsApp</span></li>
+          <li>Reach, engagement and views per post</li>
+          <li>Link and coupon attribution to sales</li>
+          <li>Payouts tied to performance</li>
         </ul>
-      </div>
-      <div class="card module-group">
-        <h3>Campaign &amp; Briefing</h3>
-        <ul>
-          <li>Custom Brief Targeting</li>
-          <li>Slot-Based Brief System</li>
-          <li>Brand Catalog Linking</li>
-        </ul>
-      </div>
-      <div class="card module-group">
-        <h3>Commerce &amp; Payouts</h3>
-        <ul>
-          <li>Partner Integration<span>Affiliate network sync</span></li>
-          <li>Performance-Based Payout</li>
-          <li>KYC, Invoicing &amp; Payout</li>
-        </ul>
-      </div>
-      <div class="card module-group">
-        <h3>Reporting</h3>
-        <ul>
-          <li>Monthly Leadership Report</li>
-          <li>Custom Reports</li>
-          <li>Social Intelligence Dashboard</li>
-          <li>Trends Dashboard</li>
-        </ul>
-      </div>
-      <div class="card module-group">
-        <h3>Platform</h3>
-        <ul>
-          <li>Custom Domain<span>Fully white-labeled</span></li>
-          <li>Templates</li>
-        </ul>
-      </div>
-      <div class="card module-group module-group--summary">
-        <span class="big">23</span>
-        <p>Pick what you need, deploy what matters. Every module plugs into the core platform and works together out of the box.</p>
+        <div class="shot"><img src="../report-images/campaign-tracking.png" alt="Campaign tracking report" /></div>
       </div>
     </div>
     <aside class="notes">
       <ul>
-        <li>Don&rsquo;t read the list. Ask which of these problems they have today, then point to the matching module.</li>
-        <li>Common hooks: fraud checks on creators, WhatsApp nudges for slow creators, white-labeled custom domain for their own creator portal.</li>
-        <li>Every module is &agrave; la carte on any tier &mdash; no forced bundles.</li>
+        <li>Three questions brands always ask: can I contact creators from here, can I control who joins, and can I see what works?</li>
+        <li>Reach out: WhatsApp, Email and Instagram DM are all sent from the tool, so there is one record per creator.</li>
+        <li>Control: the brand decides the type of creator. Filters, tiers, fraud checks and post approval.</li>
+        <li>Track: attribution is creator-by-creator and post-by-post. This is what lets marketing defend spend.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 05 TWO WAYS -->
-  <div class="slide-frame"><section class="slide" data-title="Two Ways to Run">
-    <div class="head">
-      <span class="eyebrow">Operating model</span>
-      <h2>Run it yourself &mdash; or let us run it for you.</h2>
+  <div class="slide-frame"><section class="slide" data-title="Intelligence Reports">
+    <div class="head head--tight">
+      <span class="eyebrow">Intelligence reports</span>
+      <h2>Five reports that tell you where to put your next rupee.</h2>
     </div>
-    <div class="ways">
-      <div class="card way way--featured">
-        <span class="badge badge--yellow">Self-Serve</span>
-        <h3>DIY Platform</h3>
-        <p>Your team. Our infrastructure. Full access to the Galleri5 platform &mdash; configure your program and go live in 7 days.</p>
-        <ul>
-          <li>Built for brands with in-house marketing teams</li>
-          <li>Control without building from scratch</li>
-          <li>You own every creator relationship and data point</li>
-        </ul>
-      </div>
-      <div class="card way">
-        <span class="badge badge--muted">Full Service</span>
-        <h3>Managed</h3>
-        <p>We hire, train, and manage your creator team end-to-end. Galleri5 acts as an extension of your marketing function.</p>
-        <ul>
-          <li>From sourcing to reporting, fully operated</li>
-          <li>You set the brief. We deliver the program.</li>
-          <li>Same platform and data &mdash; still yours</li>
-        </ul>
-      </div>
+    <div class="reports">
+      <div class="card report"><span class="k">Report 01</span><h3>Brand Intelligence</h3><p><span class="q">How is my brand doing?</span> Share of voice, sentiment, creator mentions and earned media.</p></div>
+      <div class="card report"><span class="k">Report 02</span><h3>Trend Intelligence</h3><p><span class="q">What is rising in my category?</span> Formats, audio, hashtags and topics gaining momentum.</p></div>
+      <div class="card report"><span class="k">Report 03</span><h3>Creator Intelligence &amp; Discovery</h3><p><span class="q">Who should I work with?</span> Audience demographics, authenticity and benchmarks, so you pick the right creators.</p></div>
+      <div class="card report"><span class="k">Report 04</span><h3>Competitor Intelligence</h3><p><span class="q">What are competitors doing?</span> Their creator rosters, campaigns and content strategy.</p></div>
+      <div class="card report"><span class="k">Report 05</span><h3>Topic Intelligence</h3><p><span class="q">What is the market talking about?</span> Conversations and topics in your category, tracked over time.</p></div>
+      <div class="card report report--custom"><span class="k">Report 06</span><h3>Custom Report</h3><p>Have a question we don&rsquo;t cover? We build the report around it.</p></div>
     </div>
-    <p class="ways-bridge">Either way: the same platform, the same attribution, the same results. The difference is who operates it.</p>
+    <div class="report-foot">
+      <span class="v">1000+</span><span class="l">reports delivered across fashion, beauty, FMCG and travel</span>
+    </div>
     <aside class="notes">
       <ul>
-        <li>Qualify here: do they have people to run the program day to day?</li>
-        <li>Has a team &rarr; DIY. Thin team or wants speed &rarr; Managed.</li>
-        <li>Key objection handler vs agencies: even on Managed, the data and creator relationships sit on <em>their</em> platform.</li>
+        <li>Intelligence is the second half of the vertical. Programs are how you act; reports are how you decide.</li>
+        <li>Walk the five reports as five questions: how am I doing, what is rising, who should I work with, what are competitors doing, what is the market saying.</li>
+        <li>Position it as a door-opener: monthly reports are included from Starter upward (1, 2 and 5 on Starter, Essential and Advanced), Basic buys them as add-ons, and Custom reports are always quoted.</li>
+        <li>Offer a sample report relevant to their category as a follow-up.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 07 CASE STUDIES -->
-  <div class="slide-frame"><section class="slide" data-title="Case Studies">
-    <div class="head" style="margin-bottom:40px;">
-      <span class="eyebrow">Proven at scale</span>
+  <div class="slide-frame"><section class="slide" data-title="Program Case Studies">
+    <div class="head head--tight">
+      <span class="eyebrow">Proof &middot; Creator programs</span>
       <h2>Real brands. Real numbers. Running on Galleri5 today.</h2>
     </div>
     <div class="cases">
@@ -715,138 +759,133 @@
     </div>
     <div class="proof-strip">
       <div><span class="v">50+</span><span class="l">brands</span></div>
-      <div><span class="v">1000+</span><span class="l">reports delivered</span></div>
+      <div><span class="v">Official</span><span class="l">Meta and YouTube partner</span></div>
     </div>
     <aside class="notes">
       <ul>
         <li>Pick the case closest to their category and spend most of your time there. Fashion &rarr; SHEIN / Myntra / AJIO. Travel or awareness &rarr; MakeMyTrip.</li>
         <li>SHEIN: scale proof &mdash; &#8377;25Cr+ creator payouts and 2L+ posts every month, 1+ year live.</li>
         <li>AJIO: speed proof &mdash; live in under 15 days.</li>
+        <li>Credibility: official Meta and YouTube partner, 50+ brands.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 08 INTELLIGENCE -->
-  <div class="slide-frame"><section class="slide slide--alt" data-title="Intelligence">
-    <div class="head" style="margin-bottom:40px;">
-      <span class="eyebrow">Intelligence <span class="pill-tag">Paid add-on</span></span>
-      <h2>Your leadership deserves more than a reach report.</h2>
+  <div class="slide-frame"><section class="slide slide--alt" data-title="Intelligence Case Studies">
+    <div class="head head--tight">
+      <span class="eyebrow">Proof &middot; Intelligence reports</span>
+      <h2>Real reports, delivered to real brands.</h2>
     </div>
-    <div class="intel">
-      <div class="intel-list">
-        <div class="card intel-item"><h3>Monthly Creator Performance</h3><p>Creator-by-creator output, engagement, attribution, and payout efficiency.</p></div>
-        <div class="card intel-item"><h3>Quarterly Leadership Report</h3><p>Boardroom-ready: revenue attributed, active creators, QoQ trends.</p></div>
-        <div class="card intel-item"><h3>Brand Performance on Social</h3><p>Reach, sentiment, share of voice, and content benchmarks.</p></div>
-        <div class="card intel-item"><h3>Competitor Social Analysis</h3><p>Where competitors invest in creators &mdash; and where the gaps are.</p></div>
-        <div class="card intel-item"><h3>Social Trend Analysis</h3><p>What&rsquo;s rising in your vertical: formats, hooks, breakout creators.</p></div>
-        <div class="card intel-item"><h3>Custom Reports</h3><p>If you need it, we build it &mdash; for any stakeholder.</p></div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:24px;">
-        <div class="intel-visual">
-          <figure class="thumb thumb--wide" style="margin:0;"><img src="../report-images/community-analysis.png" alt="" /><figcaption>Community Analysis</figcaption></figure>
-          <figure class="thumb" style="margin:0;"><img src="../report-images/campaign-tracking.png" alt="" /><figcaption>Campaign Tracking</figcaption></figure>
-          <figure class="thumb" style="margin:0;"><img src="../report-images/regional-trends.png" alt="" /><figcaption>Regional Trends</figcaption></figure>
+    <div class="trio">
+      <div class="card icase">
+        <img src="../report-images/community-analysis.png" alt="" />
+        <div class="body">
+          <span class="tag">Meta &times; Unilever</span>
+          <h3>Community analysis across HUL brands</h3>
+          <span class="lbl">The ask</span>
+          <p>Understand who talks about each brand, and what they care about.</p>
+          <span class="lbl">What we delivered</span>
+          <p class="m">19 reports for brands including Horlicks, Lipton, Pepsodent, Surf Excel, Kissan and Bru, with trends and creator discovery added where needed.</p>
         </div>
-        <p class="intel-note"><strong>1000+</strong>reports delivered across fashion, beauty, FMCG, and travel &mdash; available standalone or on top of any tier.</p>
+      </div>
+      <div class="card icase">
+        <img src="../report-images/regional-trends.png" alt="" />
+        <div class="body">
+          <span class="tag">Comfort &times; Lakm&eacute; Fashion Week</span>
+          <h3>South India trends and hooks</h3>
+          <span class="lbl">The ask</span>
+          <p>What content and templates are trending in TN, Kerala, AP and Karnataka for an upcoming activation.</p>
+          <span class="lbl">What we delivered</span>
+          <p class="m">Top trending content formats and hooks across laundry, fashion, fragrance, lifestyle and online finds.</p>
+        </div>
+      </div>
+      <div class="card icase">
+        <img src="../report-images/moments-trends.png" alt="" />
+        <div class="body">
+          <span class="tag">Lakm&eacute; &middot; Valentine&rsquo;s Day</span>
+          <h3>Moments trends analysis</h3>
+          <span class="lbl">The ask</span>
+          <p>A fresh concept for a Valentine&rsquo;s Day launch, beyond the usual self-love and gifting ideas.</p>
+          <span class="lbl">What we delivered</span>
+          <p class="m">What trended, which brands gained popularity, and the consumer conversations and gifting behaviours around the moment.</p>
+        </div>
       </div>
     </div>
     <aside class="notes">
       <ul>
-        <li>This is a door-opener: Intelligence can be bought standalone, with no platform subscription. Good fallback if they aren&rsquo;t ready for the full platform.</li>
-        <li>Reference real work: community analysis, campaign tracking (LFW &times; Comfort), regional trend reports for HUL brands.</li>
-        <li>Offer a sample report relevant to their category as a follow-up.</li>
+        <li>These are real reports delivered. Choose the one closest to their question.</li>
+        <li>Unilever: scale and repeatability. 19 reports delivered across the portfolio.</li>
+        <li>Comfort &times; LFW: regional trends for an activation. Good for brands planning a launch or event.</li>
+        <li>Lakm&eacute; V-Day: moments analysis to shape a concept. Good for seasonal and launch planning.</li>
+        <li>Before sending this deck externally, confirm client approval to name brands and add outcome quotes if available.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 09 PRICING -->
   <div class="slide-frame"><section class="slide" data-title="Pricing">
-    <div class="head" style="margin-bottom:48px;">
+    <div class="head head--tight" style="margin-bottom:22px;">
       <span class="eyebrow">Pricing</span>
-      <h2>Simple pricing for creator programs of every size.</h2>
+      <h2>One subscription. Both products.</h2>
     </div>
-    <div class="tiers">
-      <div class="card tier">
-        <span class="name">Starter</span>
-        <div class="price">&#8377;15,000<small>/month</small></div>
-        <p class="desc">Up to 500 creators &middot; 2 briefs a month</p>
-        <p class="ideal">D2C brands, early-stage programs</p>
-      </div>
-      <div class="card tier tier--featured">
-        <span class="badge">Most popular</span>
-        <span class="name">Growth</span>
-        <div class="price">&#8377;35,000<small>/month</small></div>
-        <p class="desc">Up to 2,000 creators &middot; 5 briefs a month</p>
-        <p class="ideal">Mid-market brands with an established creator base</p>
-      </div>
-      <div class="card tier">
-        <span class="name">Scale</span>
-        <div class="price">&#8377;75,000<small>/month</small></div>
-        <p class="desc">Unlimited creators &middot; unlimited briefs</p>
-        <p class="ideal">Large brands, multiple product lines, multi-geo</p>
-      </div>
-      <div class="card tier">
-        <span class="name">Enterprise</span>
-        <div class="price">Custom</div>
-        <p class="desc">Unlimited everything, built around your catalogue</p>
-        <p class="ideal">Large-scale, multi-brand creator commerce programs</p>
-      </div>
+    <div class="plans plans--five">
+      <div class="ph"></div>
+      <div class="ph"><span class="name">Basic</span><span class="price">&#8377;9k<small>/month</small></span><span class="sub">+ 18% GST</span><span class="sub">&#8377;86.4k/year billed annually</span></div>
+      <div class="ph"><span class="name">Starter</span><span class="price">&#8377;1L<small>/month</small></span><span class="sub">+ 18% GST</span><span class="sub">&#8377;9.6L/year billed annually</span></div>
+      <div class="ph ph--feat"><span class="name">Essential &middot; Popular</span><span class="price">&#8377;2.5L<small>/month</small></span><span class="sub">+ 18% GST</span><span class="sub">&#8377;24L/year billed annually</span></div>
+      <div class="ph"><span class="name">Advanced</span><span class="price">&#8377;5L<small>/month</small></span><span class="sub">+ 18% GST</span><span class="sub">&#8377;48L/year billed annually</span></div>
+      <div class="ph"><span class="name">Custom</span><span class="price">Quote</span><span class="sub">Scoped to your program</span><span class="sub">&nbsp;</span></div>
+      <div class="rl ideal">Ideal for</div><div class="ideal">Early D2C brands and Shopify stores</div><div class="ideal">D2C and early-stage programs</div><div class="ideal feat">Mid-market brands with an established creator base</div><div class="ideal">Large brands, multiple product lines or geos</div><div class="ideal">Multi-brand enterprises and large-scale programs</div>
+      <div class="rl">Creators</div><div class="">Up to 250</div><div class="">Up to 500</div><div class="feat">Up to 2,000</div><div class="">Unlimited</div><div class="">Unlimited, multi-brand</div>
+      <div class="rl">Briefs / month</div><div class="">2</div><div class="">2</div><div class="feat">5</div><div class="">Unlimited</div><div class="">Unlimited</div>
+      <div class="rl">Outreach from tool</div><div class="">Email</div><div class="">Email</div><div class="feat">Email + WhatsApp</div><div class="">Email + WhatsApp</div><div class="">Custom</div>
+      <div class="rl">WhatsApp messages / cycle</div><div class=""><span class="no">&mdash;</span></div><div class=""><span class="no">&mdash;</span></div><div class="feat">500</div><div class="">2,000</div><div class="">Custom volume</div>
+      <div class="rl rep">Intelligence reports / month</div><div class="rep">Add-on<span>As per rate card</span></div><div class="rep">1 report<span>Brand</span></div><div class="rep feat">2 reports<span>Brand, Competitor</span></div><div class="rep">5 reports<span>Brand, Trend, Competitor, Topic, Campaign</span></div><div class="rep">All 5 + Custom<span>Brand, Trend, Creator, Competitor, Topic</span></div>
+      <div class="rl">Miro AI questions / day</div><div class="">10</div><div class="">30</div><div class="feat">100</div><div class="">300</div><div class="">Unlimited</div>
+      <div class="rl">Affiliate commission</div><div class="">2%</div><div class="">1.75%</div><div class="feat">1.5%</div><div class="">1%</div><div class="">Custom</div>
+      <div class="rl">Dedicated manager</div><div class=""><span class="no">&mdash;</span></div><div class=""><span class="no">&mdash;</span></div><div class="feat"><span class="no">&mdash;</span></div><div class=""><span class="y">&#10003;</span></div><div class=""><span class="y">&#10003;</span></div>
     </div>
-    <div class="pricing-lower">
-      <div class="card addons-card">
-        <span class="l">Add-on modules</span>
-        <span class="v">From &#8377;10,000/mo</span>
-        <p>&Agrave; la carte on any tier. Turn on only what you use.</p>
-      </div>
-      <div class="card intel-prices">
-        <div class="top"><span class="l">Intelligence</span><span class="pill-tag">Standalone or bundled</span></div>
-        <div class="row">
-          <div><span class="n">Trend Intelligence</span><span class="p">&#8377;1.5L<small>/mo*</small></span></div>
-          <div><span class="n">Brand Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
-          <div><span class="n">Creator Intelligence &amp; Discovery</span><span class="p">&#8377;1.5L<small>/mo*</small></span></div>
-          <div><span class="n">Competitor Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
-          <div><span class="n">Hashtag Intelligence</span><span class="p">&#8377;75K<small>/mo*</small></span></div>
-          <div><span class="n">Custom Report</span><span class="p">Quote</span></div>
-        </div>
-        <p class="footnote">* Charges for one dashboard</p>
-      </div>
+    <div class="addons">
+      <div><b>Every plan</b>Program built from your website, tracking and attribution</div>
+      <div><b>Extra reports</b>Brand &#8377;50,000 &middot; Trend &#8377;1,00,000 &middot; Competitor, Topic or Campaign &#8377;75,000</div>
+      <div><b>KYC, invoicing, payouts</b>10% fee on each payout</div>
+      <div><b>On request</b>Creator shortlisting and distribution (Instagram, YouTube), unlimited Miro on Starter to Advanced</div>
     </div>
-    <p class="pricing-foot" style="margin-top:28px;">Every tier includes the full platform. No hidden fees. Nothing is throttled if you outgrow your tier &mdash; we talk first.</p>
+    <p class="pricing-foot">All prices are before 18% GST. Annual billing is 20% less than twelve months.</p>
     <aside class="notes">
       <ul>
-        <li>Anchor on Growth (&#8377;35K/mo) for most mid-market brands. Starter for D2C, Scale for multi-line.</li>
-        <li>Compare against the in-house cost from slide 2: &#8377;60&ndash;90 lakh/year in salaries vs. &#8377;4.2 lakh/year for Growth.</li>
-        <li>Over the limit? Nothing is paused &mdash; we reach out to discuss moving up a tier.</li>
-        <li>Enterprise is scoped on catalogue, geographies, and reporting needs &mdash; take it offline.</li>
+        <li>Anchor on Essential (&#8377;2.5L/mo) for most mid-market brands. Basic for early D2C and Shopify stores, Starter for D2C programs, Advanced for multi-line or multi-geo.</li>
+        <li>Compare against in-house cost from slide 2: &#8377;60&ndash;90 lakh/year in salaries vs &#8377;24 lakh/year for Essential billed annually (&#8377;30 lakh paid monthly), plus GST, with intelligence included.</li>
+        <li>Be explicit on reports: Basic none included (add-on), Starter 1 (Brand), Essential 2 (Brand, Competitor), Advanced 5 (Brand, Trend, Competitor, Topic, Campaign), Custom all 5 plus Custom.</li>
+        <li>Affiliate commission steps down by plan: Basic 2%, Starter 1.75%, Essential 1.5%, Advanced 1%, Custom is agreed per brand.</li>
+        <li>Payouts carry a 10% fee on each payout, on top of the plan.</li>
+        <li>The monthly WhatsApp message cap holds until the brand upgrades.</li>
+        <li>Custom is scoped on catalogue, geographies and reporting needs; take it offline.</li>
       </ul>
     </aside>
   </section></div>
 
-  <!-- 10 NEXT STEPS -->
-  <div class="slide-frame"><section class="slide slide--alt close" data-title="Next Steps">
-    <span class="eyebrow">Next steps</span>
-    <h2 style="margin-top:26px;">The brands winning with creators aren&rsquo;t running more campaigns. <em>They&rsquo;re building infrastructure.</em></h2>
-    <div class="next-steps">
-      <div class="card next-step">
-        <span class="when">This week</span>
-        <h3>Live walkthrough</h3>
-        <p>A 30-minute demo of the platform and Intelligence dashboards, built around <span data-client-inline>your</span> use case.</p>
+  <div class="slide-frame"><section class="slide slide--alt close" data-title="Get Started">
+    <div class="getstarted">
+      <div>
+        <span class="eyebrow">Get started</span>
+        <h2 style="margin-top:24px;">Drop your website and your Instagram handle.</h2>
+        <p class="lead">Get a dedicated creator program <strong>and intelligence reports</strong> built for you in under 5 minutes.</p>
       </div>
-      <div class="card next-step">
-        <span class="when">Next</span>
-        <h3>Scope the program</h3>
-        <p>Pick the tier, modules, Intelligence dashboards, and operating model &mdash; DIY or Managed.</p>
-      </div>
-      <div class="card next-step">
-        <span class="when">Day 7</span>
-        <h3>Go live</h3>
-        <p>Creators recruited, first brief out, attribution and payouts running.</p>
+      <div class="card intake">
+        <div class="field"><span class="fl">Your website</span><span class="fv">yourbrand.com</span></div>
+        <div class="field"><span class="fl">Your Instagram handle</span><span class="fv">@yourbrand</span></div>
+        <span class="arrow">&darr; In under 5 minutes</span>
+        <div class="out">
+          <div><b>Creator program</b>Portal, briefs, tiers, payouts</div>
+          <div><b>Intelligence reports</b>Brand, trend and more</div>
+        </div>
+        <p class="contact">Write to <strong>support@galleri5.com</strong> and we will set it up with you.</p>
       </div>
     </div>
     <aside class="notes">
       <ul>
-        <li>Don&rsquo;t leave without a date for the walkthrough. Put it on the calendar in the meeting.</li>
-        <li>Confirm who else needs to be in the demo (finance for payouts, leadership for reporting).</li>
+        <li>Close with the ask: their website and Instagram handle. That is all we need to build a program and a first set of reports.</li>
+        <li>Put the walkthrough on the calendar in the meeting. Confirm who else should be there (finance for payouts, leadership for reporting).</li>
         <li>Follow up within 24 hours with this deck link and a relevant sample report.</li>
       </ul>
     </aside>
@@ -863,7 +902,7 @@
   <button type="button" id="gridBtn" aria-label="Overview (G)" title="Overview (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
   <button type="button" id="presenterBtn" aria-label="Presenter view (P)" title="Presenter view with notes (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
   <button type="button" id="fsBtn" aria-label="Fullscreen (F)" title="Fullscreen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  <button type="button" id="printBtn" aria-label="Save as PDF" title="Save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button type="button" id="exportBtn" aria-label="Export deck" title="Export deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
   <button type="button" id="helpBtn" aria-label="Keyboard shortcuts (?)" title="Shortcuts (?)">?</button>
 </nav>
 
@@ -877,9 +916,18 @@
       <dt>F</dt><dd>Fullscreen</dd>
       <dt>P</dt><dd>Presenter view with talking points (opens a separate window)</dd>
       <dt>G</dt><dd>Slide overview</dd>
+      <dt>E</dt><dd>Export (PDF)</dd>
       <dt>Esc</dt><dd>Close overlays</dd>
     </dl>
-    <p>Personalise the deck by adding <code>?for=Brand%20Name</code> to the link. For a Zoom/Meet call, share only this tab and keep the presenter window to yourself. Use &ldquo;Save as PDF&rdquo; with background graphics on to send a leave-behind.</p>
+    <p>Personalise the deck by adding <code>?for=Brand%20Name</code> to the link. For a Zoom/Meet call, share only this tab and keep the presenter window to yourself. Use Export (E) to download a PDF leave-behind.</p>
+  </div>
+</div>
+
+<div class="help" id="exportDlg" hidden>
+  <div class="help-card export-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <h3 id="exportTitle">Export this deck</h3>
+    <a class="opt opt--primary" href="Galleri5-Pitch-Deck.pdf" download="Galleri5-Pitch-Deck.pdf"><b>Download PDF</b><span>Ready-made 9-slide PDF, 16:9. Best for emailing to a brand.</span></a>
+    <button type="button" class="opt" id="exportPrint"><b>Save current version as PDF</b><span>Opens the print dialog. Choose &ldquo;Save as PDF&rdquo; and turn on &ldquo;Background graphics&rdquo;. Use this if you personalised the deck with <code>?for=Brand</code>.</span></button>
   </div>
 </div>
 
@@ -925,7 +973,7 @@
     var c = document.createElement('div');
     c.className = 'slide-chrome';
     c.innerHTML = '<img src="../logos/galleri5-logo.png" alt="" /><span class="conf"><span></span><span class="page"></span></span>';
-    c.querySelector('.conf span').textContent = client ? 'Prepared for ' + client : 'The Creator Commerce AI Platform';
+    c.querySelector('.conf span').textContent = client ? 'Prepared for ' + client : 'AI Marketing Technology Vertical';
     c.querySelector('.page').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
     s.appendChild(c);
   });
@@ -1013,7 +1061,11 @@
   document.getElementById('gridBtn').addEventListener('click', function(){ toggleOverview(); });
   document.getElementById('presenterBtn').addEventListener('click', openPresenter);
   document.getElementById('fsBtn').addEventListener('click', toggleFullscreen);
-  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+  var exportDlg = document.getElementById('exportDlg');
+  function toggleExport(force){ exportDlg.hidden = typeof force === 'boolean' ? !force : !exportDlg.hidden; }
+  exportDlg.addEventListener('click', function(e){ if (e.target === exportDlg) toggleExport(false); });
+  document.getElementById('exportBtn').addEventListener('click', function(){ toggleExport(); });
+  document.getElementById('exportPrint').addEventListener('click', function(){ toggleExport(false); setTimeout(function(){ window.print(); }, 50); });
   document.getElementById('helpBtn').addEventListener('click', function(){ toggleHelp(); });
 
   document.addEventListener('keydown', function(e){
@@ -1031,7 +1083,8 @@
     else if (k === 'g' || k === 'G'){ toggleOverview(); }
     else if (k === 'p' || k === 'P'){ openPresenter(); }
     else if (k === '?'){ toggleHelp(); }
-    else if (k === 'Escape'){ toggleHelp(false); toggleOverview(false); }
+    else if (k === 'e' || k === 'E'){ toggleExport(); }
+    else if (k === 'Escape'){ toggleHelp(false); toggleExport(false); toggleOverview(false); }
   });
 
   /* Swipe on touch devices */
@@ -1050,7 +1103,7 @@
     document.body.classList.remove('idle');
     clearTimeout(idleTimer);
     idleTimer = setTimeout(function(){
-      if (!document.body.classList.contains('overview') && help.hidden) document.body.classList.add('idle');
+      if (!document.body.classList.contains('overview') && help.hidden && document.getElementById('exportDlg').hidden) document.body.classList.add('idle');
     }, 2500);
   }
   if (!isPresenter){
