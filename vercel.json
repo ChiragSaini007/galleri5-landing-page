@@ -1,8 +1,32 @@
 {
   "rewrites": [
-    { "source": "/glossary", "destination": "/glossary.html" },
-    { "source": "/pricinganalysis", "destination": "/pricinganalysis.html" },
-    { "source": "/campaign-builder", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder" },
-    { "source": "/campaign-builder/:path*", "destination": "https://campaign-builder-steel.vercel.app/campaign-builder/:path*" }
+    {
+      "source": "/glossary",
+      "destination": "/glossary.html"
+    },
+    {
+      "source": "/pricinganalysis",
+      "destination": "/pricinganalysis.html"
+    },
+    {
+      "source": "/campaign-builder",
+      "destination": "https://campaign-builder-steel.vercel.app/campaign-builder"
+    },
+    {
+      "source": "/campaign-builder/:path*",
+      "destination": "https://campaign-builder-steel.vercel.app/campaign-builder/:path*"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/pricing.html",
+      "destination": "/#pricing",
+      "permanent": false
+    },
+    {
+      "source": "/pricing",
+      "destination": "/#pricing",
+      "permanent": false
+    }
   ]
 }
